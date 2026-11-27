@@ -7579,6 +7579,7 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
   ACTS['acc-new'] = function (a, id) { var u = unitById(a.getAttribute('data-u')), e = u && nvIndex(u)[id]; if (e && !accBlocked(u, id)) anvPwBox(u, e, id, true); };
   function drawProfile(u, id, tab) {
+    try {
     var R = refDate(), r = HR.dnum(R), d = u.data, e = nvIndex(u)[id], box = $('.drawer', drawer); drawer._tab = tab; drawer._u = u; drawer._id = id; box.className = 'drawer' + (isMulti() ? ' ubm ub-' + u.id : '');
     var mat = HR.maternitySet(d, R), st = HR.staffState(e, R, mat), byHd = HRR.contractsOf(d), byLs = HRR.lsOf(d);
     var hds = byHd[id] || [], cur = HRR.currentContract(hds, r), lss = byLs[id] || [];
@@ -7633,7 +7634,12 @@ if (typeof module !== 'undefined') module.exports = XW;
       h += als.length ? '<div class="al-list">' + als.map(alertRow).join('') + '</div>' : '<p class="muted">Không có cảnh báo nào cho người này.</p>';
     }
     box.innerHTML = h + '</div>';
-    var cs = $('#drCcm', box); if (cs) cs.addEventListener('change', function () { drawer._ccm = cs.value; drawProfile(u, id, 'cc'); });
+      var cs = $('#drCcm', box); if (cs) cs.addEventListener('change', function () { drawer._ccm = cs.value; drawProfile(u, id, 'cc'); });
+    } catch (err) {
+      console.error('Lỗi hiển thị hồ sơ:', err);
+      var b = $('.drawer', drawer);
+      if (b) b.innerHTML = '<div class="dr-head"><h2>Hồ sơ nhân viên</h2><button class="x-btn" data-dclose>Đóng</button></div><div class="dr-body"><div class="notice bad"><b>Không thể hiển thị hồ sơ:</b> ' + esc(err.message || err) + '</div></div>';
+    }
   }
   function miniTable(head, rows, right, attrs) {
     right = right || []; attrs = attrs || [];
@@ -22198,7 +22204,7 @@ var rows = [];
     IC.taisan = '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/><path d="m9 10.5 2 2 4-4"/>';
   })();
   function tsOf(u) {
-    var T = u.ts || (u.ts = { v: 0 }); T.ds = T.ds || []; T.pg = T.pg || []; T.nhom = T.nhom || TS_NHOM0.slice(); T.so = T.so || { giao: 0, thu: 0 };
+    var T = (u && u.ts && typeof u.ts === "object" && !Array.isArray(u.ts)) ? u.ts : (u.ts = { v: 0 }); T.ds = T.ds || []; T.pg = T.pg || []; T.nhom = T.nhom || TS_NHOM0.slice(); T.so = T.so || { giao: 0, thu: 0 };
     if (u.source === 'sample' && !T.mau2) { T.ds = T.ds.filter(function (x) { return !x.mau; }); tsSample(u, T); }
     T.ds.forEach(function (x) { if (!x.loai) x.loai = 'vl'; if (TS_OLD[x.tt]) x.tt = TS_OLD[x.tt]; if (x.loai === 'vl' && x.pct == null) x.pct = tsPctDef(x.tt); });
     return T;
@@ -22223,7 +22229,7 @@ var rows = [];
   function tsCanThu(u) { var by = {}; tsOf(u).ds.forEach(function (x) { if (!x.giu || !tsLive(x)) return; var L = tsLeave(u, x.giu); if (L.t) { var o = by[x.giu] = by[x.giu] || { ma: x.giu, L: L, ds: [] }; o.ds.push(x); } }); return Object.keys(by).map(function (k) { return by[k]; }); }
   window.tsCanThu = function (u) { return u && (u.ts || u.source === 'sample') ? tsCanThu(u) : []; };
   window.tsAppList = function (u, ma) { return u && (u.ts || u.source === 'sample') ? tsHeld(u, ma).map(function (x) { return { ma: x.ma, ten: x.ten, nhom: x.nhom, loai: x.loai, tu: x.giuTu || '', ghi: x.ghi || '', tt: x.tt, link: x.loai === 'dt' ? x.link || '' : '', tk: x.loai === 'dt' ? x.tk || '' : '', gh: x.loai === 'dt' ? x.gh || '' : '' }; }) : []; };
-  window.tsCount = function (u, ma) { return u && (u.ts || u.source === 'sample') ? tsHeld(u, ma).length : 0; };
+  window.tsCount = function (u, ma) { try { return u && (u.ts || u.source === 'sample') ? tsHeld(u, ma).length : 0; } catch (e) { return 0; } };
 
   // dữ liệu mẫu (đánh dấu rõ là mẫu) – 1 người đã nghỉ còn giữ máy để thấy phần nhắc thu hồi
   function tsSample(u, T) {
