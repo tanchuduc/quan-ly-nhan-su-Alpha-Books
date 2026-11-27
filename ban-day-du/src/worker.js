@@ -1885,8 +1885,13 @@ async function api(req, env, url) {
 
   if (p === '/api/dang-nhap' && req.method === 'POST') {
     if (await checkIpRateLimit(db, ip, now, 15, 600e3, 'Đăng nhập sai%')) return bad('Địa chỉ IP này đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.', 429);
-    const ma = String(body.ma || '').trim().toUpperCase(), pin = String(body.pin || '');
-    const nv = await db.prepare('SELECT * FROM nv WHERE ma = ?').bind(ma).first();
+    let ma = String(body.ma || '').trim().toUpperCase(), pin = String(body.pin || '');
+    let nv = await db.prepare('SELECT * FROM nv WHERE ma = ?').bind(ma).first();
+    if (!nv && /^\d+$/.test(ma)) {
+      const alt = ma.startsWith('0') ? ma.replace(/^0+/, '') : ma.padStart(4, '0');
+      const nvAlt = await db.prepare('SELECT * FROM nv WHERE ma = ?').bind(alt).first();
+      if (nvAlt) { nv = nvAlt; ma = nv.ma; }
+    }
     if (!nv || !nv.active || !(nv.pin || nv.mk)) {
       await logReject(db, ma, ip, 'Đăng nhập sai: không tồn tại hoặc chưa kích hoạt', req);
       return bad('Sai mã nhân viên hoặc mã PIN, mật khẩu.', 401);
