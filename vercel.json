@@ -4,11 +4,11 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "https://quan-ly-nhan-su.hralpahbooks.workers.dev/"
+      "destination": "https://quan-ly-nhan-su.tancd.workers.dev/"
     },
     {
       "source": "/:path*",
-      "destination": "https://quan-ly-nhan-su.hralpahbooks.workers.dev/:path*"
+      "destination": "https://quan-ly-nhan-su.tancd.workers.dev/:path*"
     }
   ]
 }
