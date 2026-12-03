@@ -9646,6 +9646,24 @@ var rows = [];
         try { NDH.forEach(function (h) { if (h.uid === u.id) maDeep(h.diff, old, nw, 0); }); ndHistSave(); } catch (e) { }
         u.chlog.unshift({ at: nowVn(), t: 'NV', k: nw, txt: 'Đổi Mã NV ' + old + ' → ' + nw }); if (u.chlog.length > 300) u.chlog.length = 300;
         rebuildUnit(u); ACACHE.key = null; saveUnits(); saveDone(); log('Đổi Mã NV [' + u.name + '] ' + old + ' → ' + nw + (srv ? ' (kèm dữ liệu máy chủ)' : ''));
+        try { // Đồng bộ mã nhân viên trong danh sách phân quyền (pq.users) để không mất quyền quản trị khi đổi mã
+          var pq = typeof pqS === 'function' ? pqS() : null, oldU = String(old).toUpperCase(), nwU = String(nw).toUpperCase(), pqHit = 0;
+          if (pq && Array.isArray(pq.users)) {
+            var curE = nvIndex(u)[nw] || nvIndex(u)[nwU];
+            pq.users.forEach(function (x) {
+              if (x && x.nv && String(x.nv).toUpperCase() === oldU) {
+                x.nv = nwU; x.user = nwU.toLowerCase();
+                if (curE && curE['Họ và tên']) x.name = curE['Họ và tên'];
+                pqHit = 1;
+              }
+            });
+            if (pqHit && typeof pqRaw === 'function') pqRaw();
+          }
+          if (typeof SV !== 'undefined' && SV && SV.me && String(SV.me.ma || '').toUpperCase() === oldU) {
+            SV.me.ma = nwU; if (typeof svChip === 'function') svChip();
+          }
+          if (pqHit && typeof svTkLoad === 'function') svTkLoad();
+        } catch (e) { }
         var ks = (KHO.meta || []).filter(function (f) { return f.u === u.id && f.nv === old; });
         return ks.reduce(function (p, f) { return p.then(function () { return khoGet(f.id).then(function (r) { if (r) { r.nv = nw; return khoPut(r); } }); }); }, Promise.resolve());
       }).then(function () {
@@ -9815,7 +9833,16 @@ var rows = [];
         dcAdd(u, e, { ngay: dng, pbCu: e['Phòng ban'] || '', pbMoi: row['Phòng ban'], cdCu: e['Chức danh công việc'] || '', cdMoi: row['Chức danh công việc'] });
         ch.push('hiệu lực ' + vn(dng));
       }
-      if (ch.length) { editRow(u, 'NV', id, patch, e['Họ và tên'] + ' – ' + ch.join(', ')); toast('Đã lưu hồ sơ ' + shortName(name), 'ok'); }
+      if (ch.length) {
+        editRow(u, 'NV', id, patch, e['Họ và tên'] + ' – ' + ch.join(', ')); toast('Đã lưu hồ sơ ' + shortName(name), 'ok');
+        if (patch['Họ và tên'] && !newMa) {
+          try {
+            var pq = typeof pqS === 'function' ? pqS() : null, idU = String(id).toUpperCase(), pqCh = 0;
+            if (pq && Array.isArray(pq.users)) { pq.users.forEach(function (x) { if (x && x.nv && String(x.nv).toUpperCase() === idU && x.name !== name) { x.name = name; pqCh = 1; } }); }
+            if (pqCh && typeof pqRaw === 'function') pqRaw();
+          } catch (ex) { }
+        }
+      }
       if (newMa) setTimeout(function () { maRename(u, id, newMa); }, 60);
     }
     return true;

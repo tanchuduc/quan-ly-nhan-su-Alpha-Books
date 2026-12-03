@@ -1210,15 +1210,27 @@ async function api(req, env, url) {
           await setCfg(db, { cty_brands: JSON.stringify(cur) });
         } catch (e) { }
       }
-      const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [], out = { them: 0, sua: 0, chua_pin: [] }, st = [];
+      const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [], out = { them: 0, sua: 0, khoa: 0, chua_pin: [] }, st = [], maSet = new Set();
       for (const x of list) {
         const ma = String(x.ma || '').trim().toUpperCase(), ten = String(x.ten || '').trim().slice(0, 120);
         if (!MA_RE.test(ma) || !ten) continue;
+        maSet.add(ma);
         const old = await db.prepare('SELECT ma, pin FROM nv WHERE ma = ?').bind(ma).first();
         const cty = String(x.cty || '').slice(0, 120);
         if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty").bind(ma, ten, x.active ? 1 : 0, now, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty)); out.them++; out.chua_pin.push(ma); }
         else { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ? WHERE ma = ?").bind(ten, x.active ? 1 : 0, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, ma)); out.sua++; if (!old.pin) out.chua_pin.push(ma); }
         if (!x.active) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
+      }
+      const syncCty = String(body.cty || '').slice(0, 120);
+      if (syncCty && maSet.size > 0) { // Khóa các mã cũ của công ty này không còn trong danh sách đồng bộ để tránh trùng 2 dòng trên Trang quản lý
+        const curRows = (await db.prepare("SELECT ma FROM nv WHERE nguon = 'phan-mem' AND cty = ? AND active = 1").bind(syncCty).all()).results || [];
+        for (const r0 of curRows) {
+          if (!maSet.has(String(r0.ma || '').toUpperCase())) {
+            st.push(db.prepare('UPDATE nv SET active = 0 WHERE ma = ?').bind(r0.ma));
+            st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(r0.ma));
+            out.khoa++;
+          }
+        }
       }
       if (st.length) await db.batch(st);
       return jc({ ok: true, ...out });
@@ -1239,6 +1251,28 @@ async function api(req, env, url) {
       try { // người nhận thông báo theo danh sách mã
         const L = (await db.prepare("SELECT id, den FROM tb WHERE den LIKE ?").bind('%"' + cu + '"%').all()).results;
         for (const x of L) { const d = tbDen(x); if (Array.isArray(d.ma)) { d.ma = d.ma.map(v => String(v).toUpperCase() === cu ? moi : v); await db.prepare('UPDATE tb SET den = ? WHERE id = ?').bind(JSON.stringify(d), x.id).run(); } }
+      } catch (e) { }
+      try { // đồng bộ luôn mã nhân viên trong phân quyền (settings.pq.users) trên máy chủ
+        const sRow = await db.prepare("SELECT ver, z, meta FROM qt_kv WHERE k = 'settings'").first();
+        if (sRow && !sRow.z) {
+          const sTxt = await qtKvText(db, 'settings');
+          const sObj = JSON.parse(sTxt || '{}');
+          const users = sObj && sObj.pq && Array.isArray(sObj.pq.users) ? sObj.pq.users : [];
+          let pqChanged = false;
+          for (const u0 of users) {
+            if (u0 && u0.nv && String(u0.nv).toUpperCase() === cu) {
+              u0.nv = moi; u0.user = moi.toLowerCase(); pqChanged = true;
+            }
+          }
+          if (pqChanged) {
+            const vNew = JSON.stringify(sObj), ver = (sRow.ver || 0) + 1, CH = 400000;
+            const pqSt = [db.prepare("DELETE FROM qt_part WHERE k = 'settings'")];
+            let pn = 0;
+            for (let i = 0; i < vNew.length || i === 0; i += CH) { pqSt.push(db.prepare("INSERT INTO qt_part (k, i, v) VALUES ('settings', ?, ?)").bind(pn++, vNew.slice(i, i + CH))); if (!vNew.length) break; }
+            pqSt.push(db.prepare("UPDATE qt_kv SET ver = ?, at = ?, n = ?, size = ? WHERE k = 'settings'").bind(ver, now, pn, vNew.length));
+            for (let i = 0; i < pqSt.length; i += 4) await db.batch(pqSt.slice(i, i + 4));
+          }
+        }
       } catch (e) { }
       return jc({ ok: true, n });
     }
