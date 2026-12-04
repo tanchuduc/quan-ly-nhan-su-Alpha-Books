@@ -228,11 +228,61 @@
     observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   }
 
+  /* ==========================================================================
+     5. Floating HCNS Copilot Button (Admin Portal /quan-tri only)
+     ========================================================================== */
+  function injectHcnsCopilotFab() {
+    if (window.location.pathname.indexOf('/quan-tri') !== 0) return;
+    if (document.getElementById('alpha-hr-copilot-fab')) return;
+
+    var fab = document.createElement('a');
+    fab.id = 'alpha-hr-copilot-fab';
+    fab.href = 'https://workspace.alphabooks.vn/chat?with=916de8d2-c774-44e8-85d6-2de0eb7d8a2b';
+    fab.target = '_blank';
+    fab.rel = 'noopener noreferrer';
+    fab.title = 'Mở Trợ lý Alpha HR - HCNS trên Alpha Work OS';
+    fab.setAttribute('aria-label', 'Mở Trợ lý Alpha HR');
+    function placeFab() {
+      var isCompact = window.innerWidth <= 960;
+      fab.style.right = isCompact ? '14px' : '20px';
+      fab.style.bottom = isCompact ? '138px' : '88px';
+    }
+    fab.style.cssText =
+      'position: fixed; right: 20px; bottom: 88px; z-index: 99990;' +
+      'display: inline-flex; align-items: center; gap: 8px;' +
+      'padding: 10px 16px; border-radius: 999px;' +
+      'background: #F47830; color: #ffffff; text-decoration: none;' +
+      'font-size: 13.5px; font-weight: 600; line-height: 1;' +
+      'box-shadow: 0 10px 24px -4px rgba(244, 120, 48, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.12);' +
+      'transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;';
+    placeFab();
+    window.addEventListener('resize', placeFab);
+    fab.innerHTML =
+      '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:99px;background:rgba(255,255,255,0.22);font-size:12px;">✨</span>' +
+      '<span>Trợ lý Alpha HR</span>';
+
+    fab.onmouseenter = function () {
+      fab.style.transform = 'translateY(-2px)';
+      fab.style.background = '#E0641C';
+    };
+    fab.onmouseleave = function () {
+      fab.style.transform = 'translateY(0)';
+      fab.style.background = '#F47830';
+    };
+
+    document.body.appendChild(fab);
+  }
+
+  function initAlphaUX() {
+    injectAttendanceHelper();
+    injectHcnsCopilotFab();
+  }
+
   // Init when DOM is loaded
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectAttendanceHelper);
+    document.addEventListener('DOMContentLoaded', initAlphaUX);
   } else {
-    injectAttendanceHelper();
+    initAlphaUX();
   }
 
 })();

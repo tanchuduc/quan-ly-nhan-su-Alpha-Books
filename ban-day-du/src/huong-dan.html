@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn &amp; Bàn giao Hệ thống Alpha HR</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#FBF7F2;--surface:#FFFFFF;--surface-2:#F6EFE6;--ink:#1D2730;--ink-2:#475569;--muted:#64748B;
+  --line:#E8DDD0;--pri:#E65814;--pri-2:#F47830;--pri-soft:#FFF1E8;--pri-ink:#9A3412;
+  --navy:#1B2430;--ok:#15803D;--ok-soft:#DCFCE7;--info:#1D4ED8;--info-soft:#DBEAFE;
+  --warn:#B45309;--warn-soft:#FEF3C7;--bad:#B91C1C;--bad-soft:#FEE2E2;
+  --radius:14px;--shadow:0 6px 24px rgba(27,36,48,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Be Vietnam Pro",Arial,sans-serif;line-height:1.65;font-size:15px}
+a{color:var(--pri);text-decoration:none}
+a:hover{text-decoration:underline}
+code, .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.9em;background:var(--surface-2);padding:2px 6px;border-radius:6px;color:var(--pri-ink)}
+
+/* Header */
+.hd-top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd-top-in{max-width:1340px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hd-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.hd-brand img{width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid var(--line);padding:3px}
+.hd-brand b{display:block;font-size:15.5px;line-height:1.2}
+.hd-brand small{display:block;font-size:12px;color:var(--muted)}
+.hd-search{flex:1;min-width:220px;max-width:380px;position:relative;margin-left:auto}
+.hd-search input{width:100%;padding:8px 34px 8px 34px;border:1px solid var(--line);border-radius:99px;background:var(--bg);font:inherit;font-size:13.5px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+.hd-search input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(230,88,20,.12);background:#fff}
+.hd-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
+.hd-search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;display:none}
+.hd-search.has button{display:block}
+.hd-acts{display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s}
+.btn:hover{border-color:#CBD5E1;background:#F8FAFC;text-decoration:none}
+.btn-pri{background:linear-gradient(135deg,var(--pri-2),var(--pri));border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(230,88,20,.22)}
+.btn-pri:hover{filter:brightness(1.05);color:#fff}
+.btn-sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+
+/* Role Tabs */
+.hd-tabs-wrap{background:#fff;border-bottom:1px solid var(--line)}
+.hd-tabs{max-width:1340px;margin:0 auto;padding:0 20px;display:flex;gap:6px;overflow-x:auto}
+.hd-tab{border:none;background:none;padding:12px 16px;font:inherit;font-size:14px;font-weight:600;color:var(--ink-2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;transition:color .15s,border-color .15s}
+.hd-tab:hover{color:var(--pri)}
+.hd-tab.on{color:var(--pri);border-bottom-color:var(--pri)}
+.hd-tab .num{font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--ink-2)}
+.hd-tab.on .num{background:var(--pri-soft);color:var(--pri-ink)}
+
+/* Layout */
+.hd-layout{max-width:1340px;margin:0 auto;padding:22px 20px 60px;display:grid;grid-template-columns:260px 1fr;gap:26px;align-items:start}
+.hd-side{position:sticky;top:114px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;max-height:calc(100vh - 134px);overflow-y:auto;box-shadow:var(--shadow)}
+.hd-side-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:4px 8px 8px}
+.hd-toc a{display:block;padding:7px 10px;border-radius:8px;font-size:13.5px;color:var(--ink-2);margin-bottom:2px;font-weight:500}
+.hd-toc a:hover{background:var(--surface-2);color:var(--ink);text-decoration:none}
+.hd-toc a.on{background:var(--pri-soft);color:var(--pri-ink);font-weight:600}
+.hd-support{margin-top:14px;padding:12px;border-radius:10px;background:linear-gradient(145deg,#1B2430,#2B3849);color:#fff;font-size:12.5px}
+.hd-support b{display:block;font-size:13.5px;margin-bottom:4px;color:#FDBA74}
+.hd-support a{color:#FED7AA}
+
+/* Content */
+.hd-main{min-width:0}
+.pane{display:none}
+.pane.on{display:block}
+.hero{background:linear-gradient(125deg,#1B2430 0%,#3A2418 55%,#C2410C 100%);color:#fff;border-radius:18px;padding:26px 28px;margin-bottom:22px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero-tag{display:inline-block;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;margin-bottom:8px}
+.hero h1{margin:0 0 8px;font-size:24px;line-height:1.25}
+.hero p{margin:0;color:rgba(255,255,255,.88);max-width:780px;font-size:14.5px}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.hero-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.hero-pill:hover{background:rgba(255,255,255,.26);text-decoration:none}
+
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:20px;box-shadow:0 2px 10px rgba(27,36,48,.03);scroll-margin-top:124px}
+.sec h2{margin:0 0 6px;font-size:19px;color:var(--navy);display:flex;align-items:center;gap:10px}
+.sec h2 .badge-step{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--pri-soft);color:var(--pri);font-size:13.5px;font-weight:800;flex-shrink:0}
+.sec .lead{margin:0 0 16px;color:var(--muted);font-size:14px}
+.sec h3{margin:18px 0 8px;font-size:15.5px;color:var(--navy)}
+
+/* Two-column guide + visual */
+.guide-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:start}
+.guide-grid.mob{grid-template-columns:1.2fr 300px}
+.steps{margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:11px;margin-bottom:12px;align-items:flex-start}
+.steps li .n{width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.steps li div b{color:var(--navy)}
+
+/* Screenshot Frame */
+.shot{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.shot img{max-width:100%;height:auto;border-radius:10px;display:block;margin:0 auto;cursor:zoom-in;box-shadow:0 4px 16px rgba(15,23,42,.1)}
+.shot.phone{max-width:295px;margin:0 auto;background:#1B2430;padding:10px;border-radius:26px;border:3px solid #334155}
+.shot.phone img{border-radius:18px}
+.shot figcaption{margin-top:8px;font-size:12.5px;color:var(--ink-2);line-height:1.45;text-align:left;padding:0 4px}
+.shot.phone figcaption{color:#E2E8F0;text-align:center}
+
+.shot-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:14px}
+
+/* Callout boxes */
+.note{padding:12px 14px;border-radius:10px;font-size:13.8px;margin:12px 0;border-left:4px solid var(--info);background:var(--info-soft);color:#1E3A8A}
+.note.warn{border-left-color:var(--warn);background:var(--warn-soft);color:#78350F}
+.note.ok{border-left-color:var(--ok);background:var(--ok-soft);color:#14532D}
+.note.bad{border-left-color:var(--bad);background:var(--bad-soft);color:#7F1D1D}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.8px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;color:var(--navy);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+
+/* Interactive checklist */
+.chk-list{list-style:none;padding:0;margin:10px 0}
+.chk-list li{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;cursor:pointer}
+.chk-list li:hover{background:var(--bg)}
+.chk-list input{margin-top:4px;width:16px;height:16px;accent-color:var(--pri);cursor:pointer}
+.chk-list li.done{background:#F0FDF4;border-color:#BBF7D0}
+.chk-list li.done span{text-decoration:line-through;color:var(--muted)}
+
+/* Copy box */
+.copy-box{position:relative;background:#1E293B;color:#F8FAFC;border-radius:12px;padding:16px;font-size:13.5px;white-space:pre-wrap;font-family:inherit;line-height:1.6}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--pri);color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.copy-btn:hover{filter:brightness(1.08)}
+
+/* Lightbox */
+.lb{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.86);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lb.on{display:flex}
+.lb img{max-width:95vw;max-height:92vh;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.lb-cap{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;padding:7px 14px;border-radius:99px;font-size:13px;max-width:90vw;text-align:center}
+
+/* Search result banner */
+.search-bar-info{display:none;background:var(--pri-soft);border:1px solid #FDBA74;color:var(--pri-ink);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:13.5px;justify-content:space-between;align-items:center}
+.search-bar-info.on{display:flex}
+.sec.dim{display:none}
+mark{background:#FDE047;color:#111;padding:0 2px;border-radius:3px}
+
+@media(max-width:960px){
+  .hd-layout{grid-template-columns:1fr;padding:14px}
+  .hd-side{position:static;max-height:none}
+  .guide-grid,.guide-grid.mob{grid-template-columns:1fr}
+  .shot.phone{max-width:270px}
+}
+@media print{
+  body{background:#fff;font-size:12.5px}
+  .hd-top,.hd-tabs-wrap,.hd-side,.copy-btn,.no-print{display:none!important}
+  .hd-layout{display:block;padding:0}
+  .pane{display:block!important;margin-bottom:24px}
+  .sec{box-shadow:none;break-inside:avoid;border:1px solid #CBD5E1;padding:14px 16px}
+  .hero{background:#1B2430!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .shot img{max-height:420px;width:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="hd-top">
+  <div class="hd-top-in">
+    <a class="hd-brand" href="/">
+      <img src="/icon.svg" alt="Alpha Books">
+      <div>
+        <b>Tài liệu Bàn giao &amp; Hướng dẫn Alpha HR</b>
+        <small>Hệ thống Quản trị Nhân sự Alpha Books · hr.alphabooks.vn</small>
+      </div>
+    </a>
+    <div class="hd-search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="qInput" placeholder="Tìm nhanh: quên PIN, chấm công, bảng lương, phân quyền…">
+      <button type="button" id="qClear" aria-label="Xóa tìm kiếm">✕</button>
+    </div>
+    <div class="hd-acts">
+      <a class="btn btn-sm" href="/" target="_blank" rel="noopener">Mở App (/)</a>
+      <a class="btn btn-sm" href="/quan-tri" target="_blank" rel="noopener">Cổng Quản trị</a>
+      <button type="button" class="btn btn-pri btn-sm" onclick="window.print()">In / Lưu PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="hd-tabs-wrap">
+  <nav class="hd-tabs" aria-label="Phân loại tài liệu">
+    <button type="button" class="hd-tab on" data-pane="p-tongquan"><span class="num">01</span>Giới thiệu &amp; Bàn giao</button>
+    <button type="button" class="hd-tab" data-pane="p-hcns"><span class="num">02</span>Quản trị &amp; HCNS (/quan-tri)</button>
+    <button type="button" class="hd-tab" data-pane="p-nhanvien"><span class="num">03</span>Nhân viên &amp; Quản lý (/)</button>
+    <button type="button" class="hd-tab" data-pane="p-golive"><span class="num">04</span>Bộ Kit Triển khai Go-Live</button>
+  </nav>
+</div>
+
+<div class="hd-layout">
+  <aside class="hd-side">
+    <div class="hd-side-title">Mục lục phần này</div>
+    <nav class="hd-toc" id="tocNav"></nav>
+    <div class="hd-support">
+      <b>Đầu mối hỗ trợ hệ thống</b>
+      <div style="margin-bottom:8px">
+        <div>Trần Thị Nga (HCNS)</div>
+        <div><a href="mailto:cb@alphabooks.vn">cb@alphabooks.vn</a> · <a href="tel:0966963759">0966963759</a></div>
+      </div>
+      <div style="padding-top:8px;border-top:1px solid rgba(255,255,255,.15)">
+        <div>Chu Đức Tấn</div>
+        <div><a href="mailto:tan.chu@alphabooks.vn">tan.chu@alphabooks.vn</a> · <a href="tel:0368410213">0368410213</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="hd-main">
+    <div class="search-bar-info" id="searchInfo">
+      <span id="searchMsg"></span>
+      <button type="button" class="btn btn-sm" onclick="clearSearch()">Hiện lại toàn bộ</button>
+    </div>
+
+    <!-- ==================== PANE 01: GIỚI THIỆU & BÀN GIAO ==================== -->
+    <section class="pane on" id="p-tongquan">
+      <div class="hero">
+        <span class="hero-tag">Tài liệu 01 · Dành cho Ban Giám đốc, HCNS &amp; IT tiếp nhận</span>
+        <h1>Giới thiệu &amp; Hồ sơ Bàn giao Hệ thống Alpha HR</h1>
+        <p>Tổng quan mục tiêu chuyển đổi số nhân sự tại Alpha Books, bản đồ các cổng truy cập, cơ chế phân quyền – bảo mật dữ liệu và checklist nghiệm thu bàn giao hệ thống.</p>
+        <div class="hero-links">
+          <a class="hero-pill" href="https://hr.alphabooks.vn/" target="_blank" rel="noopener">App Nhân viên: hr.alphabooks.vn</a>
+          <a class="hero-pill" href="https://hr.alphabooks.vn/quan-tri" target="_blank" rel="noopener">Cổng Quản trị: /quan-tri</a>
+          <a class="hero-pill" href="https://hr.alphabooks.vn/tram" target="_blank" rel="noopener">Trạm QR Lễ tân: /tram</a>
+        </div>
+      </div>
+
+      <article class="sec" data-title="1. Mục tiêu và giá trị cốt lõi">
+        <h2><span class="badge-step">1</span>Mục tiêu và giá trị cốt lõi</h2>
+        <p class="lead">Chuyển toàn bộ quy trình nhân sự từ thao tác Excel/đơn giấy rời rạc sang một hệ thống tập trung, minh bạch và kiểm soát chặt chẽ.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Mục tiêu</th><th>Giải pháp trên Alpha HR</th><th>Lợi ích thực tế</th></tr></thead>
+            <tbody>
+              <tr><td><b>Tập trung dữ liệu nhân sự</b></td><td>Hồ sơ, giấy tờ đầu vào, hợp đồng, phụ lục và tài sản lưu tập trung theo từng Mã NV.</td><td>Tra cứu tức thì; tự động nhắc hết hạn hợp đồng, thử việc, thiếu giấy tờ.</td></tr>
+              <tr><td><b>Minh bạch chấm công &amp; đơn từ</b></td><td>Chấm công 1 chạm qua Wi-Fi văn phòng hoặc mã QR động; gửi &amp; duyệt đơn trực tuyến.</td><td>Không còn đơn giấy; nhân viên tự kiểm tra giờ vào/ra và xác nhận bảng công cuối tháng.</td></tr>
+              <tr><td><b>Chính xác công – lương – BHXH</b></td><td>Tự động tổng hợp công, đối chiếu chéo bảng lương với công &amp; quyết định lương.</td><td>Giảm tối đa sai sót khi tính lương; phát hành phiếu lương bảo mật lên App.</td></tr>
+              <tr><td><b>Xuyên suốt Tuyển dụng – Đào tạo</b></td><td>Cổng ứng tuyển công khai, phỏng vấn, checklist hội nhập, khóa học nội bộ &amp; kho văn bản.</td><td>Nhân viên mới có lộ trình rõ ràng; toàn công ty tra cứu nội quy mọi lúc.</td></tr>
+              <tr><td><b>Chủ động hạ tầng &amp; bảo mật</b></td><td>Chạy trên Cloudflare Worker + D1 của chính Alpha Books; lọc dữ liệu nhạy cảm tại máy chủ.</td><td>Không phụ thuộc bên thứ ba; ai được phân quyền đến đâu chỉ thấy dữ liệu đến đó.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="sec" data-title="2. Bản đồ các đường dẫn chính thức">
+        <h2><span class="badge-step">2</span>Bản đồ các đường dẫn chính thức</h2>
+        <p class="lead">Hệ thống dùng chung một tên miền <code>https://hr.alphabooks.vn/</code>, phân tách rõ theo vai trò truy cập để tránh nhầm lẫn.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Đường dẫn</th><th>Tên cổng</th><th>Ai sử dụng</th><th>Chức năng chính</th></tr></thead>
+            <tbody>
+              <tr><td><code>https://hr.alphabooks.vn/</code></td><td><b>Ứng dụng Nhân viên (PWA)</b></td><td>Toàn thể CBNV &amp; Quản lý trực tiếp</td><td>Chấm công Wi-Fi/QR, xem lịch &amp; bảng công, xác nhận công, gửi/duyệt đơn, xem phiếu lương, học nội bộ, đọc kho văn bản.</td></tr>
+              <tr><td><code>https://hr.alphabooks.vn/quan-tri</code></td><td><b>Cổng Quản trị Nhân sự</b></td><td>HCNS, Kế toán lương, Ban Giám đốc, Quản lý được cấp quyền</td><td>Quản trị toàn diện hồ sơ, hợp đồng, chấm công, nghỉ phép, bảng lương, BHXH, tuyển dụng, hội nhập, đào tạo, phân quyền &amp; sao lưu.</td></tr>
+              <tr><td><code>https://hr.alphabooks.vn/quan-ly</code></td><td><b>Trang Quản lý Máy chủ</b></td><td>Admin / HCNS phụ trách kỹ thuật</td><td>Khai báo/cập nhật dải IP Wi-Fi văn phòng, xem nhật ký từ chối chấm công, quản lý kết nối máy chủ.</td></tr>
+              <tr><td><code>https://hr.alphabooks.vn/tram</code></td><td><b>Trạm QR Chấm công</b></td><td>Máy tính / Tablet cố định tại Lễ tân</td><td>Hiển thị mã QR tự động đổi mỗi 30 giây và tự cập nhật IP Wi-Fi văn phòng.</td></tr>
+              <tr><td><code>https://hr.alphabooks.vn/tuyen-dung</code></td><td><b>Cổng Tuyển dụng Công khai</b></td><td>Ứng viên bên ngoài</td><td>Hiển thị các vị trí đang tuyển được bật "Hiện trên cổng", nhận CV nộp trực tuyến.</td></tr>
+              <tr><td><code>https://hr.alphabooks.vn/qr-app.svg</code></td><td><b>Mã QR mở App</b></td><td>In dán bảng tin / Lễ tân</td><td>Mã QR trỏ thẳng tới App nhân viên để cài nhanh trên điện thoại.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note warn"><b>Điểm dễ nhầm ngày đầu:</b> Nhân viên thường chỉ dùng link gốc <code>hr.alphabooks.vn/</code>. Link <code>/quan-tri</code> chỉ dành cho tài khoản đã được gán vai trò trong mục <b>Phân quyền tài khoản</b>.</div>
+      </article>
+
+      <article class="sec" data-title="3. Cơ chế tài khoản, phân quyền &amp; bảo mật">
+        <h2><span class="badge-step">3</span>Cơ chế tài khoản, phân quyền &amp; bảo mật</h2>
+        <p class="lead">Phân biệt rõ cơ chế PIN vs. Mật khẩu và 5 vai trò chuẩn giúp HCNS bàn giao không bị nhầm.</p>
+        <div class="note">
+          <b>Nguyên tắc 1 tài khoản dùng chung:</b><br>
+          • <b>Nhân viên thường:</b> Đăng nhập App (<code>/</code>) bằng <b>Mã nhân viên + Mã PIN (6 số)</b>.<br>
+          • <b>Nhân sự có quyền Quản trị:</b> Ngay khi được gán vai trò trong <i>Phân quyền tài khoản</i>, tài khoản tự chuyển sang dùng <b>Mật khẩu (≥ 8 ký tự, gồm chữ và số)</b> cho cả App (<code>/</code>) và Cổng Quản trị (<code>/quan-tri</code>). Khi thu hồi quyền, tài khoản quay lại dùng PIN.<br>
+          • <b>Tài khoản Quản trị tối cao:</b> Tên đăng nhập <code>QUANTRI</code> (tạo khi cài đặt máy chủ ở <code>/quan-ly</code>).
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Vai trò dựng sẵn</th><th>Phạm vi xem / sửa mặc định</th><th>Bảo vệ dữ liệu nhạy cảm</th></tr></thead>
+            <tbody>
+              <tr><td><b>Quản trị</b></td><td>Toàn quyền tất cả phân hệ, quản lý tài khoản &amp; phân quyền.</td><td>Đầy đủ quyền hệ thống.</td></tr>
+              <tr><td><b>Nhân sự</b></td><td>Hồ sơ, hợp đồng, chấm công, nghỉ phép, tuyển dụng, hội nhập, đào tạo, tài sản, kho văn bản.</td><td>Máy chủ tự động lọc bỏ toàn bộ dữ liệu bảng lương, chi lương và số tài khoản.</td></tr>
+              <tr><td><b>Kế toán lương</b></td><td>Cơ cấu nhân sự, bảng lương, phiếu lương, bảng chi lương, thiết lập lương, BHXH.</td><td>Chỉ xem hồ sơ &amp; công; kiểm soát quyền theo cấu hình vai trò.</td></tr>
+              <tr><td><b>Giám đốc</b></td><td>Xem toàn bộ dữ liệu quản trị, duyệt cơ cấu nhân sự, bảng lương, công, nghỉ phép.</td><td>Chế độ xem &amp; duyệt, không sửa nhập liệu thay.</td></tr>
+              <tr><td><b>Trưởng bộ phận</b></td><td>Chỉ xem nhân sự thuộc phòng ban được giao (hồ sơ, công, đơn nghỉ, hội nhập, học tập).</td><td>Không thấy dữ liệu lương và không thấy phòng ban khác.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note ok">
+          <b>Các lớp an toàn đang hoạt động:</b> Lọc dữ liệu nhạy cảm phía máy chủ (Server-side Sanitization); Chống giả lập IP chấm công (chỉ tin IP thực từ hạ tầng Cloudflare); Khóa tạm 15 phút khi nhập sai PIN/mật khẩu quá 5 lần; Tự khóa phiên quản trị sau 15 phút không thao tác.
+        </div>
+      </article>
+
+      <article class="sec" data-title="4. Checklist &amp; Biên bản nghiệm thu bàn giao">
+        <h2><span class="badge-step">4</span>Checklist nghiệm thu bàn giao hệ thống</h2>
+        <p class="lead">Tích xác nhận từng hạng mục bên dưới khi thực hiện bàn giao chính thức giữa Bên giao, HCNS và IT/Admin (trạng thái tick được lưu ngay trên trình duyệt này; bấm <b>In / Lưu PDF</b> để in biên bản).</p>
+        <ul class="chk-list" id="handoverChecks">
+          <li><input type="checkbox" id="hc1"><span><b>1. Bàn giao đường dẫn &amp; tài khoản gốc:</b> Đã kiểm tra truy cập <code>/</code>, <code>/quan-tri</code>, <code>/quan-ly</code>, <code>/tram</code>; đã đổi mật khẩu riêng cho tài khoản <code>QUANTRI</code> và bàn giao kín PIN quản lý <code>/quan-ly</code>.</span></li>
+          <li><input type="checkbox" id="hc2"><span><b>2. Bàn giao hạ tầng Cloudflare / GitHub / Secrets:</b> Tài khoản Cloudflare, kho GitHub và biến bí mật (Telegram Bot Token nếu dùng) nằm dưới email quản trị chung của Alpha Books.</span></li>
+          <li><input type="checkbox" id="hc3"><span><b>3. Dữ liệu nhân sự &amp; cơ cấu tổ chức:</b> Đã nạp đầy đủ danh sách CBNV đang làm việc, phòng ban, chức danh, trưởng bộ phận và quản lý trực tiếp.</span></li>
+          <li><input type="checkbox" id="hc4"><span><b>4. Mạng chấm công Wi-Fi &amp; Trạm QR:</b> Đã khai báo IP Wi-Fi văn phòng, kích hoạt <code>/tram</code> tại Lễ tân và test chấm công thực tế trên cả iPhone &amp; Android.</span></li>
+          <li><input type="checkbox" id="hc5"><span><b>5. Phân quyền &amp; Người duyệt đơn:</b> Đã tạo tài khoản phân quyền cho HCNS, Kế toán, Ban Giám đốc, Trưởng bộ phận và kiểm tra bảng Người duyệt đơn từng phòng ban.</span></li>
+          <li><input type="checkbox" id="hc6"><span><b>6. Quy trình sao lưu định kỳ:</b> HCNS đã thực hành tải bản sao lưu <code>.zip</code> từ <i>Cài đặt</i> và nắm quy tắc mã hóa mật khẩu AES-256 trước khi lưu trữ đám mây.</span></li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ==================== PANE 02: QUẢN TRỊ & HCNS ==================== -->
+    <section class="pane" id="p-hcns">
+      <div class="hero">
+        <span class="hero-tag">Tài liệu 02 · Dành cho HCNS, Kế toán lương &amp; Quản trị viên</span>
+        <h1>Hướng dẫn sử dụng Cổng Quản trị (/quan-tri)</h1>
+        <p>Hướng dẫn cầm tay chỉ việc cho từng phân hệ trên giao diện quản trị thực tế tại <code>https://hr.alphabooks.vn/quan-tri</code>. Bấm vào bất kỳ ảnh minh họa nào để phóng to.</p>
+      </div>
+
+      <article class="sec" data-title="1. Tổng quan: Bảng điều hành, Việc cần xử lý &amp; SOP">
+        <h2><span class="badge-step">1</span>Tổng quan: Bảng điều hành, Việc cần xử lý &amp; SOP</h2>
+        <p class="lead">Cụm màn hình giúp HCNS mở máy mỗi sáng biết ngay hôm nay có việc gì gấp và tháng này đang ở pha nào.</p>
+        <div class="guide-grid">
+          <div>
+            <ol class="steps">
+              <li><span class="n">1</span><div><b>Thanh lối tắt điều hành &amp; Tìm nhanh (<code>Ctrl K</code>):</b> Bấm nhanh vào <i>Xem việc cần xử lý</i>, <i>Nạp file tháng mới</i>, <i>Xuất báo cáo</i> hoặc nhấn <code>Ctrl K</code> để nhảy tới bất kỳ chức năng/nhân sự nào.</div></li>
+              <li><span class="n">2</span><div><b>Cảnh báo việc cần xử lý gấp:</b> Tự động đối chiếu dữ liệu để báo hợp đồng sắp hết hạn, đơn chờ duyệt quá ngày, bảng lương lệch ngày công hoặc thiếu giấy tờ.</div></li>
+              <li><span class="n">3</span><div><b>Sổ tay SOP chu kỳ:</b> Checklist tác nghiệp theo 4 pha trong tháng (1–5: Chốt công &amp; lập lương; 6–10: Chi &amp; phát phiếu lương; 11–20: BHXH; 21–Cuối tháng: Rà soát &amp; sao lưu).</div></li>
+            </ol>
+          </div>
+          <figure class="shot">
+            <img src="/hd-img/qt-dash.webp" alt="Bảng điều hành quản trị">
+            <figcaption><b>Bảng điều hành:</b> (1) Thanh lối tắt xử lý nhanh; (2) Danh sách việc cần xử lý gấp tự động đối chiếu từ hồ sơ, công, lương.</figcaption>
+          </figure>
+        </div>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="/hd-img/qt-viec.webp" alt="Việc cần xử lý">
+            <figcaption><b>Việc cần xử lý:</b> Lọc theo mức độ khẩn cấp, bấm trực tiếp vào thẻ để mở hồ sơ hoặc bảng lương tương ứng.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="/hd-img/qt-sop.webp" alt="Sổ tay SOP chu kỳ">
+            <figcaption><b>Sổ tay SOP chu kỳ:</b> Tích tiến độ từng pha trong tháng và xuất PDF nếu cần lưu hồ sơ.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="2. Nhóm Nhân sự: Hồ sơ, Hợp đồng, Tài sản &amp; Văn bản">
+        <h2><span class="badge-step">2</span>Nhân sự, Hợp đồng, Tài sản &amp; Kho văn bản chung</h2>
+        <p class="lead">Quản lý toàn bộ thông tin CBNV, giấy tờ đầu vào, hợp đồng/phụ lục, thiết bị bàn giao và phát hành nội quy/thông báo tới App.</p>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="/hd-img/qt-nv.webp" alt="Danh sách nhân sự">
+            <figcaption><b>Danh sách nhân sự:</b> Bộ lọc theo trạng thái (Đang làm, Thử việc, Thai sản, Hồ sơ thiếu, Chưa có tài khoản, Đã nghỉ). Bấm vào tên để xem/sửa chi tiết từng người.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="/hd-img/qt-hd.webp" alt="Quản lý Hợp đồng">
+            <figcaption><b>Hợp đồng:</b> Theo dõi HĐ thử việc, xác định thời hạn, không thời hạn và phụ lục; hệ thống tự tô màu cảnh báo khi sắp hết hạn.</figcaption>
+          </figure>
+        </div>
+        <div class="guide-grid" style="margin-top:16px">
+          <div>
+            <h3>Kho văn bản chung &amp; Gửi thông báo nội bộ</h3>
+            <ul class="steps">
+              <li><span class="n">•</span><div><b>Kho văn bản chung:</b> Bấm <b>+ Thêm tài liệu</b> để đăng Nội quy lao động, Quy chế lương thưởng, KPI, Biểu mẫu (PDF/ảnh). Nhân viên xem và tải ngay trên App ở mục <i>Cá nhân → Kho văn bản chung</i>.</div></li>
+              <li><span class="n">•</span><div><b>Gửi thông báo nội bộ:</b> Gửi thông báo kèm tùy chọn popup khi mở App tới Toàn công ty, từng Phòng ban hoặc từng Mã NV; xem được tỷ lệ nhân viên đã đọc.</div></li>
+              <li><span class="n">•</span><div><b>Thiết bị, tài sản &amp; Hồ sơ giấy tờ:</b> Ghi nhận ngày nộp từng loại giấy tờ (hoặc "Không áp dụng"), bàn giao/thu hồi laptop &amp; tài khoản phần mềm.</div></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="/hd-img/qt-thongtin.webp" alt="Kho văn bản chung">
+            <figcaption><b>Kho văn bản chung:</b> Phân nhóm tài liệu theo hiệu lực và đồng bộ lên App nhân viên.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="3. Nhóm Chấm công &amp; Nghỉ phép">
+        <h2><span class="badge-step">3</span>Tổng hợp công, Chấm công Wi‑Fi &amp; Nghỉ phép</h2>
+        <p class="lead">Tự động gom lượt chấm Wi-Fi/QR và đơn từ về bảng công tháng; hỗ trợ gửi bảng công lên App để nhân viên xác nhận.</p>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="/hd-img/qt-cc.webp" alt="Tổng hợp công">
+            <figcaption><b>Tổng hợp công:</b> Xem công chuẩn, ngày đi làm, nghỉ phép/lễ/BHXH, đi muộn/tăng ca theo tháng và chốt công gửi nhân viên xác nhận.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="/hd-img/qt-np.webp" alt="Quản lý Nghỉ phép">
+            <figcaption><b>Nghỉ phép:</b> Theo dõi quỹ phép năm (cơ bản, thâm niên, đã nghỉ, còn lại) và toàn bộ đơn nghỉ/giải trình gửi từ điện thoại.</figcaption>
+          </figure>
+        </div>
+        <div class="note">
+          <b>Thiết lập chấm công (3 mục con):</b> Dùng <i>Thiết lập chung</i> cho bộ ký hiệu công &amp; ngày nghỉ lễ; <i>Khối văn phòng</i> cho giờ hành chính &amp; quy định đi muộn; <i>Khối sản xuất, vận hành</i> nếu cần xếp ca linh hoạt. Tại mục <i>Chấm công Wi‑Fi</i>, hệ thống tự đồng bộ định kỳ 5 phút/lần hoặc bấm <b>Đồng bộ ngay</b> khi cần lấy dữ liệu tức thì.
+        </div>
+      </article>
+
+      <article class="sec" data-title="4. Nhóm Lương &amp; Bảo hiểm xã hội">
+        <h2><span class="badge-step">4</span>Bảng lương, Đối chiếu công–lương &amp; Phiếu lương</h2>
+        <p class="lead">Tính lương theo công thức thiết lập, tự động phát hiện sai lệch giữa công và lương trước khi phát hành phiếu lương bảo mật.</p>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="/hd-img/qt-bl.webp" alt="Bảng lương và đối chiếu">
+            <figcaption><b>Bảng lương:</b> Bấm <b>Đối chiếu</b> để rà lệch công/tăng ca so với Tổng hợp công, sau đó bấm <b>Chốt bảng lương</b> và xuất Excel hoặc chuyển sang Bảng chi lương.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="/hd-img/qt-phieuluong.webp" alt="Phát hành Phiếu lương">
+            <figcaption><b>Phiếu lương:</b> Kiểm tra chi tiết từng khoản thu nhập – khấu trừ và phát hành lên App để từng nhân viên tự tra cứu.</figcaption>
+          </figure>
+        </div>
+        <div class="note ok">
+          <b>Các module đi kèm trong nhóm Lương:</b> <i>Cơ cấu nhân sự</i> (duyệt quỹ lương &amp; mức lương trước kỳ), <i>Bảng chi lương</i> (tách danh sách chuyển khoản ngân hàng / ký nhận tiền mặt), <i>Thiết lập tính lương</i> (công thức, giảm trừ gia cảnh), và <i>Bảo hiểm xã hội</i> (Danh sách đóng BH, Đối chiếu mẫu C12, Thiết lập tỷ lệ đóng).
+        </div>
+      </article>
+
+      <article class="sec" data-title="5. Quản lý Tài khoản App &amp; Cấp / Reset mã PIN">
+        <h2><span class="badge-step">5</span>Ứng dụng nhân viên: Cấp tài khoản, In phiếu PIN &amp; Khóa</h2>
+        <p class="lead">Màn hình HCNS thao tác hằng ngày khi có nhân viên mới nhận việc, nhân viên quên mã PIN hoặc nhân sự nghỉ việc.</p>
+        <div class="guide-grid">
+          <div>
+            <ol class="steps">
+              <li><span class="n">1</span><div><b>Khu vực kết nối &amp; Mã QR App:</b> Kiểm tra trạng thái <i>Đã kết nối máy chủ</i>, bấm <b>Sao chép</b> link <code>hr.alphabooks.vn</code> hoặc lấy mã QR phát cho nhân viên mới.</div></li>
+              <li><span class="n">2</span><div><b>Bộ lọc nhanh tình trạng tài khoản:</b> Bấm vào từng ô (<i>chưa cấp tài khoản</i>, <i>đã khóa</i>, <i>chưa đăng nhập lần nào</i>, <i>đã nghỉ việc còn mở</i>) để xử lý hàng loạt.</div></li>
+              <li><span class="n">3</span><div><b>Cấp mới &amp; Đặt lại PIN:</b> Bấm <b>Tạo tài khoản</b> (hoặc <b>Thông tin tài khoản → Đặt lại PIN</b>). Mã PIN 6 số <b>chỉ hiện 1 lần duy nhất</b> – bấm <b>In phiếu PIN</b> hoặc <b>Tải Excel</b> để gửi riêng cho từng người. Nếu nhập sai 5 lần bị khóa tạm 15 phút, bấm <b>Mở khóa ngay</b>.</div></li>
+            </ol>
+            <div class="note bad"><b>Kỷ luật nhân sự nghỉ việc:</b> Luôn lọc tab <i>Đã nghỉ việc còn mở</i> và bấm <b>Khóa</b> ngay trong ngày làm việc cuối cùng của nhân sự.</div>
+          </div>
+          <figure class="shot">
+            <img src="/hd-img/qt-appnv.webp" alt="Quản lý Ứng dụng nhân viên">
+            <figcaption><b>Ứng dụng nhân viên:</b> (1) Link &amp; QR truy cập App; (2) Thống kê trạng thái tài khoản; bên dưới là danh sách cấp/mở khóa/đặt lại PIN.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="6. Phân quyền tài khoản &amp; Người duyệt đơn">
+        <h2><span class="badge-step">6</span>Phân quyền tài khoản &amp; Thiết lập Người duyệt đơn</h2>
+        <p class="lead">Kiểm soát ai được vào <code>/quan-tri</code>, xem công ty/phòng ban nào và ai được quyền duyệt đơn nghỉ trên App.</p>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="/hd-img/qt-phanquyen.webp" alt="Phân quyền tài khoản">
+            <figcaption><b>Phân quyền (1):</b> Chuyển qua lại 3 tab: <i>Tài khoản</i> (gán vai trò &amp; đặt mật khẩu), <i>Vai trò và quyền</i> (tinh chỉnh quyền xem/sửa/duyệt) và <i>Người duyệt đơn</i>. Có nút <b>Xem thử theo vai trò</b>.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="/hd-img/qt-duyetdon.webp" alt="Thiết lập Người duyệt đơn">
+            <figcaption><b>Tab Người duyệt đơn:</b> Chọn 1 hoặc nhiều người duyệt theo từng phòng ban, hoặc bấm <b>Chỉnh riêng</b> cho từng nhân sự. Ai duyệt trước thì đơn chốt theo người đó.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="7. Tuyển dụng, Hội nhập, Đào tạo &amp; Sao lưu">
+        <h2><span class="badge-step">7</span>Tuyển dụng, Hội nhập, Đào tạo &amp; Cài đặt sao lưu</h2>
+        <p class="lead">Hoàn thiện vòng đời nhân sự và giữ an toàn dữ liệu bằng bản sao lưu định kỳ.</p>
+        <div class="guide-grid">
+          <div>
+            <ul class="steps">
+              <li><span class="n">1</span><div><b>Tuyển dụng (<code>/tuyen-dung</code>):</b> Lập <i>Nhu cầu tuyển dụng</i> → bật <i>Hiện trên cổng</i> → nhận CV tự động vào <i>Ngân hàng ứng viên</i> → xếp <i>Lịch phỏng vấn</i> → ở <i>Kết quả phỏng vấn</i> bấm <b>Chuyển thành nhân sự</b> để đổ thẳng vào hồ sơ.</div></li>
+              <li><span class="n">2</span><div><b>Hội nhập &amp; Đào tạo nội bộ:</b> Gắn checklist cho Quản lý/IT/HCNS/Người mới và theo dõi tiến độ; giao khóa học (video/tài liệu/kiểm tra) và bấm <b>Lấy kết quả từ app</b>.</div></li>
+              <li><span class="n">3</span><div><b>Sao lưu định kỳ tại Cài đặt:</b> Trước mỗi kỳ chốt lương hoặc cập nhật phiên bản, vào <b>Cài đặt → Dữ liệu &amp; sao lưu</b> bấm <b>Sao lưu dữ liệu (.zip)</b>, nén mật khẩu AES-256 trước khi lưu Drive công ty.</div></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="/hd-img/qt-caidat.webp" alt="Cài đặt và Sao lưu">
+            <figcaption><b>Cài đặt hệ thống:</b> Quản lý đơn vị, thương hiệu, ẩn/hiện menu trái, kiểm tra phiên bản và Sao lưu/Khôi phục dữ liệu <code>.zip</code>.</figcaption>
+          </figure>
+        </div>
+        <h3>Cấu hình IP Wi‑Fi (/quan-ly) &amp; Trạm QR Lễ tân (/tram)</h3>
+        <div class="guide-grid">
+          <div>
+            <p>Mở <code>https://hr.alphabooks.vn/tram</code> trên một máy tính/tablet đặt cố định tại văn phòng (đã kết nối Wi-Fi công ty) và nhập PIN quản lý 1 lần để kích hoạt:</p>
+            <ul class="steps">
+              <li><span class="n">•</span><div>Trạm tự báo IP Wi-Fi văn phòng lên máy chủ nếu router đổi IP.</div></li>
+              <li><span class="n">•</span><div>Hiển thị mã QR tự động đổi mỗi <b>30 giây</b> cho nhân viên quét dự phòng.</div></li>
+              <li><span class="n">•</span><div>Nếu cần thêm IP tay hoặc xem nhật ký lượt chấm bị từ chối, mở <code>https://hr.alphabooks.vn/quan-ly</code>.</div></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="/hd-img/tram-qr.webp" alt="Trạm QR chấm công">
+            <figcaption><b>Trạm QR (/tram):</b> Mã QR động 30 giây, dòng báo người vừa chấm và thống kê lượt chấm trong ngày.</figcaption>
+          </figure>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== PANE 03: NHÂN VIÊN & QUẢN LÝ ==================== -->
+    <section class="pane" id="p-nhanvien">
+      <div class="hero">
+        <span class="hero-tag">Tài liệu 03 · Dành cho toàn thể CBNV &amp; Quản lý trực tiếp</span>
+        <h1>Cẩm nang sử dụng App Nhân viên &amp; Quản lý (/)</h1>
+        <p>Hướng dẫn trực quan trên điện thoại &amp; máy tính tại <code>https://hr.alphabooks.vn/</code>: cài đặt trong 2 phút, chấm công, gửi đơn, xác nhận công, xem phiếu lương và duyệt đơn.</p>
+      </div>
+
+      <article class="sec" data-title="1. Cài đặt App &amp; Đăng nhập lần đầu">
+        <h2><span class="badge-step">1</span>Cài đặt App ra màn hình chính &amp; Đăng nhập</h2>
+        <p class="lead">Không cần tải qua App Store hay Google Play — mở bằng trình duyệt và ghim ra màn hình chính trong 2 phút.</p>
+        <div class="guide-grid mob">
+          <div>
+            <h3>Cách ghim ra màn hình chính</h3>
+            <ul class="steps">
+              <li><span class="n">•</span><div><b>iPhone / iPad (bắt buộc Safari):</b> Mở <code>https://hr.alphabooks.vn/</code> → bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) → chọn <b>Thêm vào MH chính</b> → bấm <b>Thêm</b>.</div></li>
+              <li><span class="n">•</span><div><b>Android (Google Chrome):</b> Mở link → bấm dấu <b>3 chấm dọc</b> góc trên phải → chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</div></li>
+            </ul>
+            <h3>Đăng nhập &amp; Đổi PIN bảo mật</h3>
+            <ol class="steps">
+              <li><span class="n">1</span><div>Nhập <b>Mã nhân viên</b> do HCNS cấp.</div></li>
+              <li><span class="n">2</span><div>Nhập <b>Mã PIN 6 số</b> ban đầu (hoặc <b>Mật khẩu</b> nếu bạn là Quản lý có quyền vào <code>/quan-tri</code>).</div></li>
+              <li><span class="n">3</span><div>Bấm <b>Đăng nhập</b>. Lần đầu vào xong, mở tab <b>Cá nhân → Đổi mã PIN</b> để đặt mã riêng của bạn.</div></li>
+            </ol>
+          </div>
+          <figure class="shot phone">
+            <img src="/hd-img/nv-login.webp" alt="Màn hình đăng nhập App">
+            <figcaption>(1) Mã NV · (2) Mã PIN / Mật khẩu · (3) Đăng nhập</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="2. Chấm công hằng ngày &amp; Xử lý lỗi mạng">
+        <h2><span class="badge-step">2</span>Chấm công Wi‑Fi / QR &amp; Xử lý lỗi mạng</h2>
+        <p class="lead">Chấm vào ca / ra ca chỉ với 1 chạm ngay tại màn hình Home khi kết nối Wi-Fi công ty.</p>
+        <div class="guide-grid mob">
+          <div>
+            <ol class="steps">
+              <li><span class="n">1</span><div><b>Bấm nút chấm công chính:</b> Bấm <b>Chấm vào ca</b> (lúc đến) hoặc <b>Chấm ra ca</b> (lúc về). Lượt chấm và giờ thực tế hiện ngay phía trên nút.</div></li>
+              <li><span class="n">2</span><div><b>Kiểm tra huy hiệu mạng:</b> Huy hiệu xanh <code>Wi‑Fi văn phòng</code> là đã nhận đúng mạng công ty. Nếu báo đỏ <code>Ngoài mạng văn phòng</code>, xử lý theo hộp lưu ý bên dưới hoặc bấm nút <b>Quét mã QR</b> để quét mã tại Trạm Lễ tân.</div></li>
+              <li><span class="n">3</span><div><b>Việc cần làm:</b> Ngay bên dưới khung chấm công là danh sách nhắc việc quan trọng (xác nhận bảng công, phiếu lương mới, đơn cần duyệt...).</div></li>
+            </ol>
+            <div class="note warn">
+              <b>Đang ở văn phòng nhưng báo "Ngoài mạng văn phòng"?</b><br>
+              1. Tắt <b>4G/5G</b>, chỉ bật Wi-Fi công ty.<br>
+              2. Tắt hoàn toàn <b>VPN</b> (1.1.1.1, WARP...).<br>
+              3. Trên iPhone: vào <i>Cài đặt → Apple ID → iCloud → Chuyển tiếp bảo mật (Private Relay)</i> → tạm tắt. Xong bấm <b>Kiểm tra lại mạng</b>.
+            </div>
+          </div>
+          <figure class="shot phone">
+            <img src="/hd-img/nv-home.webp" alt="Màn hình Home chấm công">
+            <figcaption>(1) Nút Chấm ca · (2) Trạng thái Wi-Fi · (3) Việc cần làm</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="3. Gửi đơn từ &amp; Tra cứu Quỹ phép năm">
+        <h2><span class="badge-step">3</span>Gửi đơn trực tuyến (Nghỉ phép, Đi muộn, OT, Quên chấm)</h2>
+        <p class="lead">Toàn bộ đơn phát sinh gửi qua 1 nút duy nhất trên tab <b>Đơn</b>, không cần đơn giấy hay email.</p>
+        <div class="guide-grid mob">
+          <div>
+            <ol class="steps">
+              <li><span class="n">1</span><div>Vào tab <b>Đơn</b> ở thanh dưới cùng và bấm nút <b>+ Tạo đơn</b>.</div></li>
+              <li><span class="n">2</span><div>Chọn loại đơn phù hợp trong danh sách: <i>Nghỉ phép / Nghỉ việc riêng / Nghỉ ốm / Thai sản / Không lương</i> (chọn cả ngày hoặc nửa ngày sáng/chiều, gán người phụ trách thay), <i>Đi muộn / Về sớm</i>, <i>Làm thêm / Đổi ca</i> hoặc <i>Giải trình quên chấm</i> (có thể đính kèm ảnh).</div></li>
+              <li><span class="n">3</span><div>Theo dõi trạng thái <code>Chờ duyệt</code> → <code>Đã duyệt</code> / <code>Từ chối</code> (kèm lý do) và thanh <b>Phép năm</b> còn lại ngay phía dưới. Khi đang chờ duyệt, có thể bấm <b>Hủy đơn</b>.</div></li>
+            </ol>
+          </div>
+          <div class="shot-pair" style="margin-top:0">
+            <figure class="shot phone">
+              <img src="/hd-img/nv-don.webp" alt="Tab Đơn của nhân viên">
+              <figcaption>(1) + Tạo đơn · (2) Trạng thái đơn</figcaption>
+            </figure>
+            <figure class="shot phone">
+              <img src="/hd-img/nv-tao-don.webp" alt="Các loại đơn trong hộp thoại Tạo đơn">
+              <figcaption>Các loại đơn khi bấm + Tạo đơn</figcaption>
+            </figure>
+          </div>
+        </div>
+      </article>
+
+      <article class="sec" data-title="4. Xem Bảng công, Xác nhận công &amp; Phiếu lương">
+        <h2><span class="badge-step">4</span>Bảng công, Xác nhận công &amp; Phiếu lương bảo mật</h2>
+        <p class="lead">Chủ động đối chiếu giờ chấm từng ngày và kiểm tra thu nhập minh bạch mỗi kỳ lương.</p>
+        <div class="guide-grid">
+          <figure class="shot phone">
+            <img src="/hd-img/nv-cong.webp" alt="Tab Công và xác nhận công">
+            <figcaption><b>Tab Công:</b> (1) Đồng ý công · (2) Báo sai · (3) Bấm vào từng ngày xem giờ vào/ra</figcaption>
+          </figure>
+          <figure class="shot phone">
+            <img src="/hd-img/nv-luong.webp" alt="Tab Lương và phiếu lương">
+            <figcaption><b>Tab Lương:</b> (1) Thực lĩnh gần nhất &amp; Biến động năm · (2) Chi tiết từng tháng</figcaption>
+          </figure>
+        </div>
+        <div class="note ok" style="margin-top:14px">
+          <b>Xác nhận công cuối tháng:</b> Khi Kế toán/HCNS chốt bảng công, tab <b>Công</b> hiện thẻ xác nhận kèm hạn chót. Hãy bấm vào từng ngày để kiểm tra giờ vào/ra rồi chọn <b>Đồng ý</b> hoặc <b>Báo sai</b> (ghi rõ ngày sai).
+        </div>
+      </article>
+
+      <article class="sec" data-title="5. Tab Cá nhân: Kho văn bản, Hồ sơ, Tài sản &amp; Góp ý">
+        <h2><span class="badge-step">5</span>Tiện ích Cá nhân, Khóa học &amp; Góp ý báo lỗi</h2>
+        <p class="lead">Tra cứu toàn bộ quyền lợi, văn bản công ty, tài sản đang giữ và gửi góp ý trực tiếp cho HCNS.</p>
+        <div class="guide-grid mob">
+          <div>
+            <ul class="steps">
+              <li><span class="n">•</span><div><b>Công ty:</b> Đọc &amp; tải Nội quy, Quy chế, KPI tại <i>Kho văn bản chung</i> và xem lại tin tại <i>Thông báo</i>.</div></li>
+              <li><span class="n">•</span><div><b>Hồ sơ của bạn:</b> Xem <i>Sơ đồ tổ chức</i>, <i>Hồ sơ cá nhân</i> (CCCD/STK chỉ hiện 4 số cuối để bảo mật), <i>Hợp đồng</i>, <i>Hành trình làm việc</i> và <i>Thiết bị, tài sản</i> đang bàn giao.</div></li>
+              <li><span class="n">•</span><div><b>Học tập &amp; Hỗ trợ:</b> Làm bài <i>Khóa học nội bộ</i>, đọc FAQ hoặc gửi phản hồi ở mục <i>Góp ý &amp; Báo lỗi</i>.</div></li>
+            </ul>
+          </div>
+          <figure class="shot phone">
+            <img src="/hd-img/nv-canhan.webp" alt="Tab Cá nhân trên App">
+            <figcaption>Danh sách tiện ích trong tab Cá nhân</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="sec" data-title="6. Dành riêng cho Quản lý trực tiếp / Trưởng bộ phận">
+        <h2><span class="badge-step">6</span>Dành riêng cho Quản lý: Duyệt đơn &amp; Bộ phận của tôi</h2>
+        <p class="lead">Quản lý trực tiếp và Trưởng bộ phận phê duyệt đơn của team ngay trên điện thoại và nắm sĩ số đi làm trong ngày.</p>
+        <div class="guide-grid">
+          <figure class="shot phone">
+            <img src="/hd-img/ql-duyet.webp" alt="Quản lý duyệt đơn trên App">
+            <figcaption><b>Tab Đơn của Quản lý:</b> (1) Bấm Duyệt ngay · (2) Từ chối kèm lý do</figcaption>
+          </figure>
+          <figure class="shot phone">
+            <img src="/hd-img/ql-bophan.webp" alt="Bộ phận của tôi">
+            <figcaption><b>Bộ phận của tôi:</b> (1) Thống kê sĩ số hôm nay · (2) Chuyển xem Đơn nghỉ &amp; Bảng công nhóm</figcaption>
+          </figure>
+        </div>
+        <div class="note" style="margin-top:14px">
+          <b>Nguyên tắc duyệt khi có nhiều người cùng quyền:</b> Hệ thống hiển thị danh sách người cùng có quyền duyệt ở cuối thẻ đơn. <b>Ai bấm Duyệt hoặc Từ chối trước thì đơn chốt theo quyết định và ghi tên người đó</b>, tránh duyệt trùng lặp.
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== PANE 04: BỘ KIT GO-LIVE ==================== -->
+    <section class="pane" id="p-golive">
+      <div class="hero">
+        <span class="hero-tag">Tài liệu 04 · Dành cho HCNS triển khai nội bộ</span>
+        <h1>Bộ Kit Triển khai &amp; Đào tạo ngày Go-Live</h1>
+        <p>Tất cả tài nguyên sẵn dùng để chị Trần Thị Nga, anh Chu Đức Tấn và đội ngũ HCNS công bố hệ thống ra toàn công ty, tổ chức đào tạo và xử lý nhanh câu hỏi tuần đầu.</p>
+      </div>
+
+      <article class="sec" data-title="1. Chuẩn bị 3 ngày trước Go-Live">
+        <h2><span class="badge-step">1</span>Checklist chuẩn bị 3 ngày trước Go-Live</h2>
+        <ul class="chk-list" id="goliveChecks">
+          <li><input type="checkbox" id="gl1"><span>Kiểm tra lại danh sách nhân sự, trưởng bộ phận và tab <b>Người duyệt đơn</b> trong <i>Phân quyền tài khoản</i>.</span></li>
+          <li><input type="checkbox" id="gl2"><span>Mở <code>https://hr.alphabooks.vn/tram</code> tại máy tính/tablet Lễ tân để kích hoạt Trạm QR và xác nhận IP Wi-Fi văn phòng.</span></li>
+          <li><input type="checkbox" id="gl3"><span>In mã QR mở App từ <code>https://hr.alphabooks.vn/qr-app.svg</code> dán tại cửa ra vào / bảng tin.</span></li>
+          <li><input type="checkbox" id="gl4"><span>Vào <b>Ứng dụng nhân viên</b> bấm cấp tài khoản hàng loạt → chọn <b>In phiếu PIN</b> hoặc <b>Tải Excel</b> để phát riêng từng người.</span></li>
+          <li><input type="checkbox" id="gl5"><span>Gửi riêng mật khẩu cho các Quản lý/HCNS/Kế toán có quyền vào <code>/quan-tri</code> và hướng dẫn họ dùng mật khẩu này cho cả App.</span></li>
+        </ul>
+      </article>
+
+      <article class="sec" data-title="2. Mẫu Email / Zalo thông báo toàn công ty">
+        <h2><span class="badge-step">2</span>Mẫu Thông báo Go-Live gửi toàn công ty</h2>
+        <p class="lead">Bấm nút <b>Sao chép mẫu</b>, điền ngày áp dụng chính thức và gửi qua Email / nhóm Zalo công ty.</p>
+        <div style="position:relative">
+          <button type="button" class="copy-btn" onclick="copyTemplate()">Sao chép mẫu</button>
+          <pre class="copy-box" id="goLiveTpl">[ALPHA BOOKS] THÔNG BÁO CHÍNH THỨC ÁP DỤNG HỆ THỐNG NHÂN SỰ ALPHA HR
+
+Kính gửi toàn thể Anh/Chị/Em Alpha Books,
+
+Từ ngày [DD/MM/2026], Công ty chính thức đưa Hệ thống Quản lý Nhân sự Alpha HR vào vận hành để thuận tiện hơn trong việc chấm công, gửi/duyệt đơn từ và tra cứu bảng công – phiếu lương.
+
+1. ĐỊA CHỈ TRUY CẬP &amp; HƯỚNG DẪN SỬ DỤNG:
+- Ứng dụng Nhân viên &amp; Quản lý: https://hr.alphabooks.vn/
+- Trang Hướng dẫn chi tiết (có ảnh minh họa): https://hr.alphabooks.vn/huong-dan
+
+2. THÔNG TIN ĐĂNG NHẬP:
+- Tên đăng nhập: Mã nhân viên của Anh/Chị
+- Mã PIN (6 số) / Mật khẩu ban đầu: Đã được Phòng HCNS gửi riêng cho từng cá nhân.
+* Lưu ý: Sau khi đăng nhập lần đầu, Anh/Chị vui lòng vào mục "Cá nhân -&gt; Đổi mã PIN" để bảo mật thông tin.
+
+3. CÁC TÍNH NĂNG ÁP DỤNG NGAY:
+- Chấm công vào/ra ca bằng Wi-Fi văn phòng (hoặc quét mã QR tại Lễ tân).
+- Gửi đơn trực tuyến (nghỉ phép, đi muộn/về sớm, làm thêm/đổi ca, giải trình quên chấm).
+- Xem bảng công tháng, xác nhận công, tra cứu phiếu lương bảo mật, đọc nội quy tại Kho văn bản chung.
+
+4. ĐẦU MỐI HỖ TRỢ TRONG QUÁ TRÌNH SỬ DỤNG:
+- Trần Thị Nga (HCNS): cb@alphabooks.vn | SĐT/Zalo: 0966963759
+- Chu Đức Tấn: tan.chu@alphabooks.vn | SĐT/Zalo: 0368410213
+- Hoặc gửi phản hồi trực tiếp trên App tại mục: Cá nhân -&gt; Góp ý &amp; Báo lỗi.
+
+Trân trọng,
+Phòng Hành chính Nhân sự Alpha Books.</pre>
+        </div>
+      </article>
+
+      <article class="sec" data-title="3. Kịch bản đào tạo 2 phiên &amp; Xử lý sự cố tuần đầu">
+        <h2><span class="badge-step">3</span>Kịch bản đào tạo &amp; Bảng xử lý nhanh tuần đầu</h2>
+        <h3>Kịch bản đào tạo thực hành</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Phiên đào tạo</th><th>Thời lượng</th><th>Nội dung thực hành tại chỗ</th></tr></thead>
+            <tbody>
+              <tr><td><b>Phiên 1: HCNS &amp; Kế toán</b></td><td>45 phút</td><td>(10') Phân biệt <code>/quan-tri</code> vs <code>/</code>, PIN vs Mật khẩu → (15') Thêm nhân sự, cấp/reset PIN, đồng bộ Wi-Fi, kiểm tra công/nghỉ phép → (15') Chạy bảng lương, đối chiếu công–lương, phát phiếu lương, đăng văn bản &amp; thông báo → (5') Sổ tay SOP &amp; tải sao lưu <code>.zip</code>.</td></tr>
+              <tr><td><b>Phiên 2: Quản lý &amp; Toàn công ty</b></td><td>20 phút</td><td>(5') Ghim App lên điện thoại &amp; đổi PIN ngay tại chỗ → (5') Chấm công Wi-Fi thử &amp; xử lý lỗi iPhone/VPN → (5') Tạo 1 đơn test &amp; xem tab Công/Cá nhân → (5') Riêng Quản lý thử duyệt đơn &amp; xem <i>Bộ phận của tôi</i>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Bảng xử lý sự cố nhanh dành cho bàn trực HCNS</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Tình huống nhân viên báo</th><th>Nguyên nhân</th><th>Cách xử lý ngay</th></tr></thead>
+            <tbody>
+              <tr><td>Báo <b>Ngoài mạng văn phòng</b> khi đang ngồi tại công ty</td><td>Dùng 4G/5G, bật VPN (1.1.1.1) hoặc iPhone bật iCloud Private Relay; hoặc IP router vừa đổi.</td><td>Nhắc tắt 4G, VPN, Private Relay rồi bấm <i>Kiểm tra lại mạng</i>. Nếu nhiều người cùng bị: mở <code>/tram</code> để cập nhật IP mới.</td></tr>
+              <tr><td>Báo khóa 15 phút hoặc quên mã PIN</td><td>Nhập sai PIN 5 lần liên tiếp hoặc quên PIN.</td><td>Vào <code>/quan-tri → Ứng dụng nhân viên</code> bấm <b>Mở khóa ngay</b> hoặc <b>Thông tin tài khoản → Đặt lại PIN</b>.</td></tr>
+              <tr><td>Quản lý nhập PIN 6 số không vào được</td><td>Tài khoản đã được cấp quyền <code>/quan-tri</code> nên hệ thống dùng Mật khẩu (≥ 8 ký tự), bỏ PIN.</td><td>Nhắc dùng Mật khẩu đã cấp hoặc đặt lại mật khẩu trong <i>Phân quyền tài khoản</i>.</td></tr>
+              <tr><td>Gửi đơn nhưng Quản lý không nhận được</td><td>Chưa gán Trưởng bộ phận / Người duyệt đơn.</td><td>Kiểm tra tại <code>Phân quyền tài khoản → tab Người duyệt đơn</code> theo phòng ban hoặc chỉnh riêng nhân sự đó.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<div class="lb" id="lightbox" onclick="closeLb()">
+  <img id="lbImg" src="" alt="">
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<script>
+(function(){
+  const tabs = document.querySelectorAll('.hd-tab');
+  const panes = document.querySelectorAll('.pane');
+  const tocNav = document.getElementById('tocNav');
+  const qInput = document.getElementById('qInput');
+  const qClear = document.getElementById('qClear');
+  const searchBox = document.getElementById('searchBox');
+  const searchInfo = document.getElementById('searchInfo');
+  const searchMsg = document.getElementById('searchMsg');
+
+  function buildToc(paneId){
+    const pane = document.getElementById(paneId);
+    if(!pane) return;
+    const secs = pane.querySelectorAll('.sec:not(.dim)');
+    tocNav.innerHTML = Array.from(secs).map((s, idx) => {
+      if(!s.id) s.id = paneId + '-s' + idx;
+      const t = s.getAttribute('data-title') || s.querySelector('h2')?.textContent || '';
+      return '<a href="#' + s.id + '">' + t.replace(/</g,'&lt;') + '</a>';
+    }).join('');
+    const links = tocNav.querySelectorAll('a');
+    if(links[0]) links[0].classList.add('on');
+    links.forEach(a => a.addEventListener('click', () => {
+      links.forEach(x => x.classList.remove('on'));
+      a.classList.add('on');
+    }));
+  }
+
+  function openPane(id, pushHash){
+    tabs.forEach(t => t.classList.toggle('on', t.getAttribute('data-pane') === id));
+    panes.forEach(p => p.classList.toggle('on', p.id === id));
+    buildToc(id);
+    if(pushHash) try{ history.replaceState(null, '', '#' + id); }catch(e){}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => openPane(t.getAttribute('data-pane'), true)));
+
+  const initHash = location.hash.replace('#','');
+  if(initHash && document.getElementById(initHash) && document.getElementById(initHash).classList.contains('pane')){
+    openPane(initHash, false);
+  } else {
+    buildToc('p-tongquan');
+  }
+
+  // Lightbox zoom
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbCap = document.getElementById('lbCap');
+  document.querySelectorAll('.shot img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      const cap = img.closest('figure')?.querySelector('figcaption')?.textContent || '';
+      lbCap.textContent = cap;
+      lbCap.style.display = cap ? 'block' : 'none';
+      lb.classList.add('on');
+    });
+  });
+  window.closeLb = function(){ lb.classList.remove('on'); };
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeLb(); });
+
+  // Persist checklist states locally
+  document.querySelectorAll('.chk-list input[type="checkbox"]').forEach(cb => {
+    const k = 'alpha-hd-chk-' + cb.id;
+    try{
+      if(localStorage.getItem(k) === '1'){ cb.checked = true; cb.closest('li').classList.add('done'); }
+    }catch(e){}
+    cb.addEventListener('change', () => {
+      cb.closest('li').classList.toggle('done', cb.checked);
+      try{ localStorage.setItem(k, cb.checked ? '1' : '0'); }catch(e){}
+    });
+    cb.closest('li').addEventListener('click', e => {
+      if(e.target !== cb){ cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
+    });
+  });
+
+  // Search across all panes
+  function fold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase(); }
+  function runSearch(){
+    const raw = qInput.value.trim();
+    searchBox.classList.toggle('has', !!raw);
+    if(!raw){
+      panes.forEach(p => p.classList.remove('on'));
+      const curTab = document.querySelector('.hd-tab.on')?.getAttribute('data-pane') || 'p-tongquan';
+      document.getElementById(curTab).classList.add('on');
+      document.querySelectorAll('.sec').forEach(s => s.classList.remove('dim'));
+      searchInfo.classList.remove('on');
+      buildToc(curTab);
+      return;
+    }
+    const terms = fold(raw).split(/\s+/).filter(Boolean);
+    let hits = 0;
+    panes.forEach(p => p.classList.add('on'));
+    document.querySelectorAll('.sec').forEach(s => {
+      const txt = fold(s.textContent);
+      const ok = terms.every(w => txt.indexOf(w) >= 0);
+      s.classList.toggle('dim', !ok);
+      if(ok) hits++;
+    });
+    searchInfo.classList.add('on');
+    searchMsg.textContent = hits ? ('Tìm thấy ' + hits + ' mục phù hợp với "' + raw + '" trên toàn bộ 4 tài liệu.') : ('Không tìm thấy mục nào khớp với "' + raw + '".');
+    tocNav.innerHTML = '<div style="padding:8px;font-size:13px;color:var(--muted)">Đang lọc theo từ khóa tìm kiếm…</div>';
+  }
+  let tm = 0;
+  qInput.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(runSearch, 180); });
+  window.clearSearch = function(){ qInput.value = ''; runSearch(); qInput.focus(); };
+  qClear.addEventListener('click', window.clearSearch);
+
+  // Copy template
+  window.copyTemplate = function(){
+    const txt = document.getElementById('goLiveTpl').textContent;
+    const btn = document.querySelector('.copy-btn');
+    navigator.clipboard.writeText(txt).then(() => {
+      btn.textContent = '✓ Đã sao chép!';
+      setTimeout(() => { btn.textContent = 'Sao chép mẫu'; }, 2000);
+    });
+  };
+})();
+</script>
+</body>
+</html>

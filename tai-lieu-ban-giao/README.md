@@ -24,6 +24,5 @@ Bộ tài liệu này phục vụ công tác chuyển giao, vận hành và đà
 
 ## Đầu mối hỗ trợ vận hành nội bộ
 
-- **Phụ trách HCNS:** Trần Thị Nga
-- **Email hỗ trợ:** `cb@alphabooks.vn`
-- **Số điện thoại / Zalo nội bộ:** `0966963759`
+- **Trần Thị Nga (HCNS):** `cb@alphabooks.vn` · SĐT/Zalo: `0966963759`
+- **Chu Đức Tấn:** `tan.chu@alphabooks.vn` · SĐT/Zalo: `0368410213`

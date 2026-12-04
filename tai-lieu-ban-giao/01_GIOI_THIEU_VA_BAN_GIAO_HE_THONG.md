@@ -2,7 +2,7 @@
 
 > **Phạm vi:** Tài liệu dành cho Ban Giám đốc, Trưởng phòng HCNS và nhân sự tiếp nhận quản trị hệ thống **Alpha HR**.  
 > **Địa chỉ chính thức:** `https://hr.alphabooks.vn/`  
-> **Đầu mối hỗ trợ HCNS:** Trần Thị Nga · Email: `cb@alphabooks.vn` · SĐT: `0966963759`
+> **Đầu mối hỗ trợ:** Trần Thị Nga (`cb@alphabooks.vn` · `0966963759`) &amp; Chu Đức Tấn (`tan.chu@alphabooks.vn` · `0368410213`)
 
 ---
 

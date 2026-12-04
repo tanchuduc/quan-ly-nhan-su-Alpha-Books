@@ -2,7 +2,7 @@
 
 > **Áp dụng cho:** Toàn thể Cán bộ Nhân viên (CBNV) & Quản lý trực tiếp / Trưởng bộ phận Alpha Books  
 > **Địa chỉ truy cập:** `https://hr.alphabooks.vn/`  
-> **Đầu mối hỗ trợ HCNS:** Trần Thị Nga · Email: `cb@alphabooks.vn` · SĐT: `0966963759`
+> **Đầu mối hỗ trợ:** Trần Thị Nga (`cb@alphabooks.vn` · `0966963759`) &amp; Chu Đức Tấn (`tan.chu@alphabooks.vn` · `0368410213`)
 
 ---
 
@@ -142,9 +142,9 @@ Khi bạn được thiết lập là **Người duyệt đơn** (Quản lý tr�
 ## PHẦN C: CÂU HỎI THƯỜNG GẶP (FAQ) & HỖ TRỢ
 
 1. **Quên mã PIN hoặc nhập sai bị khóa tạm 15 phút thì làm sao?**  
-   Liên hệ chị **Trần Thị Nga** (`cb@alphabooks.vn`) để bấm *Mở khóa ngay* hoặc *Đặt lại PIN* mới cho bạn.
+   Liên hệ chị **Trần Thị Nga** (`cb@alphabooks.vn` · `0966963759`) hoặc anh **Chu Đức Tấn** (`tan.chu@alphabooks.vn` · `0368410213`) để bấm *Mở khóa ngay* hoặc *Đặt lại PIN* mới cho bạn.
 2. **Đổi điện thoại mới có mất dữ liệu công/lương không?**  
    Không. Dữ liệu lưu trên máy chủ của công ty; sang máy mới bạn chỉ cần mở `https://hr.alphabooks.vn/` và đăng nhập lại bằng Mã NV + PIN/Mật khẩu.
 3. **Thấy sai thông tin cá nhân, ngày công hoặc chưa thấy phiếu lương?**  
    - Nếu sai ngày công trên bảng công đã chốt: bấm **Báo sai** ngay tại thẻ xác nhận công ở tab **Công**.
-   - Nếu sai hồ sơ cá nhân hoặc cần hỗ trợ khác: gửi qua **Cá nhân $\rightarrow$ Góp ý & Báo lỗi** hoặc liên hệ trực tiếp **Phòng HCNS – Trần Thị Nga** (`cb@alphabooks.vn`).
+   - Nếu sai hồ sơ cá nhân hoặc cần hỗ trợ khác: gửi qua **Cá nhân $\rightarrow$ Góp ý & Báo lỗi** hoặc liên hệ **Phòng HCNS – Trần Thị Nga** (`cb@alphabooks.vn` · `0966963759`) / **Chu Đức Tấn** (`tan.chu@alphabooks.vn` · `0368410213`).

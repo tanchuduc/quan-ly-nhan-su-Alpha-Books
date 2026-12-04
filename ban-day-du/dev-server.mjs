@@ -112,7 +112,24 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 5. Phục vụ phần mềm quản lý nhân sự
+  // 5. Phục vụ phần mềm quản lý nhân sự & cổng hướng dẫn
+  if (p === '/huong-dan' || p === '/huong-dan/') {
+    const hdPath = path.join(__dirname, 'src', 'huong-dan.html');
+    if (fs.existsSync(hdPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(fs.readFileSync(hdPath, 'utf8'));
+      return;
+    }
+  }
+  if (p.startsWith('/hd-img/')) {
+    const imgName = path.basename(p);
+    const imgPath = path.join(__dirname, 'public', 'hd-img', imgName);
+    if (fs.existsSync(imgPath)) {
+      res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=3600' });
+      res.end(fs.readFileSync(imgPath));
+      return;
+    }
+  }
   if (p === '/phan-mem' || p === '/quan-tri') {
     if (fs.existsSync(phanMemPath)) {
       let html = fs.readFileSync(phanMemPath, 'utf8');

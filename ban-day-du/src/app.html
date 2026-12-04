@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light dark" id="meta-cs">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="theme-color" content="#F47830">
+<script>try{var _t=localStorage.getItem('qtt-theme'),_m=document.getElementById('meta-cs');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t);if(_m)_m.content=_t==='light'?'light only':(_t==='dark'||(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light dark';}catch(e){}</script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chấm công">
@@ -120,13 +121,14 @@
   --info:#2F5F8F;--info-soft:#E2ECF5;--warn:#9A5A16;--warn-soft:#F6E7D3;--danger:#A63A2B;--danger-soft:#F8E3DE;
   --shadow:0 1px 2px rgba(35,30,25,.06),0 10px 28px -12px rgba(35,30,25,.22);
   --f-ui:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
-  --r:14px;color-scheme:light}
+  --r:14px;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#141210;--surface:#1D1A17;--surface-2:#191613;--surface-3:#26221D;--border:#332E28;--border-strong:#443D35;
   --text:#ECE6DB;--text-muted:#A69C8F;--text-faint:#7C7368;
   --accent:#F47830;--accent-2:#E06620;--accent-strong:#FF985C;--accent-soft:#331D11;--on-accent:#fff;
   --info:#8DB6E0;--info-soft:#1B2633;--warn:#E8B06A;--warn-soft:#3A2C1C;--danger:#E58B7C;--danger-soft:#3A1F1A;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="light"]{color-scheme:light only}
 :root[data-theme="dark"]{
   --bg:#141210;--surface:#1D1A17;--surface-2:#191613;--surface-3:#26221D;--border:#332E28;--border-strong:#443D35;
   --text:#ECE6DB;--text-muted:#A69C8F;--text-faint:#7C7368;
@@ -323,6 +325,8 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .nvx-main{max-width:520px;margin:0 auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
 .nvx-main.up{margin-top:-46px;position:relative}
 .nvx-main>.card,.nvx-card{background:var(--mcard);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin:0;border:0}
+:root[data-theme="dark"] .nvx-main>.card,:root[data-theme="dark"] .nvx-card{background:#1E1B18;background-color:#1E1B18;border:1px solid #2E2925;box-shadow:none;color:#ECE7DF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nvx-main>.card,:root:not([data-theme="light"]) .nvx-card{background:#1E1B18;background-color:#1E1B18;border:1px solid #2E2925;box-shadow:none;color:#ECE7DF}}
 .nvx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .nvx-lbl,.nvx-sec{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mmut)}
 .nvx-sec{padding:2px 4px 0;margin-bottom:-6px}.nvx-sec.nvx-row{flex-wrap:nowrap}.nvx-sec .lnk{text-transform:none;letter-spacing:0;padding:0;font-size:13px}
@@ -1349,6 +1353,10 @@ function mHM(m) { m = ((m % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 6
 function tpTxt(m) { m = +m || 0; return m % 60 ? (m >= 60 ? Math.floor(m / 60) + ' giờ ' : '') + (m % 60) + ' phút' : (m / 60) + ' giờ'; }
 function xmRule(X) { return [X.han === 'truoc' ? 'Gửi trước khi phát sinh' + (+X.tp ? ' tối thiểu ' + tpTxt(X.tp) : '') : X.han === 'n' ? 'Gửi chậm nhất ' + X.n + ' ngày sau ngày phát sinh' : 'Gửi chậm nhất trong ngày phát sinh', X.max ? 'tối đa ' + X.max + ' đơn/tháng' : '', X.tinh === 'ghi' ? 'được duyệt: không tính vi phạm, giờ công vẫn theo giờ chấm thực tế' : 'được duyệt: tính như chấm đúng giờ'].filter(Boolean).join(' · '); }
 NI.toi = '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>';
+NI.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+function themeGet() { try { var t = localStorage.getItem('qtt-theme'); return (t === 'light' || t === 'dark') ? t : ''; } catch (e) { return ''; } }
+function themeSet(t) { var de = document.documentElement, m = document.getElementById('meta-cs'); if (t === 'light' || t === 'dark') de.setAttribute('data-theme', t); else de.removeAttribute('data-theme'); if (m) m.content = t === 'light' ? 'light only' : (t === 'dark' || (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches)) ? 'dark' : 'light dark'; try { if (t) localStorage.setItem('qtt-theme', t); else localStorage.removeItem('qtt-theme'); } catch (e) { } }
+function themeLbl() { var t = themeGet(); return 'Đang chọn: ' + (t === 'dark' ? 'Tối' : t === 'light' ? 'Sáng' : 'Theo máy') + ' · chạm để đổi'; }
 function ni(k, s) { return '<svg width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + NI[k] + '</svg>'; }
 function initials(n) { var p = String(n || '').trim().split(/\s+/); return ((p.length > 1 ? p[0].charAt(0) : '') + (p[p.length - 1] || '').charAt(0)).toUpperCase(); }
 // 11/11 18:19 anh: chức danh có phần ghi chú trong ngoặc → xuống dòng riêng, viết hoa chữ đầu (Kế toán trưởng / (Kiêm hành chính – nhân sự từ …))
@@ -1906,6 +1914,7 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
       '<button type="button" class="it" id="app-fb-btn"><span class="ic c2">' + ni('chat', 18) + '</span><span class="tx"><b>Góp ý & Báo lỗi</b><small>Báo lỗi ứng dụng hoặc đóng góp ý kiến tới quản trị viên</small></span>' + ni('go', 16) + '</button></section>' +
       '<div class="nvx-grp">Tài khoản</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' + (st.che_do !== 'chi_wifi' ? '<button type="button" class="it" data-qr><span class="ic c5">' + ni('qr', 18) + '</span><span class="tx"><b>Chấm công bằng mã QR</b><small>Mở camera quét mã trên màn hình chấm công</small></span>' + ni('go', 16) + '</button>' : '') +
       '<button type="button" class="it" id="push-it"><span class="ic c4">' + ni('bell', 18) + '</span><span class="tx"><b>Thông báo trên máy này</b><small id="push-st">Đang kiểm tra…</small></span>' + ni('go', 16) + '</button>' +
+      '<button type="button" class="it" id="theme-btn"><span class="ic c3">' + ni('sun', 18) + '</span><span class="tx"><b>Giao diện Sáng / Tối</b><small id="theme-lbl">' + themeLbl() + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it" data-sub="pin"><span class="ic c6">' + ni('lock', 18) + '</span><span class="tx"><b>' + (st.me.mk ? 'Đổi mật khẩu' : 'Đổi mã PIN') + '</b><small>' + (st.me.mk ? 'Dùng chung cho app và trang quản trị' : 'Mã đăng nhập trang nhân viên') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it out" id="out-btn"><span class="ic bad">' + ni('out', 18) + '</span><span class="tx"><b>' + (DEMO ? 'Đổi người khác' : 'Đăng xuất') + '</b></span></button></section>';
     return h;
@@ -2821,6 +2830,7 @@ function nvBind(st, X) {
   if ($('#help-fb-btn')) $('#help-fb-btn').onclick = function () { openFeedbackSheet(st); };
   app.querySelectorAll('[data-go-help]').forEach(function (b) { b.onclick = function () { NVT.tab = 'toi'; NVT.sub = 'help'; nvView(st); scrTop(0); }; });
   if ($('#out-btn')) $('#out-btn').onclick = function () { if (DEMO || confirmBox('Đăng xuất khỏi điện thoại này?')) api('/api/dang-xuat', { vai: 'nv' }).then(function () { NVT.tab = 'home'; NVT.sub = ''; ORG = null; try { sessionStorage.removeItem('nv-tab'); } catch (e) { } boot(); }); };
+  if ($('#theme-btn')) $('#theme-btn').onclick = function () { var cur = themeGet(), nxt = cur === '' ? 'light' : cur === 'light' ? 'dark' : ''; themeSet(nxt); var l = $('#theme-lbl'); if (l) l.textContent = themeLbl(); };
 }
 
 function helpHtml(st) {
@@ -2830,6 +2840,7 @@ function helpHtml(st) {
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="display:inline-flex;padding:8px;border-radius:12px;background:var(--m,#D95F18);color:#fff">' + ni('help', 22) + '</span>' +
     '<div><b style="font-size:16px;display:block">Cẩm nang & Hỏi đáp (FAQ)</b><small style="color:var(--mmut)">Ứng dụng Nhân sự Alpha Books</small></div></div>' +
     '<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--mtx)">Chào bạn! Dưới đây là hướng dẫn nhanh 3 bước sử dụng app cùng câu trả lời cho các thắc mắc thường gặp nhất về chấm công, nghỉ phép và phiếu lương.</p>' +
+    '<div style="margin-top:10px"><a class="btn pri" href="/huong-dan#p-nhanvien" target="_blank" rel="noopener" style="display:inline-flex;text-decoration:none">Mở Cẩm nang đầy đủ có ảnh minh họa ↗</a></div>' +
     '</section>';
 
   // 2. 3 Bước khởi đầu nhanh
@@ -3087,11 +3098,11 @@ function tramRender(d) {
     (d.qr ? '<div class="qrbox" id="qr">' + d.qr + '</div><div class="bar"><i id="bar" style="width:100%"></i></div>' +
       '<p class="muted" style="max-width:380px">Không chấm được qua Wi-Fi? Mở <b>camera</b> điện thoại và quét mã này. Mã đổi sau mỗi 30 giây, mã cũ hết hiệu lực ngay.</p>'
       : '<div class="card" style="margin-top:16px">Đơn vị đang dùng chế độ <b>chỉ chấm qua Wi-Fi</b> – không hiện mã QR.</div>') +
-    '<p class="ipbox">IP văn phòng (' + esc(d.ip_loai) + '): ' + esc(d.ip) + ' · đã báo lúc ' + fTimeS(d.now) + '</p>' +
+    '<p class="ipbox">IP hiện tại của máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '</p>' +
     '<p class="small" id="tdd-box">Địa điểm: <b>' + esc(d.dd || 'chưa đặt tên') + '</b> · <a href="#" id="tdd-ed">' + (d.dd ? 'Đổi' : 'Đặt tên chi nhánh, địa điểm') + '</a></p></div>' +
     '<div>' +
-    guide('tram', 'Mã QR chấm công – mở trên một thiết bị cố định ở văn phòng', 'Cách chấm chính là bấm Vào ca / Ra ca trên điện thoại khi bắt Wi‑Fi văn phòng. Trang này là <b>cách dự phòng</b>: hiện mã QR đổi mỗi 30 giây. Dùng khi: <b>điện thoại nhân viên không bắt được Wi‑Fi văn phòng</b> (Wi‑Fi lỗi, quá tải, đứng xa bộ phát, đang ở khu vực khác của công ty) → mở camera quét mã để chấm; đồng thời thiết bị này <b>tự báo IP Wi‑Fi văn phòng</b> cho máy chủ mỗi khi router đổi IP. Trang cũng cho biết ai đã chấm hôm nay.',
-      ['Mở trang này trên <b>máy đang bắt Wi‑Fi muốn thử</b> → IP của Wi‑Fi đó tự được ghi là mạng văn phòng (xem dòng "IP văn phòng" dưới mã QR).',
+    guide('tram', 'Mã QR chấm công – mở trên một thiết bị cố định ở văn phòng', 'Cách chấm chính là bấm Vào ca / Ra ca trên điện thoại khi bắt Wi‑Fi văn phòng (sử dụng IP do Quản lý thêm tay). Trang này là <b>cách dự phòng</b>: hiện mã QR đổi mỗi 30 giây. Dùng khi: <b>điện thoại nhân viên không bắt được Wi‑Fi văn phòng</b> (Wi‑Fi lỗi, quá tải, đứng xa bộ phát, đang ở khu vực khác của công ty) → mở camera quét mã để chấm. Trang cũng cho biết ai đã chấm hôm nay.',
+      ['Đảm bảo Quản lý đã thêm IP Wi‑Fi văn phòng trong mục <b>IP văn phòng</b> ở trang Quản lý.',
        'Trên điện thoại cùng Wi‑Fi, mở <a href="/">Trang nhân viên</a> → chọn nhân sự mẫu → bấm <b>Vào ca</b>. Tên hiện ngay ở khung <b>Hôm nay</b>.',
        'Tắt Wi‑Fi điện thoại (dùng 4G), mở <b>camera</b> quét mã QR này → bấm <b>Ra ca</b> → được nhận bằng QR. Ảnh chụp mã cũ quá 30 giây sẽ bị từ chối.']) + (vua ? '<div class="vuabox"><div class="small" style="font-weight:600">Vừa chấm</div>' + vua + '</div>' : '') + '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:19px">Hôm nay</h2><span class="badge ok">' + d.hom_nay.length + '/' + d.so_nv + ' người</span></div>' + list + '</div>' +
     '<p class="faint small">Mở trang này trên một thiết bị cố định ở văn phòng mỗi khi bắt đầu ngày làm việc (hoặc để luôn bật). ' + (DEMO ? '' : '<a href="#" id="tout" class="faint">Gỡ kích hoạt</a>') + '</p></div></div>';
@@ -3270,15 +3281,15 @@ function tabIp() {
   names.sort(); var keys = names.concat(grp[''] ? [''] : []);
   var dl = '<datalist id="dd-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
   var row = function (r) { return '<tr><td class="ipbox">' + esc(r.ip) + '</td><td>' + (r.ip.indexOf(':') >= 0 ? 'IPv6' : 'IPv4') + '</td><td>' + (r.nguon === 'tay' ? 'Nhập tay' : 'Trang Mã QR') + '</td><td class="num small">' + fTime(r.last) + ' ' + fDate(r.last) + '</td><td>' + (r.hieu_luc ? '<span class="badge ok">Còn</span>' : '<span class="badge">Hết</span>') + '</td><td><input class="dd-in" type="text" list="dd-list" data-sua="' + esc(r.ip) + '" value="' + esc(r.dd || '') + '" placeholder="Chọn / nhập địa điểm" style="min-width:150px" aria-label="Địa điểm của IP ' + esc(r.ip) + '"></td><td><button class="btn sm" data-x="' + esc(r.ip) + '">Xóa</button></td></tr>'; };
-  var h = '<div class="card"><h3 style="font-size:16px">IP văn phòng theo chi nhánh, địa điểm</h3><p class="muted small">Lượt bấm của nhân viên được chấp nhận khi IP trùng một IP còn hiệu lực dưới đây. Mỗi chi nhánh, địa điểm có thể có nhiều IP (nhiều mạng Wi‑Fi, đổi nhà mạng). IPv4 so trùng hoàn toàn; IPv6 so theo dải mạng (4 nhóm đầu). IP do trang Mã QR chấm công báo còn hiệu lực ' + esc(d.cfg.ip_gio) + ' giờ kể từ lần báo cuối; IP nhập tay luôn hiệu lực đến khi xóa.</p>' + dl +
+  var h = '<div class="card"><h3 style="font-size:16px">IP văn phòng theo chi nhánh, địa điểm</h3><p class="muted small">Lượt bấm của nhân viên được chấp nhận khi IP trùng một IP còn hiệu lực dưới đây. Mỗi chi nhánh, địa điểm có thể có nhiều IP (nhiều mạng Wi‑Fi, đổi nhà mạng). IPv4 so trùng hoàn toàn; IPv6 so theo dải mạng (4 nhóm đầu). Chỉ IP do Quản lý thêm tay mới có hiệu lực (tồn tại đến khi xóa); IP tự động từ trang Mã QR cũ đã bị vô hiệu hóa.</p>' + dl +
     '<div class="ipadd"><div><label class="lbl">Chi nhánh, địa điểm</label><input id="dd-v" type="text" list="dd-list" placeholder="VD: Trụ sở Hà Nội, Kho Long Biên" maxlength="60"></div><div><label class="lbl">IP</label><input id="ip-v" type="text" placeholder="Để trống = IP của máy này (' + esc(d.ip_loai) + ')" style="max-width:260px"></div><div class="ipadd-b"><button class="btn pri" id="ip-add">Thêm IP</button></div></div>' +
     '<p class="hint" style="margin-top:6px">Gõ tên mới hoặc chọn tên đã có trong danh sách. Để trống ô IP thì thêm IP của máy đang mở trang này.</p>' +
     (keys.length ? keys.map(function (k) { var L = grp[k], on = L.filter(function (r) { return r.hieu_luc; }).length;
       return '<div class="ipgrp"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + esc(k || KO) + ' <span class="muted small">· ' + L.length + ' IP, ' + on + ' còn hiệu lực</span></h4>' + (k ? '<button class="btn sm" data-ren="' + esc(k) + '">Đổi tên</button>' : '') + '</div>' +
         '<div class="tblw"><table><thead><tr><th>IP</th><th>Loại</th><th>Nguồn</th><th>Lần cuối</th><th>Hiệu lực</th><th>Địa điểm</th><th></th></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table></div></div>'; }).join('')
-      : '<div class="empty" style="margin-top:10px">Chưa có IP văn phòng. Mở trang Mã QR chấm công trên một thiết bị ở văn phòng, hoặc nhập tên địa điểm rồi bấm Thêm IP khi máy này đang dùng Wi-Fi văn phòng.</div>') +
-    '<p class="hint">Mẹo test: khởi động lại router để xem IP có đổi không, rồi mở lại trang Mã QR chấm công – IP mới sẽ tự được thêm (gắn đúng địa điểm đã đặt trên trang đó).</p></div>' +
-    '<div class="card"><h3 style="font-size:16px">Mã QR chấm công</h3><p class="muted small">Mở trên một thiết bị đặt cố định ở văn phòng (điện thoại cũ, máy tính bảng, máy tính) đang dùng Wi‑Fi văn phòng. Lần đầu nhập PIN quản lý để kích hoạt, rồi đặt tên địa điểm cho thiết bị đó. Dùng khi: <b>điện thoại nhân viên không bắt được Wi‑Fi văn phòng</b> (Wi‑Fi lỗi, quá tải, đứng xa bộ phát, đang ở khu vực khác của công ty) → mở camera quét mã để chấm; đồng thời thiết bị này <b>tự báo IP Wi‑Fi văn phòng</b> cho máy chủ mỗi khi router đổi IP.</p><a class="btn" href="/tram">Mở trang Mã QR chấm công trên máy này</a></div>';
+      : '<div class="empty" style="margin-top:10px">Chưa có IP văn phòng. Nhập tên địa điểm rồi bấm Thêm IP khi máy này đang dùng Wi-Fi văn phòng.</div>') +
+    '</div>' +
+    '<div class="card"><h3 style="font-size:16px">Mã QR chấm công</h3><p class="muted small">Mở trên một thiết bị đặt cố định ở văn phòng (điện thoại cũ, máy tính bảng, máy tính) đang dùng Wi‑Fi văn phòng. Lần đầu nhập PIN quản lý để kích hoạt, rồi đặt tên địa điểm cho thiết bị đó. Dùng khi: <b>điện thoại nhân viên không bắt được Wi‑Fi văn phòng</b> (Wi‑Fi lỗi, quá tải, đứng xa bộ phát, đang ở khu vực khác của công ty) → mở camera quét mã để chấm.</p><a class="btn" href="/tram">Mở trang Mã QR chấm công trên máy này</a></div>';
   $('#body').innerHTML = h;
   $('#ip-add').onclick = function () { var v = $('#ip-v').value.trim(), dd = $('#dd-v').value.trim(); var b = { dd: dd }; if (v) b.ip = v; api('/api/ql/ip', b).then(function (j) { after(j, v ? 'Đã thêm IP' + (dd ? ' cho ' + dd : '') + '.' : 'Đã thêm IP của máy này' + (dd ? ' cho ' + dd : '') + '.'); }); };
   $('#body').querySelectorAll('[data-sua]').forEach(function (el) { el.onchange = function () { api('/api/ql/ip', { sua: el.getAttribute('data-sua'), dd: el.value.trim() }).then(function (j) { after(j, el.value.trim() ? 'Đã gắn IP vào ' + el.value.trim() + '.' : 'Đã bỏ tên địa điểm của IP.'); }); }; });

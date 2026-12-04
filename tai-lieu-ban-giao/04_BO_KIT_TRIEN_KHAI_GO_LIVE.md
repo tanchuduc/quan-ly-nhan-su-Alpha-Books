@@ -1,6 +1,6 @@
 # TÀI LIỆU 04: BỘ KIT TRIỂN KHAI & ĐÀO TẠO GO-LIVE
 
-> **Mục đích:** Giúp Bộ phận HCNS (Phụ trách: **Trần Thị Nga** – `cb@alphabooks.vn`) chuẩn bị, truyền thông và đào tạo trơn tru khi chính thức đưa **Alpha HR** (`https://hr.alphabooks.vn/`) vào vận hành toàn công ty.
+> **Mục đích:** Giúp Bộ phận HCNS (**Trần Thị Nga** – `cb@alphabooks.vn` · `0966963759` &amp; **Chu Đức Tấn** – `tan.chu@alphabooks.vn` · `0368410213`) chuẩn bị, truyền thông và đào tạo trơn tru khi chính thức đưa **Alpha HR** (`https://hr.alphabooks.vn/`) vào vận hành toàn công ty.
 
 ---
 
@@ -46,8 +46,8 @@ Từ ngày [DD/MM/2026], Công ty chính thức đưa Hệ thống Quản lý Nh
 - Xem bảng công tháng, xác nhận công, tra cứu phiếu lương bảo mật, đọc nội quy tại Kho văn bản chung.
 
 4. ĐẦU MỐI HỖ TRỢ TRONG QUÁ TRÌNH SỬ DỤNG:
-- Phụ trách HCNS: Chị Trần Thị Nga
-- Email: cb@alphabooks.vn | SĐT/Zalo: 0966963759
+- Trần Thị Nga (HCNS): cb@alphabooks.vn | SĐT/Zalo: 0966963759
+- Chu Đức Tấn: tan.chu@alphabooks.vn | SĐT/Zalo: 0368410213
 - Hoặc gửi phản hồi trực tiếp trên App tại mục: Cá nhân -> Góp ý & Báo lỗi.
 
 Trân trọng,

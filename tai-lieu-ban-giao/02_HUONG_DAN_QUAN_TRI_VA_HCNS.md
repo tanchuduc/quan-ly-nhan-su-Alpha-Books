@@ -2,7 +2,7 @@
 
 > **Đối tượng:** Chuyên viên HCNS, Kế toán lương (C&B), Quản trị viên hệ thống, Ban Giám đốc  
 > **Cổng truy cập:** `https://hr.alphabooks.vn/quan-tri`  
-> **Đầu mối hỗ trợ:** Trần Thị Nga · Email: `cb@alphabooks.vn` · SĐT: `0966963759`
+> **Đầu mối hỗ trợ:** Trần Thị Nga (`cb@alphabooks.vn` · `0966963759`) &amp; Chu Đức Tấn (`tan.chu@alphabooks.vn` · `0368410213`)
 
 ---
 
