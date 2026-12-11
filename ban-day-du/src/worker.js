@@ -802,6 +802,7 @@ const MIGRATE_V9 = [
   `CREATE INDEX IF NOT EXISTS gop_y_tao ON gop_y(tao DESC)`
 ];
 const MIGRATE_V10 = ['ALTER TABLE don ADD COLUMN buoi TEXT']; // 01/12/2026 (1.0.6): đơn nghỉ nửa ngày – buoi = 'S' (sáng) | 'C' (chiều)
+const MIGRATE_V11 = ['ALTER TABLE nv ADD COLUMN pin_cap_at INTEGER']; // 11/12/2026: thời điểm cấp mã PIN tạm (hết hạn sau 48h nếu chưa đổi)
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -827,6 +828,10 @@ async function ensureSchema(db) {
   if ((v ? Number(v.v) : 0) < 10) {
     for (const sql of MIGRATE_V10) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '10') ON CONFLICT(k) DO UPDATE SET v = '10'").run();
+  }
+  if ((v ? Number(v.v) : 0) < 11) {
+    for (const sql of MIGRATE_V11) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '11') ON CONFLICT(k) DO UPDATE SET v = '11'").run();
   }
   schemaOk = true;
 }
@@ -942,7 +947,7 @@ async function session(db, req, vai) {
   if ((vai === 'ql' || vai === 'qt') && row.created < Date.now() - AGE[vai] * 1000) return null;
   if (row.last < Date.now() - 3600e3) await db.prepare('UPDATE phien SET last = ? WHERE tok = ?').bind(Date.now(), row.tok).run();
   if (vai === 'nv') {
-    const nv = await db.prepare('SELECT ma, ten, active, ncc, qt, mk IS NOT NULL AS co_mk, mk_doi, cty, pb FROM nv WHERE ma = ?').bind(row.ma).first();
+    const nv = await db.prepare('SELECT ma, ten, active, ncc, qt, mk IS NOT NULL AS co_mk, mk_doi, pin_doi, cty, pb FROM nv WHERE ma = ?').bind(row.ma).first();
     if (!nv || !nv.active) return null;
     row.nv = nv;
   }
@@ -1349,8 +1354,8 @@ async function api(req, env, url) {
       const ma = String(body.ma || '').trim().toUpperCase(), pin = String(body.pin || '');
       if (!/^\d{4,8}$/.test(pin)) return jc({ ok: false, loi: 'Mã PIN 4–8 chữ số.' }, 400);
       const old = await db.prepare('SELECT ma FROM nv WHERE ma = ?').bind(ma).first(), salt = randHex(16), h = await hashPin(pin, salt);
-      if (old) await db.prepare('UPDATE nv SET pin = ?, salt = ?, fail = 0, lock_until = 0, active = 1, pin_doi = NULL' + (body.cty ? ', cty = ?' : '') + ' WHERE ma = ?').bind(...(body.cty ? [h, salt, String(body.cty).slice(0, 120), ma] : [h, salt, ma])).run();
-      else { const ten = String(body.ten || '').trim().slice(0, 120); if (!ten) return jc({ ok: false, loi: 'Thiếu họ tên.' }, 400); await db.prepare("INSERT INTO nv (ma, ten, pin, salt, active, created, pb, nguon, cty) VALUES (?, ?, ?, ?, 1, ?, ?, 'phan-mem', ?) ON CONFLICT(ma) DO UPDATE SET pin = excluded.pin, salt = excluded.salt, fail = 0, lock_until = 0, active = 1, pin_doi = NULL").bind(ma, ten, h, salt, now, String(body.pb || '').slice(0, 120), String(body.cty || '').slice(0, 120)).run(); } // 17/11: chạy song song với "nhan-vien" (cấp hàng loạt) không còn mất PIN
+      if (old) await db.prepare('UPDATE nv SET pin = ?, salt = ?, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = ?' + (body.cty ? ', cty = ?' : '') + ' WHERE ma = ?').bind(...(body.cty ? [h, salt, now, String(body.cty).slice(0, 120), ma] : [h, salt, now, ma])).run();
+      else { const ten = String(body.ten || '').trim().slice(0, 120); if (!ten) return jc({ ok: false, loi: 'Thiếu họ tên.' }, 400); await db.prepare("INSERT INTO nv (ma, ten, pin, salt, active, created, pb, nguon, cty, pin_cap_at) VALUES (?, ?, ?, ?, 1, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET pin = excluded.pin, salt = excluded.salt, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = excluded.pin_cap_at").bind(ma, ten, h, salt, now, String(body.pb || '').slice(0, 120), String(body.cty || '').slice(0, 120), now).run(); } // 17/11: chạy song song với "nhan-vien" (cấp hàng loạt) không còn mất PIN
       await db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma).run();
       return jc({ ok: true });
     }
@@ -1926,7 +1931,7 @@ async function api(req, env, url) {
     const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), now };
     if (s) {
       o.me = { ma: s.nv.ma, ten: s.nv.ten };
-      { const q = demo ? demoQtOf(s.nv.ma) : (s.nv.co_mk ? qtOf(s.nv) : null); if (q) o.me.qt = { r: q.r, t: q.t }; if (s.nv.co_mk) o.me.mk = 1; if (s.nv.mk_doi) o.me.doi_mk = 1; } // 13/11: một tài khoản – quyền quản trị, mật khẩu
+      { const q = demo ? demoQtOf(s.nv.ma) : (s.nv.co_mk ? qtOf(s.nv) : null); if (q) o.me.qt = { r: q.r, t: q.t }; if (s.nv.co_mk) o.me.mk = 1; if (s.nv.mk_doi) o.me.doi_mk = 1; if (!demo && !s.nv.co_mk && !s.nv.pin_doi) o.me.doi_pin = 1; } // 13/11: một tài khoản – quyền quản trị, mật khẩu; 11/12: ép đổi PIN tạm lần đầu
       const d0 = vnDayStart(now), m = vnParts(now);
       const mStart = Date.UTC(m.y, Number(m.m) - 1, 1) - VN;
       o.thang = (await punchesBetween(db, mStart, d0 + 864e5, s.nv.ma)).filter(r => !r.huy).map(r => ({ t: r.t, loai: r.loai, cach: r.cach }));
@@ -2015,6 +2020,10 @@ async function api(req, env, url) {
       return bad('Sai mã nhân viên hoặc mã PIN, mật khẩu.', 401);
     }
     if (nv.lock_until > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((nv.lock_until - now) / 60e3) + ' phút hoặc nhờ kế toán mở khóa.', 429);
+    if (!demo && !nv.mk && !nv.pin_doi && nv.pin_cap_at && now - nv.pin_cap_at > 48 * 3600e3) {
+      await logReject(db, ma, ip, 'Mã PIN tạm đã hết hạn (quá 48 giờ)', req);
+      return bad('Mã PIN tạm đã hết hạn sau 48 giờ. Vui lòng liên hệ HR để được cấp lại mã PIN mới.', 401);
+    }
     // 13/11: tài khoản có quyền quản trị đăng nhập bằng mật khẩu (không dùng mã PIN nữa)
     if (nv.mk ? !await checkPw(pin, nv.mk_salt, nv.mk) : await hashPin(pin, nv.salt) !== nv.pin) {
       await logReject(db, ma, ip, 'Đăng nhập sai: ' + (nv.mk ? 'sai mật khẩu' : 'sai PIN'), req);
@@ -2290,8 +2299,9 @@ async function api(req, env, url) {
       const salt = randHex(16); await db.prepare('UPDATE nv SET mk = ?, mk_salt = ?, mk_doi = NULL WHERE ma = ?').bind(await hashPw(moi, salt), salt, s.nv.ma).run(); return json({ ok: true });
     }
     const cu = String(body.cu || ''), moi = String(body.moi || ''); if (!/^\d{4,8}$/.test(moi)) return bad('Mã PIN mới 4–8 chữ số.');
+    if (moi === cu) return bad('Mã PIN mới cần khác mã PIN tạm đang dùng.');
     const nv = await db.prepare('SELECT pin, salt FROM nv WHERE ma = ?').bind(s.nv.ma).first(); if (!nv || await hashPin(cu, nv.salt) !== nv.pin) return bad('Mã PIN hiện tại chưa đúng.');
-    const salt = randHex(16); await db.prepare('UPDATE nv SET pin = ?, salt = ?, pin_doi = ? WHERE ma = ?').bind(await hashPin(moi, salt), salt, now, s.nv.ma).run(); return json({ ok: true });
+    const salt = randHex(16); await db.prepare('UPDATE nv SET pin = ?, salt = ?, pin_doi = ?, pin_cap_at = NULL WHERE ma = ?').bind(await hashPin(moi, salt), salt, now, s.nv.ma).run(); return json({ ok: true });
   }
   /* ----- 0.4.2: nhân viên xem hợp đồng, file kho của chính mình ----- */
   if (p === '/api/hop-dong') {
@@ -2522,7 +2532,7 @@ export default {
       if (url.pathname === '/alpha-theme.css') return new Response(ALPHA_THEME_CSS, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
       if (url.pathname === '/alpha-ux.js') return new Response(ALPHA_UX_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
       if (/^\/huong-dan\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-      if (url.pathname.startsWith('/hd-img/') && env.ASSETS) return env.ASSETS.fetch(req);
+      if ((url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
       if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return new Response(HRM_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {

@@ -1539,6 +1539,25 @@ function mkDoiView(st) {
   };
   $('#mk-out').onclick = function (e) { e.preventDefault(); api('/api/dang-xuat', { vai: 'nv' }).then(function () { boot(); }); };
 }
+// 11/12/2026: mã PIN tạm do HR/hệ thống cấp → bắt buộc đổi ngay lần đăng nhập đầu tiên
+function pinDoiView(st) {
+  DEMO = !!st.demo;
+  app.innerHTML = '<div class="wrap" style="padding-top:max(24px,8vh)"><div class="card"><h2 style="font-size:20px">Đổi mã PIN của bạn</h2>' +
+    '<p class="muted small">Xin chào <b>' + esc(st.me.ten) + '</b>. Mã PIN bạn vừa dùng là mã PIN tạm (có hiệu lực trong 48 giờ). Vui lòng đặt mã PIN mới của riêng bạn trước khi sử dụng app.</p>' +
+    '<label class="lbl" for="pin-cu">Mã PIN tạm hiện tại</label><input id="pin-cu" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">' +
+    '<label class="lbl" for="pin-moi">Mã PIN mới (4–8 chữ số)</label><input id="pin-moi" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<label class="lbl" for="pin-lai">Nhập lại mã PIN mới</label><input id="pin-lai" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<div style="margin-top:14px"><button class="btn pri full" id="pin-go">Lưu mã PIN mới</button></div><div id="out"></div>' +
+    '<p class="hint"><a href="#" id="pin-out">Đăng xuất</a></p></div>' + foot() + '</div>';
+  $('#pin-go').onclick = function () {
+    var a = $('#pin-cu').value.trim(), b = $('#pin-moi').value.trim(), c = $('#pin-lai').value.trim();
+    if (!/^\d{4,8}$/.test(b)) { $('#out').innerHTML = '<div class="msg err">Mã PIN mới cần 4–8 chữ số.</div>'; return; }
+    if (b === a) { $('#out').innerHTML = '<div class="msg err">Mã PIN mới cần khác mã PIN tạm đang dùng.</div>'; return; }
+    if (b !== c) { $('#out').innerHTML = '<div class="msg err">Hai lần nhập mã PIN mới chưa khớp.</div>'; return; }
+    this.disabled = true; api('/api/doi-pin', { cu: a, moi: b }).then(function (j) { $('#pin-go').disabled = false; if (!j.ok) { $('#out').innerHTML = '<div class="msg err">' + esc(j.loi) + '</div>'; return; } boot('<div class="msg ok">Đã lưu mã PIN mới.</div>'); });
+  };
+  $('#pin-out').onclick = function (e) { e.preventDefault(); api('/api/dang-xuat', { vai: 'nv' }).then(function () { boot(); }); };
+}
 var ALPHA_LOGO = "data:image/webp;base64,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";
 var OMEGA_LOGO = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="%231F5F8B"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="24" fill="white">Ω</text></svg>';
 var ETS_LOGO = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="%230B5F5A"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="16" fill="white">ETS</text></svg>';
@@ -2417,37 +2436,49 @@ function dtMyStats(st) {
   var durTxt = mins >= 60 ? Math.round(mins / 6) / 10 + ' giờ' : mins + ' phút';
   return { done: done, total: kh.length, mins: mins, durTxt: durTxt, pts: pts };
 }
-function dtCertSvg(st, k, e) {
-  var ten = ((st.hs && st.hs.ten) || (st.me && st.me.ten) || '').toUpperCase();
+function dtCertDraw(st, k, e, cb) {
+  var ten = String((st.hs && st.hs.ten) || (st.me && st.me.ten) || '').trim();
   var pb = (st.hs && st.hs.pb) || (st.ho_so && st.ho_so.pb) || '';
-  var cty = (coBrand(st).name || 'Alpha Books');
   var ngay = e.r && (e.r.xong || e.r.xn) ? vnD(e.r.xong || e.r.xn) : vnD(isoVN0(st.now));
   var kTen = String(k.ten || ''), kLines = [kTen];
-  if (kTen.length > 42) {
-    var mid = kTen.lastIndexOf(' ', 44); if (mid < 18) mid = 42;
+  if (kTen.length > 40) {
+    var mid = kTen.lastIndexOf(' ', 42); if (mid < 16) mid = 40;
     kLines = [kTen.slice(0, mid).trim(), kTen.slice(mid).trim()];
   }
-  var kSvg = kLines.length > 1
-    ? '<text x="420" y="382" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="21" font-weight="700" fill="#1F2A1C">' + esc(kLines[0]) + '</text><text x="420" y="410" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="21" font-weight="700" fill="#1F2A1C">' + esc(kLines[1]) + '</text>'
-    : '<text x="420" y="392" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="24" font-weight="700" fill="#1F2A1C">' + esc(kLines[0]) + '</text>';
-  return '<svg class="dtx-cert-svg" viewBox="0 0 840 594" xmlns="http://www.w3.org/2000/svg">' +
-    '<defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF9F3"/><stop offset="100%" stop-color="#F6FAF2"/></linearGradient></defs>' +
-    '<rect width="840" height="594" rx="18" fill="url(#cg1)"/>' +
-    '<rect x="20" y="20" width="800" height="554" rx="12" fill="none" stroke="#F47830" stroke-width="3"/>' +
-    '<rect x="30" y="30" width="780" height="534" rx="8" fill="none" stroke="#D9A87E" stroke-width="1" stroke-dasharray="4 4"/>' +
-    '<text x="420" y="92" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="16" font-weight="700" letter-spacing="4" fill="#B84A0C">' + esc(cty.toUpperCase()) + ' · ĐÀO TẠO NỘI BỘ</text>' +
-    '<text x="420" y="156" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="38" font-weight="800" fill="#1F2A1C">CHỨNG NHẬN HOÀN THÀNH</text>' +
-    '<text x="420" y="206" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#636A5F">Trân trọng chứng nhận học viên</text>' +
-    '<text x="420" y="264" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="34" font-weight="800" fill="#D95A18">' + esc(ten) + '</text>' +
-    '<text x="420" y="296" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="15" fill="#636A5F">Mã NV: ' + esc(st.me.ma) + (pb ? ' · ' + esc(pb) : '') + '</text>' +
-    '<text x="420" y="346" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#636A5F">Đã hoàn thành xuất sắc khóa học nội bộ</text>' +
-    kSvg +
-    '<line x1="220" y1="436" x2="620" y2="436" stroke="#E5D5C5" stroke-width="1.5"/>' +
-    '<text x="230" y="484" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#636A5F">Ngày hoàn thành</text>' +
-    '<text x="230" y="510" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="17" font-weight="700" fill="#1F2A1C">' + esc(ngay) + '</text>' +
-    '<text x="610" y="484" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#636A5F">Xác nhận bởi</text>' +
-    '<text x="610" y="510" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="17" font-weight="700" fill="#B84A0C">' + esc(cty) + '</text>' +
-    '</svg>';
+  var img = new Image();
+  img.onload = function () {
+    var w = img.naturalWidth || 1024, h = img.naturalHeight || 724;
+    var sc = 2, cv = document.createElement('canvas');
+    cv.width = w * sc; cv.height = h * sc;
+    var ctx = cv.getContext('2d');
+    ctx.scale(sc, sc);
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Tên nhân sự
+    ctx.font = 'italic 700 46px "Times New Roman", Georgia, serif';
+    ctx.fillStyle = '#D9681F';
+    ctx.fillText(ten, w / 2, 326);
+    // Mã NV
+    ctx.font = '500 16px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = '#636A5F';
+    ctx.fillText('Mã NV: ' + st.me.ma + (pb ? ' · ' + pb : ''), w / 2, 364);
+    // Tên khóa học
+    ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = '#1F2933';
+    if (kLines.length > 1) {
+      ctx.fillText(kLines[0], w / 2, 452);
+      ctx.fillText(kLines[1], w / 2, 486);
+    } else {
+      ctx.fillText(kLines[0], w / 2, 466);
+    }
+    // Ngày hoàn thành
+    ctx.font = '700 19px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = '#1F2933';
+    ctx.fillText(ngay, 306, 602);
+    cb(cv.toDataURL('image/png'));
+  };
+  img.src = '/chung-nhan-bg.jpg';
 }
 function dtSheetBody(st) {
   dtLoadV(st);
@@ -2551,7 +2582,7 @@ function dtSheetBind(st) {
   b.querySelectorAll('[data-dtsubtab]').forEach(function (x) { x.onclick = function () { NVT.dtSub = x.getAttribute('data-dtsubtab'); if (NVT.dtSub === 'rank' && !NVT.dtRank) { api('/api/hoc-vinh-danh').then(function (j) { if (j.ok) { NVT.dtRank = j; redraw(1); } }); } redraw(1); }; });
   if (NVT.dtSub === 'rank' && !NVT.dtRank && !NVT._dtRankReq) { NVT._dtRankReq = 1; api('/api/hoc-vinh-danh').then(function (j) { NVT._dtRankReq = 0; if (j.ok) { NVT.dtRank = j; redraw(1); } }); }
   b.querySelectorAll('[data-dtenroll]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var id = x.getAttribute('data-dtenroll'); x.disabled = true; x.textContent = 'Đang đăng ký…'; api('/api/hoc-dang-ky', { kh: id }).then(function (j) { if (!j.ok) { x.disabled = false; x.textContent = 'Đăng ký học'; dtMsg(j.loi || 'Không đăng ký được.'); return; } st.dt = st.dt || { v: 1, f: {}, kh: [] }; st.dt.kh = st.dt.kh || []; if (!st.dt.kh.some(function (k) { return k.id === id; })) st.dt.kh.push(j.kh); st.dt_open = (st.dt_open || []).filter(function (k) { return k.id !== id; }); NVT.dtSub = 'mine'; NVT.dtK = id; NVT.dtI = -1; redraw(1); }); }; });
-  b.querySelectorAll('[data-dtcert]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var id = x.getAttribute('data-dtcert'), k = (st.dt.kh || []).filter(function (y) { return y.id === id; })[0]; if (!k || typeof window.openSheet !== 'function') return; var e = dtEv(st, k), svg = dtCertSvg(st, k, e); window.openSheet('Chứng nhận hoàn thành', '<div id="dt-cert-box">' + svg + '</div><div class="dtx-cert-act"><button type="button" class="btn" id="dt-cert-pr">In chứng nhận</button><button type="button" class="btn pri" id="dt-cert-dl">Tải ảnh (PNG)</button></div>', 'full'); setTimeout(function () { var pr = $('#dt-cert-pr'), dl = $('#dt-cert-dl'); if (pr) pr.onclick = function () { window.print(); }; if (dl) dl.onclick = function () { var sv = $('#dt-cert-box svg'); if (!sv) return; var data = new XMLSerializer().serializeToString(sv), img = new Image(), cv = document.createElement('canvas'); cv.width = 1680; cv.height = 1188; img.onload = function () { cv.getContext('2d').drawImage(img, 0, 0, 1680, 1188); var a = document.createElement('a'); a.download = 'chung-nhan-' + id + '.png'; a.href = cv.toDataURL('image/png'); a.click(); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data); }; }, 50); }; });
+  b.querySelectorAll('[data-dtcert]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var id = x.getAttribute('data-dtcert'), k = (st.dt.kh || []).filter(function (y) { return y.id === id; })[0]; if (!k || typeof window.openSheet !== 'function') return; var e = dtEv(st, k); window.openSheet('Chứng nhận hoàn thành', '<div id="dt-cert-box"><div class="nvx-empty">Đang tạo chứng nhận…</div></div><div class="dtx-cert-act"><button type="button" class="btn" id="dt-cert-pr">In chứng nhận</button><button type="button" class="btn pri" id="dt-cert-dl" disabled>Tải ảnh (PNG)</button></div>', 'full'); dtCertDraw(st, k, e, function (url) { var box = $('#dt-cert-box'), pr = $('#dt-cert-pr'), dl = $('#dt-cert-dl'); if (box) box.innerHTML = '<img class="dtx-cert-svg" src="' + url + '" alt="Chứng nhận hoàn thành">'; if (pr) pr.onclick = function () { window.print(); }; if (dl) { dl.disabled = false; dl.onclick = function () { var a = document.createElement('a'); a.download = 'chung-nhan-' + id + '.png'; a.href = url; a.click(); }; } }); }; });
   b.querySelectorAll('[data-dtk]').forEach(function (x) { x.onclick = function () { NVT.dtK = x.getAttribute('data-dtk') || null; NVT.dtI = -1; redraw(1); }; });
   b.querySelectorAll('[data-dti]').forEach(function (x) { x.onclick = function () { NVT.dtI = +x.getAttribute('data-dti'); NVT.dtRedo = false; redraw(1); }; });
   b.querySelectorAll('[data-dtmark]').forEach(function (x) { x.onclick = function () { x.disabled = true; save({ kh: NVT.dtK, loai: 'bai', id: x.getAttribute('data-dtmark') }); }; });
@@ -3320,6 +3351,7 @@ function boot(msg) {
     document.title = 'Chấm công' + (st.ten_cty ? ' · ' + st.ten_cty : '');
     if (!st.me) return loginView(st, hasPass() ? 'Đăng nhập để chấm công bằng mã QR vừa quét (trong vòng 2 phút).' : '');
     if (st.me.doi_mk) return mkDoiView(st); // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
+    if (st.me.doi_pin) return pinDoiView(st); // 11/12: mã PIN tạm do HR cấp → bắt buộc đổi trước khi dùng
     nvView(st);
     if (pendingMsg) { var pm = $('#res') || $('#gmsg'); if (pm) pm.innerHTML = pendingMsg; pendingMsg = ''; }
     if (qrErr) { $('#res').innerHTML = '<div class="msg err">' + esc(qrErr) + '</div>'; qrErr = ''; }

@@ -61,3 +61,24 @@ Các token và khóa bảo mật đã được gỡ bỏ hoàn toàn khỏi mã 
    - Tuyệt đối không gửi file `sao-luu.sql` hoặc file backup `.zip` qua email cá nhân hoặc các nhóm chat công cộng.
    - Trước khi lưu trữ lên Google Drive / OneDrive công ty, sử dụng công cụ **7-Zip** hoặc **WinRAR** để nén file với mật khẩu mã hóa **AES-256** (chọn *Encrypt file names*).
    - Đặt mật khẩu sao lưu từ 12 ký tự trở lên và chỉ chia sẻ cho người có thẩm quyền cao nhất (Giám đốc, Kế toán trưởng).
+
+
+---
+
+## 5. Quy trình cấp phát & kích hoạt mã PIN tạm cho nhân sự (Cập nhật 11/12/2026)
+
+### Cơ chế hệ thống đang áp dụng (`ban-day-du`)
+1. **Ép đổi mã PIN lần đầu (`must_change_pin`):**
+   - Khi HR/hệ thống cấp hoặc đặt lại mã PIN (`pin_doi = NULL`), hệ thống lưu thời điểm cấp (`pin_cap_at`) và đánh dấu `doi_pin = 1` ở trạng thái đăng nhập (`/api/trang-thai`).
+   - Nhân viên vừa đăng nhập bằng mã PIN tạm sẽ bị chặn tại màn hình **`Đổi mã PIN của bạn`** (`pinDoiView`), bắt buộc đặt mã PIN mới (4–8 chữ số, khác mã PIN tạm) trước khi vào app.
+2. **Hết hạn sau 48 giờ:**
+   - Nếu quá **48 giờ** kể từ lúc cấp (`pin_cap_at`) mà nhân viên chưa kích hoạt/đổi PIN (`pin_doi IS NULL`), hệ thống tự động từ chối đăng nhập với mã PIN tạm.
+   - Nhân sự chưa kịp kích hoạt trong 48h phải **nhắn riêng HR** để được cấp lại mã PIN mới.
+
+### Nhắc nhở vận hành cho HR (khi gửi file danh sách qua nhóm)
+- [ ] Gửi thông báo kèm hướng dẫn nhân sự đăng nhập và đổi PIN ngay trong vòng **24–48h**.
+- [ ] **Thu hồi / xóa file danh sách mã PIN trên nhóm chat** ngay khi hết 48h (hoặc ngay khi thấy đa số nhân sự đã đổi PIN xong).
+- [ ] Xóa file Excel gốc trên máy cá nhân sau khi hoàn tất.
+
+### Định hướng nâng cấp sau này
+- Tích hợp **tự kích hoạt / quên mã PIN qua Email** (gửi OTP hoặc link dùng 1 lần) hoặc **bắn tin nhắn riêng (DM)** tự động để không cần gửi file danh sách lên nhóm chung.
