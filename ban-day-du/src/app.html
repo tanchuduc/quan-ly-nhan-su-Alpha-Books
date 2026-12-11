@@ -565,10 +565,15 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 :root[data-theme="dark"] .nvx-menu2 .ic.c1{background:#1A2532;color:#8DB6E0}:root[data-theme="dark"] .nvx-menu2 .ic.c2{background:#21321B;color:#9BD38A}:root[data-theme="dark"] .nvx-menu2 .ic.c3{background:#3A2C1C;color:#E8B06A}:root[data-theme="dark"] .nvx-menu2 .ic.c4{background:#2C2236;color:#C9A6E3}:root[data-theme="dark"] .nvx-menu2 .ic.c5{background:#16302D;color:#7FD3C8}:root[data-theme="dark"] .nvx-menu2 .ic.c6{background:#2A2925;color:#C7C1B4}:root[data-theme="dark"] .nvx-menu2 .ic.bad{background:#3A1C1C;color:#F0A0A0}
 .nvx-menu2 .it.out b{color:#B4232A}
 /* 12/11 16:30: Khóa học của bạn (Đào tạo nội bộ) */
-.nvx-dt{display:block;width:100%;text-align:left;border:1px solid var(--mline);cursor:pointer;margin-top:12px;padding:14px 16px 12px;border-radius:18px;background:var(--mcard);color:var(--mtx);font:inherit;box-shadow:0 8px 20px -14px rgba(31,95,139,.5)}
-.nvx-dt .r{display:flex;gap:12px;align-items:center}.nvx-dt .ic{width:44px;height:44px;border-radius:14px;background:var(--minf);color:var(--minft);display:flex;align-items:center;justify-content:center;flex:none}.nvx-dt .tx{flex:1;min-width:0}.nvx-dt b{display:block;font-size:14.5px;letter-spacing:.02em}.nvx-dt small{display:block;font-size:12.5px;color:var(--mmut);margin-top:2px}.nvx-dt>.r>svg{color:var(--mmut)}
-.nvx-dt .bar,.dtx-card .bar,.dtx-prog .bar,.dtx-vp .bar,.dtx-tb{display:block;height:6px;border-radius:99px;background:var(--moff);overflow:hidden;margin-top:10px}.nvx-dt .bar i,.dtx-card .bar i,.dtx-prog .bar i,.dtx-vp .bar i,.dtx-tb i{display:block;height:100%;background:linear-gradient(90deg,var(--m),var(--m2));border-radius:99px}
-.nvx-dt .nx{display:flex;flex-direction:column;margin-top:8px}.nvx-dt .nx em{font-style:normal;font-size:12px;color:var(--minft);font-weight:600}.nvx-dt .nx strong{font-size:14px;font-weight:600;line-height:1.35}
+.nvx-dt{display:block;width:100%;text-align:left;border:1.5px solid #F3C4A4;cursor:pointer;margin-top:12px;padding:16px 18px 14px;border-radius:20px;background:linear-gradient(135deg,#FFF4EC 0%,#FFFFFF 65%,#F5F9F2 100%);color:var(--mtx);font:inherit;box-shadow:0 10px 24px -14px rgba(244,120,48,.45);transition:transform .15s,box-shadow .15s}
+.nvx-dt:hover{transform:translateY(-1px);box-shadow:0 12px 28px -14px rgba(244,120,48,.55)}
+.nvx-dt .r{display:flex;gap:12px;align-items:center}.nvx-dt .ic{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#F47830,#D95A18);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 10px -4px rgba(244,120,48,.6)}.nvx-dt .tx{flex:1;min-width:0}.nvx-dt b{display:block;font-size:15px;letter-spacing:.02em;color:#9A3B08}.nvx-dt small{display:block;font-size:12.5px;color:var(--mmut);margin-top:2px}.nvx-dt>.r>svg{color:#D95A18}
+.nvx-dt .cta{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:999px;background:#F47830;color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none;box-shadow:0 4px 10px -4px rgba(244,120,48,.5)}
+.nvx-dt .bar,.dtx-card .bar,.dtx-prog .bar,.dtx-vp .bar,.dtx-tb{display:block;height:7px;border-radius:99px;background:rgba(244,120,48,.14);overflow:hidden;margin-top:12px}.nvx-dt .bar i,.dtx-card .bar i,.dtx-prog .bar i,.dtx-vp .bar i,.dtx-tb i{display:block;height:100%;background:linear-gradient(90deg,#F47830,#E59A28);border-radius:99px}
+.nvx-dt .nx{display:flex;flex-direction:column;margin-top:9px}.nvx-dt .nx em{font-style:normal;font-size:12px;color:#B84A0C;font-weight:700}.nvx-dt .nx strong{font-size:14.5px;font-weight:700;line-height:1.35;margin-top:2px}
+:root[data-theme="dark"] .nvx-dt{background:linear-gradient(135deg,#2E1D14 0%,#1E1B18 100%);border-color:#5A331C}
+:root[data-theme="dark"] .nvx-dt b,:root[data-theme="dark"] .nvx-dt .nx em{color:#F6A26B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nvx-dt{background:linear-gradient(135deg,#2E1D14 0%,#1E1B18 100%);border-color:#5A331C}:root:not([data-theme="light"]) .nvx-dt b,:root:not([data-theme="light"]) .nvx-dt .nx em{color:#F6A26B}}
 .dtx-msg{position:sticky;top:0;z-index:3;margin-bottom:10px}
 .dpl{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--moff);color:var(--mmut)}.dpl.inf{background:var(--minf);color:var(--minft)}.dpl.ok{background:var(--mbh);color:var(--mbht)}.dpl.warn{background:var(--mwarns);color:var(--mwarnt)}.dpl.err{background:var(--merr);color:var(--merrt)}
 .dtx-card .dcv{aspect-ratio:1200/630;height:auto!important}.dtx-cov{aspect-ratio:1200/630;height:auto!important}
@@ -593,6 +598,7 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .dtx-top{display:flex;justify-content:space-between;align-items:center}.dtx-pc{font-size:12.5px;font-weight:700;color:var(--m)}.dtx-tb{margin:2px 0 12px;height:4px}
 .dtx-vh small{font-size:12px;color:var(--mmut)}.dtx-vh h2{font-size:19px;line-height:1.3;margin:2px 0 8px}
 .dtx-vid{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000;margin:8px 0 10px}.dtx-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dtx-vfb{display:flex;justify-content:flex-end;margin:-4px 0 8px;font-size:12.5px}
 .dtx-vp small{display:block;font-size:12px;color:var(--mmut);margin-top:4px}.dtx-vp{margin-bottom:10px}
 .dtx-ph{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:2px dashed var(--mline);border-radius:14px;padding:26px 14px;color:var(--mmut);margin:8px 0}.dtx-ph b{color:var(--mtx)}
 .dtx-lnk{display:flex;gap:12px;align-items:center;border:1px solid var(--mline);border-radius:14px;padding:14px;color:var(--mtx);text-decoration:none;margin:8px 0}.dtx-lnk span{flex:1;display:flex;flex-direction:column}.dtx-lnk small{color:var(--mmut)}.dtx-lnk svg{color:var(--m)}
@@ -730,6 +736,11 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
   .nvx-wrap.dk .dk-brand>span,.nvx-wrap.dk .dk-me>span:not(.nvx-avi){display:flex;flex-direction:column;min-width:0;justify-content:center}
   .nvx-wrap.dk .dk-brand b{font-size:15.5px;font-weight:700;color:var(--mtx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
   .nvx-wrap.dk .dk-brand small{font-size:11.5px;font-weight:500;color:var(--mmut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin-top:2px}
+  .nvx-wrap.dk .nvx-nav button.dk-hoc-nav{background:linear-gradient(90deg,#FFF2E8,#FFF9F4);border:1px solid #F6CFB4;color:#B84A0C}
+  .nvx-wrap.dk .nvx-nav button.dk-hoc-nav.on{background:#FDE5D2;border-color:#F47830;color:#9A3B08;font-weight:700}
+  .nvx-wrap.dk .nvx-nav .dk-hoc-badge{margin-left:auto;padding:2px 7px;border-radius:999px;background:#F47830;color:#fff;font-size:11px;font-weight:700;line-height:1.3}
+  :root[data-theme="dark"] .nvx-wrap.dk .nvx-nav button.dk-hoc-nav{background:#2A1B12;border-color:#5A331C;color:#F6A26B}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nvx-wrap.dk .nvx-nav button.dk-hoc-nav{background:#2A1B12;border-color:#5A331C;color:#F6A26B}}
   .nvx-wrap.dk .nvx-nav .dk-me{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;margin-top:8px;margin-bottom:6px;background:var(--moff);border:1px solid var(--mline);border-radius:14px;cursor:pointer;transition:all .15s ease;text-align:left;box-sizing:border-box}
   .nvx-wrap.dk .nvx-nav .dk-me:hover{background:var(--mcard);border-color:var(--m);box-shadow:0 2px 8px rgba(0,0,0,.04)}
   .nvx-wrap.dk .nvx-nav .dk-me.on{background:var(--mws);color:var(--mwt);border-color:var(--m)}
@@ -758,18 +769,19 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
   .nvx-wrap.dk .nvx-hero .nvx-avb{display:none}
   /* 16/11/2026 (anh 10:08) – Trang chủ: hàng 1 = khung "Tháng này" (rộng, nền màu) | khung Chấm công (vuông, hẹp hơn);
      hàng 2 = Việc cần làm | Sắp tới; hàng 3 = Lối tắt xếp ngang 3 ô. Mỗi phần là một khung có tiêu đề bên trong. */
-  .nvx-wrap.dk .nvx-main.up{max-width:1080px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"msg msg" "kpi punch" "task up" "link link";gap:22px 24px;align-items:stretch;margin-top:24px}
+  .nvx-wrap.dk .nvx-main.up{max-width:1080px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"msg msg" "kpi punch" "learn learn" "task up" "link link";gap:22px 24px;align-items:stretch;margin-top:24px}
   .nvx-wrap.dk .nvx-main.up>#gmsg{grid-area:msg}
   .nvx-wrap.dk .nvx-main.up>#gmsg:empty{display:none}
   .nvx-wrap.dk .nvx-main.up:has(>#gmsg:empty){margin-top:0}
   .nvx-wrap.dk .hb{display:flex;flex-direction:column;gap:12px;min-width:0;box-sizing:border-box}
-  .nvx-wrap.dk .hb-punch{grid-area:punch}.nvx-wrap.dk .hb-kpi{grid-area:kpi}.nvx-wrap.dk .hb-task{grid-area:task}.nvx-wrap.dk .hb-up{grid-area:up}.nvx-wrap.dk .hb-link{grid-area:link}
+  .nvx-wrap.dk .hb-punch{grid-area:punch}.nvx-wrap.dk .hb-kpi{grid-area:kpi}.nvx-wrap.dk .hb-learn{grid-area:learn}.nvx-wrap.dk .hb-task{grid-area:task}.nvx-wrap.dk .hb-up{grid-area:up}.nvx-wrap.dk .hb-link{grid-area:link}
+  .nvx-wrap.dk .hb-learn .nvx-dt{margin-top:0;padding:20px 24px}
   .nvx-wrap.dk .dk-only{display:block}
   /* khung chung cho Việc cần làm, Sắp tới, Lối tắt */
   .nvx-wrap.dk .hb-task,.nvx-wrap.dk .hb-up,.nvx-wrap.dk .hb-link{background:var(--moff);border:1px solid var(--mline);border-radius:24px;padding:18px 18px 20px}
   .nvx-wrap.dk .hb>.nvx-sec:first-child{margin:0 2px 2px;font-size:12.5px;letter-spacing:.06em}
   .nvx-wrap.dk .hb-up:empty{display:none}
-  .nvx-wrap.dk .nvx-main.up:not(:has(.hb-up:not(:empty))){grid-template-areas:"msg msg" "kpi punch" "task task" "link link"}
+  .nvx-wrap.dk .nvx-main.up:not(:has(.hb-up:not(:empty))){grid-template-areas:"msg msg" "kpi punch" "learn learn" "task task" "link link"}
   .nvx-wrap.dk .hb-task .nvx-task,.nvx-wrap.dk .hb-up .nvx-card,.nvx-wrap.dk .hb-link>button,.nvx-wrap.dk .hb-link>.nvx-card,.nvx-wrap.dk .hb-link>div:not(.nvx-sec){box-shadow:0 1px 2px rgba(31,42,28,.05)}
   /* Lối tắt: 3 ô ngang, cao bằng nhau */
   .nvx-wrap.dk .hb-link{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:stretch}
@@ -1724,14 +1736,14 @@ function nvView(st) {
   })[0];
   var HSo = st.ho_so || {}, HS = st.hs || null, ten = (HS && HS.ten) || st.me.ten, cty = brd.name, phNew = (st.phieu || []).filter(function (p) { return !p.xem_at; });
   var L = st.lich, DU = st.duyet || [], K = khMap(HS), MS = monthStats(st, HS, HSo), LE = leMap(HS), av = myAv(st);
-  var TABS = [['home', 'Home'], ['lich', 'Lịch'], ['cong', 'Công'], ['don', 'Đơn'], ['luong', 'Lương'], ['hoc', 'Học']]; // 12/11 17:42: thêm tab Học (Đào tạo nội bộ)
+  var TABS = [['home', 'Home'], ['hoc', 'Học tập'], ['lich', 'Lịch'], ['cong', 'Công'], ['don', 'Đơn'], ['luong', 'Lương']];
   if (NVT.tab !== 'toi' && !TABS.some(function (x) { return x[0] === NVT.tab; })) NVT.tab = 'home';
   var T = NVT.tab, hh = +q.h, chao = hh < 11 ? 'Chào buổi sáng' : hh < 13 ? 'Chào buổi trưa' : hh < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   var caHom = ''; if (L) { var rr = L.d.filter(function (x) { return x.ngay === L.hom_nay; })[0]; if (rr) caHom = lParts(L, rr.ca).map(function (x) { var sm = x.kh ? 0 : lSom(x, q.wd), a0 = x.kh ? null : lMin(x.vao); return x.kh ? x.ten : lShort(x) + ' ' + (x.vao || '') + '–' + (x.ra || '') + (sm && a0 !== null ? ' (có mặt ' + lM2(a0 - sm) + ')' : ''); }).join(' + '); }
   else if (LE[tIso]) caHom = 'Nghỉ lễ – ' + LE[tIso]; else if (HS && HS.lich && HS.lich.ca) caHom = (HS.lich.tuan || [1, 2, 3, 4, 5]).indexOf(q.wd) >= 0 ? vpCaT(HS.lich.ca, q.wd) : 'Ngày nghỉ hằng tuần';
   var avBtn = '<button type="button" class="nvx-avb" data-tab="toi" aria-label="Mở hồ sơ cá nhân" title="Hồ sơ cá nhân">' + avHtml(av, ten, '') + '</button>';
   var allN = allNotis(st), TBN = allN.filter(function (x) { return !x.doc_at; }).length, bellBtn = '<button type="button" class="nvx-bell" data-bell aria-label="Thông báo' + (TBN ? ', ' + TBN + ' chưa đọc' : '') + '">' + ni('bell', 21) + (TBN ? '<i>' + (TBN > 9 ? '9+' : TBN) + '</i>' : '') + '</button>', helpBtn = '<button type="button" class="nvx-bell nvx-btn-help" data-go-help aria-label="Hướng dẫn & Hỏi đáp" title="Cẩm nang & Hỏi đáp">' + ni('help', 21) + '</button>'; // 16/11 anh: chuông thông báo góc trên bên phải
-  var TT = { lich: ['Lịch làm việc', (HS && HS.pb) || ''], cong: ['Công', 'Bảng chấm công của bạn'], don: ['Đơn', 'Nghỉ phép, nghỉ không lương'], luong: ['Lương', 'Phiếu lương của bạn'], hoc: ['Khóa học', 'Đào tạo nội bộ'] };
+  var TT = { lich: ['Lịch làm việc', (HS && HS.pb) || ''], cong: ['Công', 'Bảng chấm công của bạn'], don: ['Đơn', 'Nghỉ phép, nghỉ không lương'], luong: ['Lương', 'Phiếu lương của bạn'], hoc: ['Học tập & Phát triển', 'Đào tạo nội bộ · Nâng cao năng lực'] };
   var h = '<div class="nvx-wrap' + (DK ? ' dk' : '') + '">' + (DEMO ? '<div class="nvx-demo">' + ni('leaf', 13) + 'Bản thử theo dữ liệu mẫu</div>' : '') + (!DK && dkCan() ? '<button type="button" class="dk-sw" data-view="dk">' + ni('pc', 16) + 'Xem dạng máy tính</button>' : '') + '<div class="nvx"><div class="nvx-scr"><div class="nvx-sb" aria-hidden="true"><b id="sbclk">' + q.h + ':' + q.mi + '</b><span><i></i><i></i><i></i><i></i><em></em></span></div>';
   /* ---------- ĐẦU TRANG ---------- */
   if (T === 'home') h += '<header class="nvx-hero' + (hh >= 18 || hh < 5 ? ' night' : hh < 10 ? ' sang' : hh >= 16 ? ' chieu' : '') + '">' + (DK ? heroSceneDk(hh) : heroScene(hh)) + '<div class="in"><div class="r1">' + avBtn + '<div class="g"><span class="d">' + THU[q.wd] + ', ' + (+q.d) + ' tháng ' + (+q.m) + '</span><h1>' + chao + ', ' + esc(givenOf(ten)) + '</h1>' + (DK ? '<span class="sub">' + nbw(heroSub(hh)) + '</span>' : '') + '</div>' +
@@ -1751,13 +1763,23 @@ function nvView(st) {
       (st.me.ncc ? '<p class="hint">Bạn thuộc diện <b>không cần chấm công</b> – chấm hay không đều được tính đủ công.</p>' : '') +
       (!st.wifi ? '<div class="nvx-row" style="margin-top:8px">' + (!hasPass() && st.che_do !== 'chi_wifi' ? '<button class="btn sm pri" data-qr>' + ni('qr', 16) + 'Quét mã QR</button>' : '<span></span>') + '<button class="btn sm" id="recheck">Kiểm tra lại mạng</button></div>' : '') +
       '<div class="nvx-pfoot">' + (st.wifi ? '<span class="pill ok"><span class="dot"></span>Wi‑Fi văn phòng</span>' : '<span class="pill no"><span class="dot"></span>Ngoài mạng văn phòng</span>') + (st.ip ? '<span class="ip" title="IP lượt này (' + esc(st.ip_loai) + ')">IP ' + esc(st.ip) + '</span>' : '<span class="ip"></span>') + '<button type="button" class="nvx-q" data-go-help aria-label="Hướng dẫn & Hỏi đáp" title="Xem cẩm nang & hỏi đáp">?</button>' + '</div></section>';
-    h += '</div>'; var lk = '';
+    h += '</div>';
+    if (st.dt && (st.dt.kh || []).length) h += '<div class="hb hb-learn">' + dtHomeBtn(st) + '</div>';
+    var lk = '';
     if (st.hn && !st.hn.xong) lk += hnHomeBtn(st);
-    if (st.dt && (st.dt.kh || []).length) lk += dtHomeBtn(st); // 12/11 16:30: khóa học nội bộ
     lk += qtItem(st, 'nvx-task qt-go');
     if (st.bp && st.bp.n) lk += '<button type="button" class="nvx-task bp-go" id="bp-go"><span class="ti acc">' + ni('org', 20) + '</span><span class="tx"><b>Bộ phận của tôi</b><small>' + nbw(st.bp.n + ' người · hôm nay ai đi làm, đơn nghỉ, bảng công') + '</small></span>' + ni('go', 18) + '</button>'; // 13/11 14:55
     if (lk) h += '<div class="hb hb-link"><div class="nvx-sec dk-only">Lối tắt</div>' + lk + '</div>';
     var tasks = [];
+    if (st.dt && (st.dt.kh || []).length) {
+      var dtTodo = st.dt.kh.map(function (k) { return { k: k, e: dtEv(st, k) }; }).filter(function (x) { return x.e.st !== 'dat'; });
+      var dtBb = dtTodo.filter(function (x) { return x.k.cd && x.k.cd.bb; });
+      var dtLate = dtTodo.filter(function (x) { return x.k.due && /quá/.test(dtDue(st, x.k)); });
+      if (dtBb.length || dtLate.length) {
+        var x0 = dtLate[0] || dtBb[0];
+        tasks.push(nvTask('hoc', 'hoc', dtLate.length ? 'err' : 'warn', (dtLate.length ? 'Khóa học quá hạn: ' : 'Khóa học bắt buộc: ') + esc(x0.k.ten), (dtLate.length ? dtDue(st, x0.k) : 'Cần hoàn thành') + (dtTodo.length > 1 ? ' · còn ' + dtTodo.length + ' khóa' : '')));
+      }
+    }
     if (DU.length) tasks.push(nvTask('don', 'check', 'warn', DU.length + ' đơn chờ bạn duyệt', esc(DU.slice(0, 2).map(function (d) { return givenOf(d.ten) + ' · ' + vnD(d.tu).slice(0, 5); }).join(', ')) + (DU.length > 2 ? '…' : '')));
     if (need) tasks.push(nvTask('cong', 'ok', 'warn', 'Xác nhận công tháng ' + (+need.ym.slice(5)) + (need.du_lieu.han_xn ? ' (hạn ' + need.du_lieu.han_xn + ')' : ''), (need.du_lieu.cong != null ? need.du_lieu.cong + ' công · ' : '') + 'kế toán đã chốt' + (need.du_lieu.han_xn ? ' · hạn trước ' + need.du_lieu.han_xn : '')));
     if (L && L.mo && L.mo.length) tasks.push(nvTask('lich', 'lich', 'acc', 'Đăng ký lịch làm ' + lDM(L.mo[0].a) + '–' + lDM(L.mo[0].b), 'Hạn đăng ký ' + lDM(L.mo[0].han)));
@@ -1874,10 +1896,11 @@ function nvView(st) {
   if (T === 'toi') h += toiHtml(st, HS, HSo, ten, cty, av);
   h += '</main></div>';
   var cleanBrandSub = (brd.sub && brd.sub !== st.me.ma && !/^[A-Z]{1,5}\d{2,6}$/i.test(String(brd.sub).trim())) ? brd.sub : 'Cổng thông tin nhân sự';
-  var mbTabs = [['home', 'Home'], ['cong', 'Công'], ['don', 'Đơn'], ['luong', 'Lương'], ['toi', 'Cá nhân']];
-  var dkTabs = [['home', 'Home'], ['lich', 'Lịch'], ['cong', 'Công'], ['don', 'Đơn'], ['luong', 'Lương'], ['hoc', 'Học']];
+  var mbTabs = [['home', 'Home'], ['cong', 'Công'], ['don', 'Đơn'], ['hoc', 'Học tập'], ['toi', 'Cá nhân']];
+  var dkTabs = [['home', 'Home'], ['hoc', 'Học tập'], ['cong', 'Công'], ['lich', 'Lịch'], ['don', 'Đơn'], ['luong', 'Lương']];
   var navTabs = DK ? dkTabs : mbTabs;
-  h += '<nav class="nvx-nav" aria-label="Các mục chính">' + (DK ? '<div class="dk-brand"><img src="' + esc(brd.logo) + '" alt="' + esc(brd.name) + '"><span><b>' + esc(brd.name) + '</b><small>' + esc(cleanBrandSub) + '</small></span></div>' : '') + navTabs.map(function (x) { var dot = (x[0] === 'cong' && (need || (!DK && L && L.mo && L.mo.length))) || (x[0] === 'lich' && L && L.mo && L.mo.length) || (x[0] === 'luong' && phNew.length) || (x[0] === 'don' && DU.length) || (x[0] === 'hoc' && st.dt && (st.dt.kh || []).some(function (k) { var e = dtEv(st, k).st; return e === 'chua' || e === 'hoc' || e === 'khong'; })); return '<button type="button" data-tab="' + x[0] + '" class="' + (x[0] === T ? 'on' : '') + '"' + (x[0] === T ? ' aria-current="page"' : '') + '>' + ni(x[0], 21) + '<span>' + x[1] + '</span>' + (dot ? '<i class="dot" aria-label="có việc mới"></i>' : '') + '</button>'; }).join('') +
+  var dtTodoN = st.dt ? (st.dt.kh || []).filter(function (k) { return dtEv(st, k).st !== 'dat'; }).length : 0;
+  h += '<nav class="nvx-nav" aria-label="Các mục chính">' + (DK ? '<div class="dk-brand"><img src="' + esc(brd.logo) + '" alt="' + esc(brd.name) + '"><span><b>' + esc(brd.name) + '</b><small>' + esc(cleanBrandSub) + '</small></span></div>' : '') + navTabs.map(function (x) { var dot = (x[0] === 'cong' && (need || (!DK && L && L.mo && L.mo.length))) || (x[0] === 'lich' && L && L.mo && L.mo.length) || (x[0] === 'luong' && phNew.length) || (x[0] === 'don' && DU.length) || (!DK && x[0] === 'hoc' && dtTodoN > 0) || (x[0] === 'toi' && !DK && phNew.length > 0); var cls = (x[0] === T ? 'on' : '') + (DK && x[0] === 'hoc' ? ' dk-hoc-nav' : ''); return '<button type="button" data-tab="' + x[0] + '" class="' + cls.trim() + '"' + (x[0] === T ? ' aria-current="page"' : '') + '>' + ni(x[0], 21) + '<span>' + x[1] + '</span>' + (DK && x[0] === 'hoc' && dtTodoN ? '<em class="dk-hoc-badge">' + dtTodoN + '</em>' : '') + (dot ? '<i class="dot" aria-label="có việc mới"></i>' : '') + '</button>'; }).join('') +
     (DK ? ('<span class="dk-sp"></span><button type="button" class="dk-me' + (T === 'toi' ? ' on' : '') + '" data-tab="toi" title="Xem hồ sơ cá nhân">' + avHtml(av, ten, 'sm') + '<span><b>' + esc(ten) + '</b><small>Mã NV: ' + esc(st.me.ma) + '</small></span>' + ni('go', 16) + '</button>' + (st.me.qt ? '<button type="button" class="dk-qt" data-qt>' + ni('qt', 21) + '<span>Quản trị</span></button>' : '') + '<button type="button" class="dk-v" data-view="mb">' + ni('mb', 18) + '<span>Xem dạng điện thoại</span></button>') : '') + '</nav>';
   h += '<div class="nvx-sheet" id="sheet" hidden><div class="bd" data-close></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="hd"><b id="sh-t"></b><button type="button" class="nvx-ib" data-close aria-label="Đóng">' + ni('x', 18) + '</button></div><div class="bdy" id="sh-b"></div></div></div>';
   app.innerHTML = h + '</div></div>';
@@ -1905,9 +1928,12 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
     h += '<section class="nvx-card nvx-info">' + rows.map(function (r) { return '<div class="r"><span class="ic">' + ni(r[0], 17) + '</span><span class="tx"><em>' + r[1] + '</em><b>' + r[2] + '</b>' + (r[3] ? '<small>' + r[3] + '</small>' : '') + '</span></div>'; }).join('') + '</section>';
     if (st.me.qt) h += '<div class="nvx-grp">Quản trị</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' + qtItem(st, 'it') + '</section>';
     var VBn = st.vb && (st.vb.ds || []).length, TBN = (st.tb || []).filter(function (x) { return !x.doc_at; }).length; h += '<div class="nvx-grp">Công ty</div><section class="nvx-card nvx-list nvx-menu nvx-menu2"><button type="button" class="it" data-sub="vb"><span class="ic c2">' + ni('doc', 18) + '</span><span class="tx"><b>Kho văn bản chung</b><small>' + (VBn ? VBn + ' tài liệu: nội quy, quy định, quy chế…' : 'Nội quy, quy định, quy chế, KPI') + '</small></span>' + ni('go', 16) + '</button><button type="button" class="it" data-bell><span class="ic c4">' + ni('bell', 18) + '</span><span class="tx"><b>Thông báo</b><small>' + (TBN ? TBN + ' thông báo chưa đọc' : 'Không có thông báo mới') + '</small></span>' + ni('go', 16) + '</button></section>'; // 16/11
+    var phNewToi = (st.phieu || []).filter(function (p) { return !p.xem_at; }).length;
+    h += '<div class="nvx-grp">Lương & Thu nhập</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
+      '<button type="button" class="it" data-tab="luong"><span class="ic c5">' + ni('luong', 18) + '</span><span class="tx"><b>Lương & Phiếu lương' + (phNewToi ? ' <em class="tag ql">' + phNewToi + ' mới</em>' : '') + '</b><small>Phiếu lương hàng tháng, tạm tính & biến động năm</small></span>' + ni('go', 16) + '</button></section>';
     h += '<div class="nvx-grp">Hồ sơ của bạn</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' + [['org', 'org', 'Sơ đồ tổ chức', 'Phòng ban, quản lý trực tiếp, đồng nghiệp', 'c1'], ['hs', 'user', 'Hồ sơ cá nhân', 'Thông tin, giấy tờ đã nộp', 'c2'], ['hd', 'doc', 'Hợp đồng', (HS && (HS.hop_dong || []).length) ? HS.hop_dong.length + ' hợp đồng' : 'Hợp đồng lao động', 'c3'], ['ht', 'path', 'Hành trình làm việc', 'Các mốc tại công ty', 'c4'], ['ts', 'pc', 'Thiết bị, tài sản', HS && HS.ts && HS.ts.length ? HS.ts.length + ' tài sản bạn đang sử dụng' : 'Máy móc, phần mềm công ty giao cho bạn', 'c5']].map(function (x) { return '<button type="button" class="it" data-sub="' + x[0] + '"><span class="ic ' + x[4] + '">' + ni(x[1], 18) + '</span><span class="tx"><b>' + x[2] + '</b><small>' + esc(x[3]) + '</small></span>' + ni('go', 16) + '</button>'; }).join('') + '</section>' +
       '<div class="nvx-grp">Tiện ích & Học tập</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
-      '<button type="button" class="it" data-tab="hoc"><span class="ic c6">' + ni('hoc', 18) + '</span><span class="tx"><b>Khóa học nội bộ</b><small>' + (st.dt && (st.dt.kh || []).length ? st.dt.kh.length + ' khóa học được giao' : 'Đào tạo & nâng cao năng lực') + '</small></span>' + ni('go', 16) + '</button>' +
+      '<button type="button" class="it" data-tab="hoc"><span class="ic c6">' + ni('hoc', 18) + '</span><span class="tx"><b>Học tập & Phát triển</b><small>' + (st.dt && (st.dt.kh || []).length ? st.dt.kh.length + ' khóa học được giao' : 'Đào tạo nội bộ & nâng cao năng lực') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it" data-tab="lich"><span class="ic c1">' + ni('lich', 18) + '</span><span class="tx"><b>Lịch làm việc & Ca trực</b><small>Xem lịch làm việc theo tháng, ca đăng ký</small></span>' + ni('go', 16) + '</button></section>' +
       '<div class="nvx-grp">Hỗ trợ & Góp ý</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
       '<button type="button" class="it" data-sub="help"><span class="ic c1">' + ni('help', 18) + '</span><span class="tx"><b>Cẩm nang sử dụng & Hỏi đáp (FAQ)</b><small>Cách cài app, chấm công, gửi đơn, tra cứu</small></span>' + ni('go', 16) + '</button>' +
@@ -2254,12 +2280,46 @@ function dtB() { return $('#dt-b') || $('#sh-b'); }
 function dtPane() { return $('#dt-b') ? null : $('.nvx-sheet .pn'); }
 function dtGY() { var p = dtPane(); if (p) return p.scrollTop; var s = scr(); return s && s.scrollHeight > s.clientHeight + 2 && getComputedStyle(s).overflowY !== 'visible' ? s.scrollTop : window.scrollY; }
 function dtSY(y) { var p = dtPane(); if (p) p.scrollTop = y; else scrTop(y); }
-function dtGo(st) { NVT.dtK = (st.dt && (st.dt.kh || []).length === 1) ? st.dt.kh[0].id : null; NVT.dtI = -1; NVT.tab = 'hoc'; NVT.sub = ''; try { sessionStorage.setItem('nv-tab', 'hoc'); } catch (e) { } nvView(st); scrTop(0); }
+function dtLoadV(st) {
+  if (!st.me || !st.me.ma || NVT._dtVMa === st.me.ma) return;
+  NVT._dtVMa = st.me.ma;
+  try { var raw = localStorage.getItem('nv-dtv-' + st.me.ma); if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { NVT.dtV[k] = Math.max(NVT.dtV[k] || 0, +o[k] || 0); }); } } catch (e) { }
+}
+function dtSaveV(st) {
+  if (!st.me || !st.me.ma) return;
+  try { localStorage.setItem('nv-dtv-' + st.me.ma, JSON.stringify(NVT.dtV)); } catch (e) { }
+}
+function dtSortedTodo(st) {
+  var L = ((st.dt && st.dt.kh) || []).map(function (k) { return { k: k, e: dtEv(st, k) }; });
+  var todo = L.filter(function (x) { return x.e.st !== 'dat'; });
+  todo.sort(function (a, b) {
+    var la = a.k.due && /quá/.test(dtDue(st, a.k)) ? 1 : 0, lb = b.k.due && /quá/.test(dtDue(st, b.k)) ? 1 : 0;
+    if (la !== lb) return lb - la;
+    var ba = a.k.cd && a.k.cd.bb ? 1 : 0, bb = b.k.cd && b.k.cd.bb ? 1 : 0;
+    return bb - ba;
+  });
+  return { all: L, todo: todo };
+}
+function dtGo(st) {
+  var info = dtSortedTodo(st), nx = info.todo[0] || info.all[0];
+  if (nx && info.todo.length) {
+    var steps = dtSteps(nx.k), nxStep = steps.filter(function (s) { return dtStepOk(st, nx.k, s, nx.e) !== 1 && s.t !== 'end'; })[0];
+    NVT.dtK = nx.k.id;
+    NVT.dtI = nxStep ? steps.indexOf(nxStep) : -1;
+  } else {
+    NVT.dtK = info.all.length === 1 ? info.all[0].k.id : null;
+    NVT.dtI = -1;
+  }
+  NVT.tab = 'hoc'; NVT.sub = '';
+  try { sessionStorage.setItem('nv-tab', 'hoc'); } catch (e) { }
+  nvView(st); scrTop(0);
+}
 function dtMsg(t) { var b = dtB(); if (!b) return; var o = b.querySelector('.dtx-msg'); if (o) o.remove(); var m = document.createElement('div'); m.className = 'msg err dtx-msg'; m.textContent = t; b.insertBefore(m, b.firstChild); setTimeout(function () { if (m.parentNode) m.remove(); }, 6000); }
 function dtHomeBtn(st) {
-  var L = (st.dt.kh || []).map(function (k) { return { k: k, e: dtEv(st, k) }; }), todo = L.filter(function (x) { return x.e.st !== 'dat'; }), nx = todo[0];
-  return '<button type="button" class="nvx-dt" id="dt-open"><span class="r"><span class="ic">' + ni('book', 22) + '</span><span class="tx"><b>KHÓA HỌC CỦA BẠN</b><small>' + L.length + ' khóa · ' + (todo.length ? todo.length + ' khóa cần hoàn thành' : 'đã hoàn thành hết') + '</small></span>' + ni('go', 18) + '</span>' +
-    (nx ? '<span class="bar"><i style="width:' + nx.e.prog + '%"></i></span><span class="nx"><em>' + (nx.e.st === 'chua' ? 'Bắt đầu học' : nx.e.st === 'cho' ? 'Chờ chấm bài tự luận' : nx.e.st === 'khong' ? 'Chưa đạt – làm lại bài kiểm tra' : 'Đang học ' + nx.e.prog + '%') + (nx.k.due ? ' · ' + dtDue(st, nx.k) : '') + '</em><strong>' + esc(nx.k.ten) + '</strong></span>' : '') + '</button>';
+  var info = dtSortedTodo(st), L = info.all, todo = info.todo, nx = todo[0];
+  var ctaTxt = !nx ? 'Xem lại' : nx.e.st === 'chua' ? 'Bắt đầu học' : 'Học tiếp';
+  return '<button type="button" class="nvx-dt" id="dt-open"><span class="r"><span class="ic">' + ni('hoc', 22) + '</span><span class="tx"><b>HỌC TẬP NỘI BỘ</b><small>' + L.length + ' khóa học · ' + (todo.length ? todo.length + ' khóa cần hoàn thành' : 'đã hoàn thành tất cả') + '</small></span><span class="cta">' + ctaTxt + ni('go', 14) + '</span></span>' +
+    (nx ? '<span class="bar"><i style="width:' + nx.e.prog + '%"></i></span><span class="nx"><em>' + (nx.e.st === 'chua' ? 'Chưa học' : nx.e.st === 'cho' ? 'Chờ chấm bài tự luận' : nx.e.st === 'khong' ? 'Chưa đạt – làm lại bài kiểm tra' : 'Đang học · ' + nx.e.prog + '%') + (nx.k.cd && nx.k.cd.bb ? ' · Bắt buộc' : '') + (nx.k.due ? ' · ' + dtDue(st, nx.k) : '') + '</em><strong>' + esc(nx.k.ten) + '</strong></span>' : '') + '</button>';
 }
 // thay trường liên kết bằng dữ liệu của người học
 function dtRenderA(st, k, html) {
@@ -2271,7 +2331,7 @@ function dtRenderA(st, k, html) {
   });
   return box.innerHTML;
 }
-function dtEmb(url) { var s = String(url || ''), m; if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(s))) return { src: 'https://www.youtube.com/embed/' + m[1] + '?enablejsapi=1&rel=0&playsinline=1', tr: 1 }; if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(s))) return { src: 'https://drive.google.com/file/d/' + m[1] + '/preview' }; if ((m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(s))) return { src: 'https://player.vimeo.com/video/' + m[1] + '?api=1', tr: 2 }; return null; }
+function dtEmb(url) { var s = String(url || ''), m, org = (typeof location !== 'undefined' && /^https?:/.test(location.origin || '')) ? '&origin=' + encodeURIComponent(location.origin) : ''; if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(s))) return { src: 'https://www.youtube.com/embed/' + m[1] + '?enablejsapi=1&rel=0&playsinline=1' + org, tr: 1 }; if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(s))) return { src: 'https://drive.google.com/file/d/' + m[1] + '/preview' }; if ((m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(s))) return { src: 'https://player.vimeo.com/video/' + m[1] + '?api=1', tr: 2 }; return null; }
 function dtSteps(k) { var o = []; (k.ch || []).forEach(function (c, ci) { (c.bai || []).forEach(function (b, bi) { o.push({ t: 'b', b: b, ci: ci, bi: bi }); dtTAt(k, 'bai', b.id).forEach(function (x) { o.push({ t: 'kt', x: x, lv: 'bai', ci: ci }); }); }); dtTAt(k, 'chuong', c.id).forEach(function (x) { o.push({ t: 'kt', x: x, lv: 'chuong', ci: ci }); }); }); dtTAt(k, 'khoa').forEach(function (x) { o.push({ t: 'kt', x: x, lv: 'khoa', ci: -1 }); }); if (k.cd && k.cd.hk && k.cd.hk.xn && k.cd.hk.xn.on) o.push({ t: 'xn' }); o.push({ t: 'end' }); return o; }
 function dtStepOk(st, k, s, e) { var r = e.r; if (s.t === 'b') return r.bai.indexOf(s.b.id) >= 0; if (s.t === 'kt') { var x = r.tests[s.x.id]; return x && !x.wait && x.pct >= dtNeedA(k, s.lv) ? 1 : x && x.wait ? 'w' : 0; } if (s.t === 'xn') return !!r.xn; return e.st === 'dat'; }
 /* 16/11/2026: phần chào mừng ở trang Học (giao diện máy tính) */
@@ -2289,6 +2349,7 @@ function dtWelcome(st, ten, cty) {
     '<div class="dtw-ring" style="--p:' + pct + '"><b>' + pct + '%</b><small>hoàn thành</small></div></div></section><div class="nvx-sec dtw-h">Khóa học của bạn</div>';
 }
 function dtSheetBody(st) {
+  dtLoadV(st);
   var D = st.dt, K = NVT.dtK ? (D.kh || []).filter(function (k) { return k.id === NVT.dtK; })[0] : null;
   if (!K) {
     return '<p class="dtx-lead">Khóa học công ty giao cho bạn. Học trên điện thoại, lúc nào rảnh cũng được – tiến độ tự lưu.</p><div class="dtx-list">' + (D.kh || []).map(function (k) {
@@ -2308,7 +2369,7 @@ function dtSheetBody(st) {
       (K.bia ? '<div class="dtx-cov" style="background-image:url(\'' + esc(K.bia) + '\')"></div>' : '') + '<h2 class="dtx-t">' + esc(K.ten) + '</h2>' +
       '<div class="dtx-meta">' + [K.tl && K.tl.n ? ni('clock', 14) + K.tl.n + ' ' + ({ phut: 'phút', gio: 'giờ', buoi: 'buổi', ngay: 'ngày' })[K.tl.dv] : '', K.gv ? ni('user', 14) + esc(K.gv) : '', K.due ? ni('cal', 14) + 'Hạn ' + vnD(K.due) + ' (' + dtDue(st, K) + ')' : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' +
       '<div class="dtx-prog"><div class="r"><span class="dpl ' + DTST[e.st][1] + '">' + DTST[e.st][0] + '</span><b>' + e.prog + '%</b></div><span class="bar"><i style="width:' + e.prog + '%"></i></span>' + (e.st === 'cho' ? '<p class="dtx-note">Bạn đã làm xong. Câu tự luận đang chờ người quản lý chấm – kết quả sẽ hiện ở đây.</p>' : e.st !== 'dat' ? '<button type="button" class="btn pri dtx-go" data-dti="' + nxi + '">' + ni('play', 17) + (e.st === 'chua' ? 'Bắt đầu học' : 'Học tiếp') + '</button>' : '') + '</div>' +
-      (em ? '<div class="dtx-vid"><iframe src="' + esc(em.src) + '" allowfullscreen title="Video giới thiệu"></iframe></div>' : '') +
+      (em ? '<div class="dtx-vid"><iframe src="' + esc(em.src) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Video giới thiệu"></iframe></div>' : '') +
       (K.gt ? '<div class="dtx-md">' + dtRenderA(st, K, K.gt) + '</div>' : '') +
       ((K.lt || []).length ? '<div class="dtx-sec">Học xong bạn sẽ</div><ul class="dtx-ben">' + K.lt.map(function (x) { return '<li>' + ni('okc', 16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
       '<div class="dtx-sec">Nội dung khóa học</div>' + ol;
@@ -2317,7 +2378,7 @@ function dtSheetBody(st) {
   var top = '<div class="dtx-top"><button type="button" class="dtx-back" data-dti="-1">' + ni('back', 16) + 'Nội dung khóa</button><span class="dtx-pc">' + e.prog + '%</span></div><span class="bar dtx-tb"><i style="width:' + e.prog + '%"></i></span>';
   if (s.t === 'b') {
     var b = s.b, done = e.r.bai.indexOf(b.id) >= 0, em2 = b.loai === 'video' ? dtEmb(b.url) : null, body = '', act = '';
-    if (b.loai === 'video') { body = em2 ? '<div class="dtx-vid"><iframe id="dtx-vf" src="' + esc(em2.src) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="' + esc(b.t) + '"></iframe></div>' + (em2.tr && !done ? '<div class="dtx-vp" id="dtx-vp"><span class="bar"><i style="width:' + Math.round((NVT.dtV[b.id] || 0) * 100) + '%"></i></span><small>Đã xem ' + Math.round((NVT.dtV[b.id] || 0) * 100) + '% · xem đủ ' + ((d.hb || {}).vid || 0) + '% để hoàn thành bài</small></div>' : '') : b.url ? '<a class="btn pri" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + ni('play', 16) + 'Mở video</a>' : '<div class="dtx-ph">' + ni('play', 30) + '<b>Video sẽ sớm có</b><small>Phòng nhân sự đang cập nhật link video cho bài này.</small></div>'; if (!done && (!em2 || !em2.tr)) act = '<button type="button" class="btn" data-dtmark="' + esc(b.id) + '">' + ni('okc', 15) + 'Đã xem xong</button>'; }
+    if (b.loai === 'video') { body = em2 ? '<div class="dtx-vid"><iframe id="dtx-vf" src="' + esc(em2.src) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="' + esc(b.t) + '"></iframe></div>' + (b.url ? '<div class="dtx-vfb"><a class="lnk" href="' + esc(b.url) + '" target="_blank" rel="noopener">Không phát được? Mở video trực tiếp ↗</a></div>' : '') + (em2.tr && !done ? '<div class="dtx-vp" id="dtx-vp"><span class="bar"><i style="width:' + Math.round((NVT.dtV[b.id] || 0) * 100) + '%"></i></span><small>Đã xem ' + Math.round((NVT.dtV[b.id] || 0) * 100) + '% · xem đủ ' + ((d.hb || {}).vid || 0) + '% để hoàn thành bài</small></div>' : '') : b.url ? '<a class="btn pri" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + ni('play', 16) + 'Mở video</a>' : '<div class="dtx-ph">' + ni('play', 30) + '<b>Video sẽ sớm có</b><small>Phòng nhân sự đang cập nhật link video cho bài này.</small></div>'; if (!done && (!em2 || !em2.tr)) act = '<button type="button" class="btn" data-dtmark="' + esc(b.id) + '">' + ni('okc', 15) + 'Đã xem xong</button>'; }
     if (b.loai === 'link') { body = b.url ? '<a class="dtx-lnk" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-dtopen="' + esc(b.id) + '">' + ni('link', 20) + '<span><b>' + esc(b.t) + '</b><small>Bấm để mở tài liệu</small></span>' + ni('go', 16) + '</a>' : '<div class="dtx-ph">' + ni('link', 28) + '<b>Tài liệu sẽ sớm có</b><small>Phòng nhân sự đang cập nhật link tài liệu.</small></div>'; if (!done && ((d.hb || {}).link === 'xn' || !b.url)) act = '<button type="button" class="btn" data-dtmark="' + esc(b.id) + '">' + ni('okc', 15) + 'Đã xem xong</button>'; }
     if (b.loai === 'doc' && !done) { if ((d.hb || {}).doc === 'mo') NVT.dtAuto = b.id; else act = '<button type="button" class="btn" data-dtmark="' + esc(b.id) + '">' + ni('okc', 15) + 'Tôi đã đọc xong</button>'; }
     return top + '<div class="dtx-vh"><small>Chương ' + (s.ci + 1) + ' · Bài ' + (s.ci + 1) + '.' + (s.bi + 1) + ' · ' + DTB[b.loai] + (b.ph ? ' · ' + b.ph + ' phút' : '') + '</small><h2>' + esc(b.t) + '</h2>' + (done ? '<span class="dpl ok">' + ni('check', 12) + 'Đã xong</span>' : '') + '</div>' + body + (b.html ? '<div class="dtx-md">' + dtRenderA(st, K, b.html) + '</div>' : '') + nav(act);
@@ -2368,7 +2429,7 @@ function dtSheetBind(st) {
     var K = st.dt && (st.dt.kh || []).filter(function (k) { return k.id === NVT.dtK; })[0]; if (!K || NVT.dtI == null || NVT.dtI < 0) return; var s = dtSteps(K)[NVT.dtI]; if (!s || s.t !== 'b' || s.b.loai !== 'video') return;
     var dd; try { dd = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; } var p = null;
     if (dd && dd.event === 'infoDelivery' && dd.info && dd.info.currentTime != null && dd.info.duration) p = dd.info.currentTime / dd.info.duration; if (dd && dd.event === 'timeupdate' && dd.data && dd.data.percent != null) p = dd.data.percent; if (p == null) return;
-    NVT.dtV[s.b.id] = Math.max(NVT.dtV[s.b.id] || 0, p); var vp = $('#dtx-vp'); if (vp) vp.innerHTML = '<span class="bar"><i style="width:' + Math.round(NVT.dtV[s.b.id] * 100) + '%"></i></span><small>Đã xem ' + Math.round(NVT.dtV[s.b.id] * 100) + '% · xem đủ ' + ((K.cd.hb || {}).vid || 0) + '% để hoàn thành bài</small>';
+    var prevV = NVT.dtV[s.b.id] || 0; NVT.dtV[s.b.id] = Math.max(prevV, p); if (NVT.dtV[s.b.id] - prevV >= 0.02 || NVT.dtV[s.b.id] >= 0.99) dtSaveV(st); var vp = $('#dtx-vp'); if (vp) vp.innerHTML = '<span class="bar"><i style="width:' + Math.round(NVT.dtV[s.b.id] * 100) + '%"></i></span><small>Đã xem ' + Math.round(NVT.dtV[s.b.id] * 100) + '% · xem đủ ' + ((K.cd.hb || {}).vid || 0) + '% để hoàn thành bài</small>';
     if (!NVT.dtVs[s.b.id] && NVT.dtV[s.b.id] * 100 >= ((K.cd.hb || {}).vid || 0) && dtRes(st, K).bai.indexOf(s.b.id) < 0) { NVT.dtVs[s.b.id] = 1; api('/api/hoc', { kh: K.id, loai: 'bai', id: s.b.id }).then(function (j) { if (j.ok) { st.dt_kq[K.id] = j.kq; var hb = $('#dt-open'); if (hb) { var tmp = document.createElement('div'); tmp.innerHTML = dtHomeBtn(st); hb.innerHTML = tmp.firstChild.innerHTML; } var vp2 = $('#dtx-vp'); if (vp2) vp2.innerHTML = '<span class="dpl ok">✓ Đã xem đủ – bài học hoàn thành</span>'; } }); }
   }; window.addEventListener('message', window._dtMsg); }
 }

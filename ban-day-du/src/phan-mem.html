@@ -9963,19 +9963,22 @@ var rows = [];
     }).join('');
     var tiles = [['all', rows.length, 'tài khoản & người chưa cấp', ''], ['on', n.on, 'đang dùng', 'ok'], ['off', n.off, 'chưa cấp tài khoản', n.off ? 'warn' : ''], ['lock', n.lock, 'đã khóa', ''], ['never', n.never, 'chưa đăng nhập lần nào', n.never ? 'info' : ''], ['leftOn', n.leftOn, 'đã nghỉ việc còn mở', n.leftOn ? 'bad' : '']];
     var tl = '<div class="anv-k">' + tiles.map(function (t) { return '<button class="anv-t ' + t[3] + (f.tab === t[0] ? ' on' : '') + '" data-act="anv-tab" data-id="' + t[0] + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></button>'; }).join('') + '</div>';
-    var bulk = (n.off ? '<button class="btn btn-primary" data-act="anv-bulk">' + ic('td_plus', 15) + 'Cấp tài khoản cho ' + n.off + ' người chưa có</button>' : '') + (n.leftOn ? '<button class="btn btn-danger-soft" data-act="anv-lockleft">Khóa ' + n.leftOn + ' tài khoản người đã nghỉ việc</button>' : '') + (n.tmp ? '<span class="tag tag-warn" style="align-self:center">' + n.tmp + ' người đang bị khóa tạm do nhập sai PIN</span>' : '');
     var q = String(f.q || '').toLowerCase(), list = rows.filter(function (r) {
       var t = f.tab, ok = t === 'all' ? true : t === 'leftOn' ? r.left && r.st === 'on' : t === 'never' ? !r.left && r.st === 'on' && r.sv && !r.sv.login_at : t === 'tmp' ? !!(r.sv && r.sv.lock_until > Date.now()) : !r.left && r.st === t;
       if (f.co && r.u.id !== f.co) return false; if (f.pb && (r.e['Phòng ban'] || '') !== f.pb) return false;
       return ok && (!q || (r.e['Họ và tên'] + ' ' + r.id + ' ' + (r.e['Phòng ban'] || '')).toLowerCase().indexOf(q) >= 0);
     });
+    var selMap = f.sel || {}, selectable = list.filter(function (r) { return !r.left && r.st === 'off'; });
+    var selRows = rows.filter(function (r) { return !r.left && r.st === 'off' && selMap[r.u.id + '|' + r.id]; });
+    var allChecked = selectable.length > 0 && selectable.every(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    var bulk = (selRows.length ? '<button class="btn btn-primary" data-act="anv-bulk-sel">' + ic('td_plus', 15) + 'Cấp tài khoản cho ' + selRows.length + ' người đã chọn</button><button class="btn btn-sm" data-act="anv-clear-sel">Bỏ chọn</button>' : '') + (n.off ? '<button class="btn ' + (selRows.length ? '' : 'btn-primary') + '" data-act="anv-bulk">' + ic('td_plus', 15) + 'Cấp tài khoản cho ' + n.off + ' người chưa có</button>' : '') + (n.leftOn ? '<button class="btn btn-danger-soft" data-act="anv-lockleft">Khóa ' + n.leftOn + ' tài khoản người đã nghỉ việc</button>' : '') + (n.tmp ? '<span class="tag tag-warn" style="align-self:center">' + n.tmp + ' người đang bị khóa tạm do nhập sai PIN</span>' : '');
     // 12/11 góp ý: bộ lọc công ty, phòng ban, trạng thái
     var pbs = rows.filter(function (r) { return !f.co || r.u.id === f.co; }).map(function (r) { return r.e['Phòng ban'] || ''; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
     var sel = function (id, lab, opts, v) { return '<select class="input" id="' + id + '" aria-label="' + lab + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     var flt = (multi ? sel('anvCo', 'Công ty', [['', 'Tất cả công ty']].concat(us.map(function (u) { return [u.id, shortUnit(u.name)]; })), f.co || '') : '') +
       sel('anvPb', 'Phòng ban', [['', 'Tất cả phòng ban']].concat(pbs.map(function (x) { return [x, x]; })), f.pb || '') +
       sel('anvSt', 'Trạng thái', [['all', 'Tất cả trạng thái'], ['on', 'Đang dùng'], ['off', 'Chưa cấp tài khoản'], ['lock', 'Đã khóa'], ['never', 'Chưa đăng nhập lần nào'], ['tmp', 'Đang khóa tạm (sai PIN)'], ['leftOn', 'Đã nghỉ việc còn mở']], f.tab || 'all');
-    var cols = [['Nhân sự', 200, ''], ['Phòng ban', 150, '']].concat(multi ? [['Công ty', 110, '']] : []).concat([['Tài khoản', 150, ''], ['Vai trò quản trị', 175, ''], ['Đăng nhập lần cuối', 150, ''], ['', 250, '']]); // 25/11/2026 1.0.5: cột vai trò + nút gán vai trò, phân quyền chi tiết
+    var cols = [['<input type="checkbox" id="anvSelAll"' + (allChecked ? ' checked' : '') + (selectable.length ? '' : ' disabled') + ' title="Chọn tất cả nhân viên chưa có tài khoản">', 40, ''], ['Nhân sự', 200, ''], ['Phòng ban', 150, '']].concat(multi ? [['Công ty', 110, '']] : []).concat([['Tài khoản', 150, ''], ['Vai trò quản trị', 175, ''], ['Đăng nhập lần cuối', 150, ''], ['', 250, '']]); // 25/11/2026 1.0.5: cột vai trò + nút gán vai trò, phân quyền chi tiết
     var pqA = typeof pqAdmin === 'function' && pqAdmin() && typeof pqByNv === 'function';
     var body = list.map(function (r) {
       var sv = r.sv, tmp = sv && sv.lock_until > Date.now(), u = r.u;
@@ -9989,7 +9992,9 @@ var rows = [];
       var act = r.st === 'off' ? (r.left ? '' : '<button class="btn btn-sm btn-primary" data-act="anv-do" data-k="grant" data-u="' + u.id + '" data-id="' + esc(r.id) + '">Tạo tài khoản</button>')
         : r.st === 'on' ? (tmp ? ab('anv-unlock', 'Mở khóa ngay', 1) : '') + info + '<button class="btn btn-sm" data-act="anv-do" data-k="lock" data-u="' + u.id + '" data-id="' + esc(r.id) + '">Khóa</button>'
         : info + (r.left ? '' : '<button class="btn btn-sm" data-act="anv-do" data-k="unlock" data-u="' + u.id + '" data-id="' + esc(r.id) + '">Mở khóa</button>');
-      return '<tr' + (r.left ? ' class="is-left"' : '') + '><td><a href="#" class="plink" data-act="profile" data-u="' + u.id + '" data-id="' + esc(r.id) + '">' + esc(r.e['Họ và tên']) + '</a><div class="anv-sub mono">' + esc(r.id) + (r.left ? ' · đã nghỉ việc' : '') + '</div></td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(u.name)) + '</td>' : '') + '<td>' + stB + '</td><td>' + anvRoleCell(r, pqA) + '</td><td>' + lg + '</td><td><span class="anv-acts">' + act + '</span></td></tr>';
+      var key = u.id + '|' + r.id;
+      var ckCell = (!r.left && r.st === 'off') ? '<td><input type="checkbox" class="anv-ck" data-key="' + esc(key) + '"' + (selMap[key] ? ' checked' : '') + '></td>' : '<td></td>';
+      return '<tr' + (r.left ? ' class="is-left"' : '') + '>' + ckCell + '<td><a href="#" class="plink" data-act="profile" data-u="' + u.id + '" data-id="' + esc(r.id) + '">' + esc(r.e['Họ và tên']) + '</a><div class="anv-sub mono">' + esc(r.id) + (r.left ? ' · đã nghỉ việc' : '') + '</div></td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(u.name)) + '</td>' : '') + '<td>' + stB + '</td><td>' + anvRoleCell(r, pqA) + '</td><td>' + lg + '</td><td><span class="anv-acts">' + act + '</span></td></tr>';
     }).join('');
     var tbl = list.length ? '<div class="hn-tw hn-gw">' + hnGridOpen('anv', cols, 'anv-g') + '<tbody>' + body + '</tbody></table></div>' + hnGridFoot('anv') : '<div class="card card-pad"><p class="muted" style="margin:0">Không có tài khoản nào ở mục này.</p></div>';
     return maDupBanner(us) + '<div class="page-head"><div><h1>Ứng dụng nhân viên</h1><p class="muted">Cấp tài khoản để nhân viên chấm công, xem công, gửi đơn, xem phiếu lương, hồ sơ, hợp đồng và hành trình hội nhập ngay trên điện thoại. Tài khoản đăng nhập là <b>Mã NV</b>, mật khẩu là <b>mã PIN 6 số</b>' + (S.settings.pq && (S.settings.pq.on || SV) ? '. Người được cấp quyền quản trị (Cài đặt hệ thống → Phân quyền tài khoản) đăng nhập bằng <b>mật khẩu</b> thay mã PIN, trên ứng dụng có thêm mục <b>Quản trị</b>' : '') + '.</p></div><div class="link-row" style="margin:0"><button class="btn" data-act="anv-refresh">' + ic('hn_redo', 15) + 'Cập nhật trạng thái</button></div></div>' +
@@ -10001,6 +10006,20 @@ var rows = [];
     hnBindGrids(); anvFetch();
     [['anvCo', 'co'], ['anvPb', 'pb'], ['anvSt', 'tab']].forEach(function (m) { var el = $('#' + m[0]); if (el) el.addEventListener('change', function () { PS.anv[m[1]] = el.value; if (m[0] === 'anvCo') PS.anv.pb = ''; render(); }); });
     var q = $('#anvQ'); if (q) { var t = 0; q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { PS.anv.q = q.value; var pos = q.selectionStart; render(); var q2 = $('#anvQ'); if (q2) { q2.focus(); q2.selectionStart = q2.selectionEnd = pos; } }, 250); }); }
+    var selAll = $('#anvSelAll');
+    if (selAll) selAll.addEventListener('change', function () {
+      PS.anv.sel = PS.anv.sel || {};
+      $$('.anv-ck').forEach(function (ck) { var k = ck.getAttribute('data-key'); if (selAll.checked) PS.anv.sel[k] = true; else delete PS.anv.sel[k]; });
+      render();
+    });
+    $$('.anv-ck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        PS.anv.sel = PS.anv.sel || {};
+        var k = ck.getAttribute('data-key');
+        if (ck.checked) PS.anv.sel[k] = true; else delete PS.anv.sel[k];
+        render();
+      });
+    });
   };
   ACTS['anv-tab'] = function (a, id) { PS.anv.tab = PS.anv.tab === id && id !== 'all' ? 'all' : id; render(); };
   ACTS['anv-refresh'] = function () { anvFetch(true); toast('Đang lấy trạng thái tài khoản từ máy chủ…', 'info'); };
@@ -10038,6 +10057,19 @@ var rows = [];
     if (k === 'lock') confirmBox('Khóa tài khoản ' + e['Họ và tên'] + '?', 'Nhân viên không đăng nhập được app nữa. Mở lại lúc nào cũng được.', 'Khóa', go);
     else if (k === 'reset') confirmBox('Đặt lại mã PIN của ' + e['Họ và tên'] + '?', 'Mã PIN cũ hết dùng được ngay; phần mềm tạo mã mới để anh/chị đưa cho nhân viên.', 'Đặt lại PIN', go);
     else go();
+  };
+  ACTS['anv-clear-sel'] = function () { PS.anv.sel = {}; render(); };
+  ACTS['anv-bulk-sel'] = function () {
+    var selMap = (PS.anv && PS.anv.sel) || {};
+    var L0 = anvRows(selUnits()).filter(function (r) { return !r.left && r.st === 'off' && selMap[r.u.id + '|' + r.id]; });
+    var L = L0.filter(function (r) { return !maDupOf(r.u, r.id); }), nd = L0.length - L.length;
+    if (!L.length) { if (nd) toast(nd + ' người đã chọn chưa cấp được vì trùng Mã NV giữa các công ty', 'err', 'Đổi Mã NV ở hồ sơ (Sửa thông tin) rồi cấp tài khoản.'); else toast('Chưa chọn nhân viên nào hợp lệ', 'info'); return; }
+    confirmBox('Cấp tài khoản cho ' + L.length + ' người đã chọn?', (nd ? 'Bỏ qua ' + nd + ' người trùng Mã NV với công ty khác (đổi mã trước). ' : '') + 'Mỗi người một mã PIN 6 số ngẫu nhiên. Sau đó in phiếu PIN hoặc tải Excel để phát cho từng người.', 'Cấp ' + L.length + ' tài khoản', function () {
+      var out = [], us = {};
+      L.reduce(function (p, r) { return p.then(function () { return anvSet(r.u, r.id, 'grant').then(function (pin) { out.push({ u: r.u, e: r.e, id: r.id, pin: pin }); us[r.u.id] = r.u; }); }); }, Promise.resolve()).then(function () {
+        PS.anv.sel = {}; saveUnits(); log('Cấp tài khoản theo lựa chọn: ' + out.length + ' người'); Object.keys(us).forEach(function (k) { anvSync(us[k]); }); render(); anvPinBox(out, 'Đã cấp ' + out.length + ' tài khoản');
+      });
+    });
   };
   ACTS['anv-bulk'] = function () {
     var L0 = anvRows(selUnits()).filter(function (r) { return !r.left && r.st === 'off'; }), L = L0.filter(function (r) { return !maDupOf(r.u, r.id); }), nd = L0.length - L.length;
@@ -21040,8 +21072,8 @@ var rows = [];
     flush(); return out.join('');
   }
   function dtEmbed(url, api) {
-    var s = String(url || '').trim(), m;
-    if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(s))) return { kind: 'YouTube', src: 'https://www.youtube.com/embed/' + m[1] + (api ? '?enablejsapi=1&rel=0' : '?rel=0'), track: 1 };
+    var s = String(url || '').trim(), m, org = (typeof location !== 'undefined' && /^https?:/.test(location.origin || '')) ? '&origin=' + encodeURIComponent(location.origin) : '';
+    if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(s))) return { kind: 'YouTube', src: 'https://www.youtube.com/embed/' + m[1] + (api ? '?enablejsapi=1&rel=0' : '?rel=0') + org, track: 1 };
     if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(s)) || (m = /drive\.google\.com\/open\?id=([\w-]+)/.exec(s))) return { kind: 'Google Drive', src: 'https://drive.google.com/file/d/' + m[1] + '/preview' };
     if ((m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(s))) return { kind: 'Vimeo', src: 'https://player.vimeo.com/video/' + m[1] + (api ? '?api=1' : ''), track: 2 };
     if (/^https?:\/\//.test(s)) return { kind: 'Link', src: '' };
@@ -21361,7 +21393,7 @@ var rows = [];
       '</div><div class="dt-side2"><div class="card card-pad"><h3 class="dt-sh">Ảnh bìa</h3><div class="dt-cover' + (k.bia ? ' has' : '') + '" style="--dc:' + k.mau_c + (k.bia ? ';background-image:url(\'' + esc(k.bia) + '\')' : '') + '">' + (k.bia ? '' : '<span>' + ic('dt_img', 28) + 'Chưa có ảnh bìa</span>') + '</div>' +
       '<div class="dt-cvb"><label class="btn btn-sm">' + ic('hn_up', 14) + 'Tải ảnh lên<input type="file" accept="image/*" id="dtBiaF" hidden></label><button class="btn btn-sm" data-act="dt-bialink">Dán link ảnh</button>' + (k.bia ? '<button class="btn btn-sm btn-danger-soft" data-act="dt-biadel">Bỏ ảnh</button>' : '') + '</div><small class="faint">Ảnh tự thu nhỏ về 1200 px ngang. Chưa có ảnh thì dùng màu:</small>' +
       '<div class="dt-cols">' + DT_COL.map(function (c) { return '<button type="button" class="dt-colb' + (c === k.mau_c ? ' on' : '') + '" style="background:' + c + '" data-act="dt-col" data-id="' + c + '" aria-label="Chọn màu"></button>'; }).join('') + '</div></div>' +
-      '<div class="card card-pad"><h3 class="dt-sh">Video giới thiệu</h3><input class="input" data-kf="vid" value="' + esc(k.vid || '') + '" placeholder="Dán link YouTube, Google Drive, Vimeo"><small class="dt-emb" id="dtVidE">' + dtEmbTxt(k.vid, true) + '</small>' + (em && em.src ? '<div class="dt-vid sm"><iframe src="' + esc(em.src) + '" allowfullscreen loading="lazy" title="Video giới thiệu"></iframe></div>' : '') + '</div></div></div>';
+      '<div class="card card-pad"><h3 class="dt-sh">Video giới thiệu</h3><input class="input" data-kf="vid" value="' + esc(k.vid || '') + '" placeholder="Dán link YouTube, Google Drive, Vimeo"><small class="dt-emb" id="dtVidE">' + dtEmbTxt(k.vid, true) + '</small>' + (em && em.src ? '<div class="dt-vid sm"><iframe src="' + esc(em.src) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy" title="Video giới thiệu"></iframe></div>' : '') + '</div></div></div>';
   }
   // Tab 2: Bài giảng – cây chương / bài bên trái, soạn bên phải
   function dtTabBg(ed) {
@@ -21385,7 +21417,7 @@ var rows = [];
       var b = k.ch[sel.c].bai[sel.b], em = b.loai === 'video' ? dtEmbed(b.url) : null;
       pane = '<div class="dt-ph2"><span class="tag tag-info">Bài ' + (sel.c + 1) + '.' + (sel.b + 1) + ' · ' + DT_BT[b.loai] + '</span><span class="dt-mv">' + dtMvBtns('dt-bmv', sel.b, k.ch[sel.c].bai.length) + '<select class="input dt-mvc" data-act2="dt-bto" title="Chuyển sang chương khác">' + k.ch.map(function (c2, i) { return '<option value="' + i + '"' + (i === sel.c ? ' selected' : '') + '>Chương ' + (i + 1) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-sm btn-danger-soft" data-act="dt-bdel">Xóa bài</button></span></div>' +
         '<div class="dt-2b"><div class="field"><label>Tên bài <i class="req">*</i></label><input class="input dt-big" data-bf="t" value="' + esc(b.t) + '"></div><div class="field"><label>Loại bài</label><select class="input" data-bf="loai">' + dtOpts(Object.keys(DT_BT).map(function (x) { return [x, DT_BT[x]]; }), b.loai) + '</select></div><div class="field"><label>Thời lượng</label><span class="dt-in"><input class="input num" type="number" min="0" data-bf="ph" value="' + (+b.ph || '') + '"> phút</span></div></div>' +
-        (b.loai !== 'doc' ? '<div class="field"><label>' + (b.loai === 'video' ? 'Link video (YouTube, Google Drive, Vimeo…)' : 'Link tài liệu (Google Drive, OneDrive, trang web…)') + '</label><input class="input" data-bf="url" value="' + esc(b.url || '') + '" placeholder="https://…"><small class="dt-emb" id="dtBE">' + dtEmbTxt(b.url, b.loai === 'video') + '</small></div>' + (em && em.src ? '<div class="dt-vid"><iframe src="' + esc(em.src) + '" allowfullscreen loading="lazy" title="Xem trước video"></iframe></div>' : '') : '') +
+        (b.loai !== 'doc' ? '<div class="field"><label>' + (b.loai === 'video' ? 'Link video (YouTube, Google Drive, Vimeo…)' : 'Link tài liệu (Google Drive, OneDrive, trang web…)') + '</label><input class="input" data-bf="url" value="' + esc(b.url || '') + '" placeholder="https://…"><small class="dt-emb" id="dtBE">' + dtEmbTxt(b.url, b.loai === 'video') + '</small></div>' + (em && em.src ? '<div class="dt-vid"><iframe src="' + esc(em.src) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy" title="Xem trước video"></iframe></div>' : '') : '') +
         '<div class="field"><label>' + (b.loai === 'doc' ? 'Nội dung bài đọc' : 'Ghi chú cho người học <span class="faint">(không bắt buộc)</span>') + '</label><div class="dt-rte' + (b.loai === 'doc' ? ' big' : '') + '" data-rte="bai"></div></div>' +
         (dtTestsAt(k, 'bai', b.id).length ? '<p class="dt-help">Sau bài này có bài kiểm tra: <b>' + esc(dtTestsAt(k, 'bai', b.id).map(function (t) { return t.ten; }).join(', ')) + '</b> – sửa ở tab Bài kiểm tra.</p>' : '');
     }
