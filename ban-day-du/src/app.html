@@ -1818,7 +1818,7 @@ function nvView(st) {
   if (T === 'home') h += '<header class="nvx-hero' + (hh >= 18 || hh < 5 ? ' night' : hh < 10 ? ' sang' : hh >= 16 ? ' chieu' : '') + '">' + (DK ? heroSceneDk(hh) : heroScene(hh)) + '<div class="in"><div class="r1">' + avBtn + '<div class="g"><span class="d">' + THU[q.wd] + ', ' + (+q.d) + ' tháng ' + (+q.m) + '</span><h1>' + chao + ', ' + esc(givenOf(ten)) + '</h1>' + (DK ? '<span class="sub">' + nbw(heroSub(hh)) + '</span>' : '') + '</div>' +
     (DK ? helpBtn + bellBtn : '<span class="nvx-hr" style="align-self:flex-start">' + helpBtn + bellBtn + '</span>') + '</div>' +
     '<div class="r2"><b id="clk">' + q.h + ':' + q.mi + '</b><span class="cty">' + esc(cty) + '</span></div>' + (caHom ? '<div class="r3"><span class="ca">' + ni('clock', 14) + esc(caHom) + '</span></div>' : '') + '</div></header>';
-  else if (T === 'toi') h += '<header class="nvx-hd">' + (NVT.sub ? '<button type="button" class="nvx-back" data-sub="' + (NVT.sub !== 'bp' ? '' : '-') + '" aria-label="Quay lại">' + ni('back') + '</button>' : '') + '<h1>' + ({ bp: 'Bộ phận của tôi', org: 'Sơ đồ tổ chức', hs: 'Hồ sơ cá nhân', hd: 'Hợp đồng', ht: 'Hành trình làm việc', ts: 'Thiết bị, tài sản', vb: 'Thông tin chung công ty', pin: st.me.mk ? 'Đổi mật khẩu' : 'Đổi mã PIN', help: 'Cẩm nang & Hỏi đáp (FAQ)' }[NVT.sub] || 'Hồ sơ cá nhân') + '</h1><span class="nvx-hr">' + (NVT.sub !== 'help' ? helpBtn : '') + bellBtn + '</span></header>';
+  else if (T === 'toi') h += '<header class="nvx-hd">' + (NVT.sub ? '<button type="button" class="nvx-back" data-sub="' + (NVT.sub !== 'bp' ? '' : '-') + '" aria-label="Quay lại">' + ni('back') + '</button>' : '') + '<h1>' + ({ bp: 'Bộ phận của tôi', org: 'Sơ đồ tổ chức', hs: 'Hồ sơ cá nhân', hd: 'Hợp đồng', ht: 'Hành trình làm việc', ts: 'Thiết bị, tài sản', vb: 'Thông tin chung công ty', cert: 'Chứng nhận của tôi', pin: st.me.mk ? 'Đổi mật khẩu' : 'Đổi mã PIN', help: 'Cẩm nang & Hỏi đáp (FAQ)' }[NVT.sub] || 'Hồ sơ cá nhân') + '</h1><span class="nvx-hr">' + (NVT.sub !== 'help' ? helpBtn : '') + bellBtn + '</span></header>';
   else h += '<header class="nvx-hd"><div><span class="d">' + esc(TT[T][1]) + '</span><h1>' + TT[T][0] + '</h1></div><span class="nvx-hr">' + helpBtn + bellBtn + avBtn + '</span></header>';
   h += '<main class="nvx-main t-' + T + (T === 'home' ? ' up' : '') + '"><div id="gmsg"></div>';
   /* ---------- TRANG CHỦ ---------- */
@@ -1993,7 +1993,7 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
       '<span class="pill ' + (/đang làm/i.test(tt) ? 'ok' : 'inf') + '">' + esc(tt) + '</span></div>' +
       '<b class="nm">' + esc(ten) + '</b><span class="cd">' + cdx + (pb ? ' · ' + esc(pb) : '') + '</span><span class="ma">Mã nhân viên ' + esc(st.me.ma) + '</span>' +
       '<div class="chips">' + (tn ? '<span><i>' + ni('clock', 14) + '</i><em>Thâm niên</em><b>' + tn + '</b></span>' : '') + (hd0 ? '<span><i>' + ni('doc', 14) + '</i><em>' + (/thử việc/i.test(hd0.loai) ? 'Thử việc' : 'Hợp đồng') + (hd0.het ? ' đến' : '') + '</em><b>' + (hd0.het ? vnD(hd0.het) : 'Không thời hạn') + '</b></span>' : '') + (HS && HS.khoi ? '<span><i>' + ni('bld', 14) + '</i><em>Khối</em><b>' + esc(HS.khoi) + '</b></span>' : '') + '</div>' +
-      (lSt.total || lSt.pts ? '<div class="nvx-lstats"><button type="button" data-tab="hoc"><b>' + lSt.done + '/' + lSt.total + '</b><small>Khóa đã xong</small></button><button type="button" data-tab="hoc"><b>' + esc(lSt.durTxt) + '</b><small>Thời lượng học</small></button><button type="button" data-tab="hoc"><b>' + lSt.pts + ' đ</b><small>Điểm tích lũy</small></button></div>' : '') + '</section>';
+      (lSt.total || lSt.pts ? '<div class="nvx-lstats"><button type="button" data-sub="cert"><b>' + lSt.done + '/' + lSt.total + '</b><small>Chứng nhận</small></button><button type="button" data-tab="hoc"><b>' + esc(lSt.durTxt) + '</b><small>Thời lượng học</small></button><button type="button" data-tab="hoc"><b>' + lSt.pts + ' đ</b><small>Điểm tích lũy</small></button></div>' : '') + '</section>';
     var rows = [['bld', 'Công ty', esc(cty), ''], ['org', 'Phòng ban', esc(pb), ''], ['user', 'Quản lý trực tiếp', esc(HS && HS.ql_ten ? HS.ql_ten : '–'), ''], ['cal', 'Ngày vào làm', vnD(vao), '']];
     if (hd0) rows.push(['doc', 'Hợp đồng hiện tại', esc(hd0.loai), hd0.so ? 'Số ' + esc(hd0.so) : '']);
     h += '<section class="nvx-card nvx-info">' + rows.map(function (r) { return '<div class="r"><span class="ic">' + ni(r[0], 17) + '</span><span class="tx"><em>' + r[1] + '</em><b>' + r[2] + '</b>' + (r[3] ? '<small>' + r[3] + '</small>' : '') + '</span></div>'; }).join('') + '</section>';
@@ -2004,7 +2004,8 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
       '<button type="button" class="it" data-tab="luong"><span class="ic c5">' + ni('luong', 18) + '</span><span class="tx"><b>Lương & Phiếu lương' + (phNewToi ? ' <em class="tag ql">' + phNewToi + ' mới</em>' : '') + '</b><small>Phiếu lương hàng tháng, tạm tính & biến động năm</small></span>' + ni('go', 16) + '</button></section>';
     h += '<div class="nvx-grp">Hồ sơ của bạn</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' + [['org', 'org', 'Sơ đồ tổ chức', 'Phòng ban, quản lý trực tiếp, đồng nghiệp', 'c1'], ['hs', 'user', 'Hồ sơ cá nhân', 'Thông tin, giấy tờ đã nộp', 'c2'], ['hd', 'doc', 'Hợp đồng', (HS && (HS.hop_dong || []).length) ? HS.hop_dong.length + ' hợp đồng' : 'Hợp đồng lao động', 'c3'], ['ht', 'path', 'Hành trình làm việc', 'Các mốc tại công ty', 'c4'], ['ts', 'pc', 'Thiết bị, tài sản', HS && HS.ts && HS.ts.length ? HS.ts.length + ' tài sản bạn đang sử dụng' : 'Máy móc, phần mềm công ty giao cho bạn', 'c5']].map(function (x) { return '<button type="button" class="it" data-sub="' + x[0] + '"><span class="ic ' + x[4] + '">' + ni(x[1], 18) + '</span><span class="tx"><b>' + x[2] + '</b><small>' + esc(x[3]) + '</small></span>' + ni('go', 16) + '</button>'; }).join('') + '</section>' +
       '<div class="nvx-grp">Tiện ích & Học tập</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
-      '<button type="button" class="it" data-tab="hoc"><span class="ic c6">' + ni('hoc', 18) + '</span><span class="tx"><b>Học tập & Phát triển</b><small>' + (st.dt && (st.dt.kh || []).length ? st.dt.kh.length + ' khóa học được giao' : 'Đào tạo nội bộ & nâng cao năng lực') + '</small></span>' + ni('go', 16) + '</button>' +
+      '<button type="button" class="it" data-tab="hoc"><span class="ic c6">' + ni('hoc', 18) + '</span><span class="tx"><b>Học tập & Phát triển</b><small>' + (st.dt && (st.dt.kh || []).length ? st.dt.kh.length + ' khóa học của bạn' : 'Đào tạo nội bộ & nâng cao năng lực') + '</small></span>' + ni('go', 16) + '</button>' +
+      '<button type="button" class="it" data-sub="cert"><span class="ic c3">' + ni('okc', 18) + '</span><span class="tx"><b>Chứng nhận của tôi</b><small>' + (lSt.done ? 'Đã đạt ' + lSt.done + ' chứng nhận hoàn thành' : 'Chứng nhận sẽ hiện ở đây khi hoàn thành khóa học') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it" data-tab="lich"><span class="ic c1">' + ni('lich', 18) + '</span><span class="tx"><b>Lịch làm việc & Ca trực</b><small>Xem lịch làm việc theo tháng, ca đăng ký</small></span>' + ni('go', 16) + '</button></section>' +
       '<div class="nvx-grp">Hỗ trợ & Góp ý</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
       '<button type="button" class="it" data-sub="help"><span class="ic c1">' + ni('help', 18) + '</span><span class="tx"><b>Cẩm nang sử dụng & Hỏi đáp (FAQ)</b><small>Cách cài app, chấm công, gửi đơn, tra cứu</small></span>' + ni('go', 16) + '</button>' +
@@ -2015,6 +2016,14 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
       '<button type="button" class="it" data-sub="pin"><span class="ic c6">' + ni('lock', 18) + '</span><span class="tx"><b>' + (st.me.mk ? 'Đổi mật khẩu' : 'Đổi mã PIN') + '</b><small>' + (st.me.mk ? 'Dùng chung cho app và trang quản trị' : 'Mã đăng nhập trang nhân viên') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it out" id="out-btn"><span class="ic bad">' + ni('out', 18) + '</span><span class="tx"><b>' + (DEMO ? 'Đổi người khác' : 'Đăng xuất') + '</b></span></button></section>';
     return h;
+  }
+  if (S === 'cert') {
+    var certs = ((st.dt && st.dt.kh) || []).map(function (k) { return { k: k, e: dtEv(st, k) }; }).filter(function (x) { return x.e.st === 'dat'; });
+    if (!certs.length) return '<section class="nvx-card nvx-empty">Bạn chưa có chứng nhận nào. Hoàn thành 100% bài học và bài kiểm tra đạt yêu cầu để nhận chứng nhận.</section>';
+    return '<div class="nvx-sec">Chứng nhận đã đạt (' + certs.length + ')</div><section class="nvx-card nvx-list">' + certs.map(function (x) {
+      var ng = x.e.r && (x.e.r.xong || x.e.r.xn) ? vnD(x.e.r.xong || x.e.r.xn) : vnD(isoVN0(st.now));
+      return '<div class="it top"><span class="ic" style="background:#FFF2E8;color:#D9681F">' + ni('okc', 18) + '</span><span class="tx"><b>' + esc(x.k.ten) + '</b><small>Hoàn thành ngày ' + esc(ng) + '</small><div style="margin-top:6px"><button type="button" class="btn sm pri" data-dtcert="' + esc(x.k.id) + '">Xem & Tải chứng nhận</button></div></span></div>';
+    }).join('') + '</section>';
   }
   if (S === 'help') return helpHtml(st);
   if (S === 'bp') return '<div id="bp"><section class="nvx-card nvx-empty">Đang tải dữ liệu bộ phận…</section></div>';
@@ -2328,7 +2337,7 @@ function dtTAt(k, l, id) { return (k.tests || []).filter(function (t) { return t
 function dtLsA(k) { var o = []; (k.ch || []).forEach(function (c, ci) { (c.bai || []).forEach(function (b, bi) { o.push({ c: c, b: b, ci: ci, bi: bi }); }); }); return o; }
 // kết quả = tiến độ trên app + kết quả phần mềm đã có (tự luận đã chấm, ghi nhận ngoài app)
 function dtRes(st, k) {
-  var a = (st.dt_kq || {})[k.id] || {}, q = k.kq || {}, r = { bd: a.bd || '', bai: (a.bai || []).slice(), tests: {}, xn: a.xn || q.xn || '', tay: q.tay };
+  var a = (st.dt_kq || {})[k.id] || {}, q = k.kq || {}, r = { bd: a.bd || '', bai: (a.bai || []).slice(), tests: {}, xn: a.xn || q.xn || '', xong: a.xong || q.xong || '', tay: q.tay };
   (q.bai || []).forEach(function (b) { if (r.bai.indexOf(b) < 0) r.bai.push(b); });
   (k.tests || []).forEach(function (t) { var x = (a.tests || {})[t.id], y = (q.tests || {})[t.id]; if (y && !y.wait && (!x || x.wait || (y.at || '') >= (x.at || ''))) r.tests[t.id] = { pct: y.pct, wait: 0, lan: Math.max(y.lan || 1, x ? x.lan : 0), nx: y.nx, ans: x && x.ans }; else if (x) r.tests[t.id] = x; else if (y) r.tests[t.id] = y; });
   return r;
@@ -2475,10 +2484,22 @@ function dtCertDraw(st, k, e, cb) {
     // Ngày hoàn thành
     ctx.font = '700 19px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.fillStyle = '#1F2933';
-    ctx.fillText(ngay, 306, 602);
+    ctx.fillText(ngay, 314, 602);
     cb(cv.toDataURL('image/png'));
   };
   img.src = '/chung-nhan-bg.jpg';
+}
+function dtOpenCert(st, id) {
+  var k = ((st.dt && st.dt.kh) || []).filter(function (y) { return y.id === id; })[0];
+  if (!k || typeof window.openSheet !== 'function') return;
+  var e = dtEv(st, k);
+  window.openSheet('Chứng nhận hoàn thành', '<div id="dt-cert-box"><div class="nvx-empty">Đang tạo chứng nhận…</div></div><div class="dtx-cert-act"><button type="button" class="btn" id="dt-cert-pr">In chứng nhận</button><button type="button" class="btn pri" id="dt-cert-dl" disabled>Tải ảnh (PNG)</button></div>', 'full');
+  dtCertDraw(st, k, e, function (url) {
+    var box = $('#dt-cert-box'), pr = $('#dt-cert-pr'), dl = $('#dt-cert-dl');
+    if (box) box.innerHTML = '<img class="dtx-cert-svg" src="' + url + '" alt="Chứng nhận hoàn thành">';
+    if (pr) pr.onclick = function () { window.print(); };
+    if (dl) { dl.disabled = false; dl.onclick = function () { var a = document.createElement('a'); a.download = 'chung-nhan-' + id + '.png'; a.href = url; a.click(); }; }
+  });
 }
 function dtSheetBody(st) {
   dtLoadV(st);
@@ -2582,7 +2603,7 @@ function dtSheetBind(st) {
   b.querySelectorAll('[data-dtsubtab]').forEach(function (x) { x.onclick = function () { NVT.dtSub = x.getAttribute('data-dtsubtab'); if (NVT.dtSub === 'rank' && !NVT.dtRank) { api('/api/hoc-vinh-danh').then(function (j) { if (j.ok) { NVT.dtRank = j; redraw(1); } }); } redraw(1); }; });
   if (NVT.dtSub === 'rank' && !NVT.dtRank && !NVT._dtRankReq) { NVT._dtRankReq = 1; api('/api/hoc-vinh-danh').then(function (j) { NVT._dtRankReq = 0; if (j.ok) { NVT.dtRank = j; redraw(1); } }); }
   b.querySelectorAll('[data-dtenroll]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var id = x.getAttribute('data-dtenroll'); x.disabled = true; x.textContent = 'Đang đăng ký…'; api('/api/hoc-dang-ky', { kh: id }).then(function (j) { if (!j.ok) { x.disabled = false; x.textContent = 'Đăng ký học'; dtMsg(j.loi || 'Không đăng ký được.'); return; } st.dt = st.dt || { v: 1, f: {}, kh: [] }; st.dt.kh = st.dt.kh || []; if (!st.dt.kh.some(function (k) { return k.id === id; })) st.dt.kh.push(j.kh); st.dt_open = (st.dt_open || []).filter(function (k) { return k.id !== id; }); NVT.dtSub = 'mine'; NVT.dtK = id; NVT.dtI = -1; redraw(1); }); }; });
-  b.querySelectorAll('[data-dtcert]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var id = x.getAttribute('data-dtcert'), k = (st.dt.kh || []).filter(function (y) { return y.id === id; })[0]; if (!k || typeof window.openSheet !== 'function') return; var e = dtEv(st, k); window.openSheet('Chứng nhận hoàn thành', '<div id="dt-cert-box"><div class="nvx-empty">Đang tạo chứng nhận…</div></div><div class="dtx-cert-act"><button type="button" class="btn" id="dt-cert-pr">In chứng nhận</button><button type="button" class="btn pri" id="dt-cert-dl" disabled>Tải ảnh (PNG)</button></div>', 'full'); dtCertDraw(st, k, e, function (url) { var box = $('#dt-cert-box'), pr = $('#dt-cert-pr'), dl = $('#dt-cert-dl'); if (box) box.innerHTML = '<img class="dtx-cert-svg" src="' + url + '" alt="Chứng nhận hoàn thành">'; if (pr) pr.onclick = function () { window.print(); }; if (dl) { dl.disabled = false; dl.onclick = function () { var a = document.createElement('a'); a.download = 'chung-nhan-' + id + '.png'; a.href = url; a.click(); }; } }); }; });
+  b.querySelectorAll('[data-dtcert]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); dtOpenCert(st, x.getAttribute('data-dtcert')); }; });
   b.querySelectorAll('[data-dtk]').forEach(function (x) { x.onclick = function () { NVT.dtK = x.getAttribute('data-dtk') || null; NVT.dtI = -1; redraw(1); }; });
   b.querySelectorAll('[data-dti]').forEach(function (x) { x.onclick = function () { NVT.dtI = +x.getAttribute('data-dti'); NVT.dtRedo = false; redraw(1); }; });
   b.querySelectorAll('[data-dtmark]').forEach(function (x) { x.onclick = function () { x.disabled = true; save({ kh: NVT.dtK, loai: 'bai', id: x.getAttribute('data-dtmark') }); }; });
@@ -2867,6 +2888,7 @@ function nvBind(st, X) {
   if (window._nvKey) document.removeEventListener('keydown', window._nvKey); window._nvKey = function (e) { if (e.key === 'Escape' && !sh.hidden) closeSheet(); }; document.addEventListener('keydown', window._nvKey);
   app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { NVT.tab = b.getAttribute('data-tab'); NVT.sub = ''; try { sessionStorage.setItem('nv-tab', NVT.tab); } catch (e) { } nvView(st); scrTop(0); }; });
   app.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-sub'); if (v === '-') { NVT.tab = 'home'; NVT.sub = ''; } else { NVT.tab = 'toi'; NVT.sub = v; } nvView(st); scrTop(0); }; });
+  if (T === 'toi' && NVT.sub === 'cert') app.querySelectorAll('[data-dtcert]').forEach(function (b) { b.onclick = function () { dtOpenCert(st, b.getAttribute('data-dtcert')); }; });
   lichBind(st);
   if ($('#lk-open')) $('#lk-open').onclick = function () { LK.pd = ''; openSheet('Đăng ký lịch làm', lkBody(st)); sh.classList.add('full', 'dt'); lkBind(st, closeSheet); };
   app.querySelectorAll('[data-lkk]').forEach(function (x) { x.onclick = function () { LK.k = +x.getAttribute('data-lkk'); DKS = null; nvView(st); }; });
