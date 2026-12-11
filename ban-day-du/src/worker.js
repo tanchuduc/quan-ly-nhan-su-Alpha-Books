@@ -90,13 +90,59 @@ function demoDonCho(db, today, now) {
 // 12/11 (0.6.1 bản thử): hành trình hội nhập đi kèm hồ sơ (d.hn do phần mềm gửi); bản thử chưa có hồ sơ gửi lên thì dùng mẫu DEMO_HN
 async function hnOfMa(db, ma, demo) { const HS = await hoSoOf(db, ma); if (HS && 'hn' in HS) return HS.hn || null; return demo ? DEMO_HN[ma] || null : null; }
 // 12/11 16:30 (0.6.1): khóa đào tạo nội bộ của 1 người – phần mềm gửi kèm hồ sơ (HS.dt); bản thử chưa có thì ghép từ mẫu DEMO_DT
+async function dtOpenCatalog(db, demo) {
+  if (demo) return Object.values(DEMO_DT.kh || {}).filter(k => k && k.cd && k.cd.on).map(k => ({ ...k, cd: { ...k.cd, mo: 1 } }));
+  try {
+    const row = await db.prepare("SELECT z FROM qt_kv WHERE k = 'settings'").first();
+    if (!row) return [];
+    const txt = await qtKvText(db, 'settings');
+    const s = JSON.parse(row.z ? await gunzipB64(txt) : txt);
+    return ((s && s.dt && s.dt.kh) || []).filter(k => k && k.cd && k.cd.on && k.cd.mo);
+  } catch (e) { return []; }
+}
 async function dtOfMa(db, ma, demo) {
-  const HS = await hoSoOf(db, ma); if (HS && 'dt' in HS) return HS.dt || null;
-  if (!demo || !DEMO_DT.nv[ma]) return null; const n = DEMO_DT.nv[ma];
-  return { v: 1, f: n.f, kh: n.giao.map(g => DEMO_DT.kh[g.id] ? { ...DEMO_DT.kh[g.id], due: g.due, kq: null } : null).filter(Boolean) };
+  const HS = await hoSoOf(db, ma);
+  let dt = null;
+  if (HS && 'dt' in HS) dt = HS.dt ? { ...HS.dt, kh: (HS.dt.kh || []).slice() } : null;
+  else if (demo && DEMO_DT.nv[ma]) {
+    const n = DEMO_DT.nv[ma];
+    dt = { v: 1, f: n.f, kh: n.giao.map(g => DEMO_DT.kh[g.id] ? { ...DEMO_DT.kh[g.id], due: g.due, kq: null } : null).filter(Boolean) };
+  }
+  const enrolls = (await db.prepare('SELECT kh, at FROM dt_enroll WHERE ma = ?').bind(ma).all()).results || [];
+  if (enrolls.length) {
+    const cat = await dtOpenCatalog(db, demo);
+    dt = dt || { v: 1, f: {}, kh: [] };
+    const seen = new Set((dt.kh || []).map(k => k.id));
+    for (const en of enrolls) {
+      if (seen.has(en.kh)) continue;
+      const found = cat.find(k => k.id === en.kh);
+      if (found) { dt.kh.push({ ...found, due: '', kq: null, enrolled: 1 }); seen.add(found.id); }
+    }
+  }
+  return dt;
 }
 // gửi cho app: bỏ đáp án đúng và gợi ý chấm (máy chủ tự chấm trắc nghiệm)
 function dtForApp(dt) { if (!dt) return null; return { ...dt, kh: (dt.kh || []).map(k => ({ ...k, tests: (k.tests || []).map(t => ({ ...t, cau: (t.cau || []).map(q => { const { dung, goi_y, ...r } = q; return r; }) })) })) }; }
+function dtIsDone(k, d) {
+  const cd = k.cd || {}, th = cd.thang || 10, bai = d.bai || [], tests = d.tests || {};
+  const need = lv => ((lv === 'khoa' ? (cd.hk || {}).kt : (cd.hb || {}).kt) || 0) / th * 100;
+  const pass = (t, lv) => { const x = tests[t.id]; return x && !x.wait && x.pct >= need(lv); };
+  let items = 0, ok = 0;
+  (k.ch || []).forEach(c => {
+    (c.bai || []).forEach(b => { items++; if (bai.includes(b.id) && (k.tests || []).filter(t => t.gan && t.gan.l === 'bai' && t.gan.id === b.id).every(t => pass(t, 'bai'))) ok++; });
+    (k.tests || []).filter(t => t.gan && t.gan.l === 'chuong' && t.gan.id === c.id).forEach(t => { items++; if (pass(t, 'chuong')) ok++; });
+  });
+  const prog = items ? Math.round(ok / items * 100) : 0;
+  const fin = (k.tests || []).filter(t => t.gan && t.gan.l === 'khoa');
+  const fOk = !fin.length || fin.every(t => pass(t, 'khoa'));
+  const xnOk = !(cd.hk && cd.hk.xn && cd.hk.xn.on) || !!d.xn;
+  return prog >= ((cd.hk || {}).pct || 0) && fOk && xnOk;
+}
+function dtPtsOf(d) {
+  const baiN = (d.bai || []).length;
+  const t80N = Object.values(d.tests || {}).filter(t => t && !t.wait && t.pct >= 80).length;
+  return baiN * 10 + t80N * 20 + (d.done ? 50 : 0);
+}
 function dtScore(t, ans) {
   let got = 0, tot = 0, wait = false;
   for (const q of t.cau || []) { const d = +q.diem || 1; tot += d; const a = ans ? ans[q.id] : null;
@@ -638,6 +684,7 @@ async function demoPrep(db, cfg, now) {
       db.prepare("UPDATE nv SET fail = 0, lock_until = 0, active = 1 WHERE nguon = 'mau'"), db.prepare("DELETE FROM don WHERE nguon = ?").bind(MAU), db.prepare("DELETE FROM bao_sai WHERE tao < ?").bind(now - 3 * 864e5),
       db.prepare('DELETE FROM hn_xong WHERE at < ?').bind(now - 3 * 864e5), // 12/11: bản thử – việc hội nhập xác nhận thử giữ 3 ngày
       db.prepare('DELETE FROM dt_kq WHERE at < ?').bind(now - 3 * 864e5), // 12/11 16:30: bản thử – kết quả học thử giữ 3 ngày
+      db.prepare('DELETE FROM dt_enroll WHERE at < ?').bind(now - 3 * 864e5),
       ...demoDonCho(db, today, now),
       db.prepare("INSERT INTO cfg (k, v) VALUES ('demo_day', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today));
   }
@@ -682,6 +729,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS bao_sai (ma TEXT, ngay TEXT, noi_dung TEXT, tao INTEGER, PRIMARY KEY (ma, ngay))`, // 11/11 17:54: nhân viên báo sai công từng ngày
   `CREATE TABLE IF NOT EXISTS hn_xong (ma TEXT NOT NULL, sid TEXT NOT NULL, x INTEGER DEFAULT 1, at INTEGER, PRIMARY KEY (ma, sid))`, // 12/11: người mới tự xác nhận việc hội nhập của mình trên app
   `CREATE TABLE IF NOT EXISTS dt_kq (ma TEXT NOT NULL, kh TEXT NOT NULL, du_lieu TEXT, at INTEGER, PRIMARY KEY (ma, kh))`, // 12/11 16:30: tiến độ học, bài làm khóa đào tạo nội bộ trên app
+  `CREATE TABLE IF NOT EXISTS dt_enroll (ma TEXT NOT NULL, kh TEXT NOT NULL, at INTEGER, PRIMARY KEY (ma, kh))`, // tự đăng ký khóa học mở
   /* 0.5.1 (13/11/2026): dữ liệu Phần mềm quản lý nhân sự toàn diện lưu trên máy chủ của đơn vị. Mỗi khóa (settings, units = danh sách công ty, unit:<id> = dữ liệu từng công ty, done, ndhist, kho:<id> = file kho) có số phiên bản để không ghi đè lẫn nhau;
      nội dung chia thành nhiều phần ≤ 400.000 ký tự (≤ 1,2 MB – dưới giới hạn kích thước 1 dòng của D1). */
   `CREATE TABLE IF NOT EXISTS qt_kv (k TEXT PRIMARY KEY, ver INTEGER NOT NULL, at INTEGER, nguoi TEXT, n INTEGER, z INTEGER DEFAULT 0, meta TEXT, size INTEGER)`,
@@ -1883,7 +1931,14 @@ async function api(req, env, url) {
       o.gt_cfg = gtCfgOf(HS); o.gt = (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ma = ? AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results; // 25/11/2026 1.0.5
       if (HS) { HS.hop_dong = (HS.hop_dong || []).map(h => ({ ...h, html: h.html ? 1 : 0 })); o.hs = HS; o.kho = (await db.prepare('SELECT id, kho, ref, ten, loai, size, at FROM kho_file WHERE ma = ? ORDER BY at DESC LIMIT 200').bind(s.nv.ma).all()).results;
         if (demo && !o.kho.length) o.kho = demoScans(s.nv.ma, HS).map(x => ({ id: x.id, kho: x.kho, ref: x.ref, ten: x.ten, loai: 'image/svg+xml', size: 2400, at: now, mau: 1 })); }
-      { const dt = await dtOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.dt; if (dt && (dt.kh || []).length) { o.dt = dtForApp(dt); o.dt_kq = {}; (await db.prepare('SELECT kh, du_lieu, at FROM dt_kq WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => { try { o.dt_kq[r.kh] = JSON.parse(r.du_lieu); } catch (e) { } }); } }
+      {
+        const dt = await dtOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.dt;
+        const cat = await dtOpenCatalog(db, demo), mineIds = new Set(((dt && dt.kh) || []).map(k => k.id));
+        const openList = cat.filter(k => !mineIds.has(k.id));
+        if (openList.length) o.dt_open = dtForApp({ kh: openList }).kh;
+        if (dt && (dt.kh || []).length) { o.dt = dtForApp(dt); o.dt_kq = {}; (await db.prepare('SELECT kh, du_lieu, at FROM dt_kq WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => { try { o.dt_kq[r.kh] = JSON.parse(r.du_lieu); } catch (e) { } }); }
+        else if (openList.length) { o.dt = { v: 1, f: {}, kh: [] }; o.dt_kq = {}; }
+      }
       { const hn = await hnOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.hn; if (hn) { o.hn = hn; o.hn_xong = (await db.prepare('SELECT sid, x, at FROM hn_xong WHERE ma = ?').bind(s.nv.ma).all()).results; } }
       const LC = lichCfg(cfg);
       if (LC && (LC.sx || []).includes(s.nv.ma)) { const t0 = isoVN(now), a = isoVN(now - 62 * 864e5).slice(0, 8) + '01', b = isoVN(now + 75 * 864e5); // 12/11 17:55: đủ cho lịch tháng (tháng trước → 2 tháng tới)
@@ -2072,8 +2127,34 @@ async function api(req, env, url) {
       if (cd.dapan !== false) { dap = {}; for (const q of t.cau || []) if (q.loai !== 'tl') dap[q.id] = q.dung || []; }
     } else if (loai === 'xn') { d.xn = body.bo ? '' : isoVN(now); }
     else return bad('Thao tác không hợp lệ.');
+    if (dtIsDone(k, d)) { d.done = 1; if (!d.xong) d.xong = isoVN(now); }
     await db.prepare('INSERT INTO dt_kq (ma, kh, du_lieu, at) VALUES (?, ?, ?, ?) ON CONFLICT(ma, kh) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(s.nv.ma, k.id, JSON.stringify(d), now).run();
     return json({ ok: true, kq: d, res, dap });
+  }
+  if (p === '/api/hoc-dang-ky' && req.method === 'POST') {
+    const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
+    const khId = String(body.kh || '').slice(0, 40);
+    const cat = await dtOpenCatalog(db, demo), found = cat.find(k => k.id === khId);
+    if (!found) return bad('Khóa học này chưa mở tự đăng ký.');
+    await db.prepare('INSERT INTO dt_enroll (ma, kh, at) VALUES (?, ?, ?) ON CONFLICT(ma, kh) DO NOTHING').bind(s.nv.ma, khId, now).run();
+    return json({ ok: true, kh: dtForApp({ kh: [{ ...found, due: '', kq: null, enrolled: 1 }] }).kh[0] });
+  }
+  if (p === '/api/hoc-vinh-danh' && req.method === 'GET') {
+    const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
+    const rows = (await db.prepare('SELECT ma, kh, du_lieu FROM dt_kq').all()).results || [];
+    const byMa = {}, lite = await hsLite(db, demo);
+    for (const r of rows) {
+      let d = null; try { d = JSON.parse(r.du_lieu || '{}'); } catch (e) { continue; }
+      const x = byMa[r.ma] = byMa[r.ma] || { ma: r.ma, pts: 0, courses: 0, lessons: 0 };
+      x.pts += dtPtsOf(d); x.lessons += (d.bai || []).length; if (d.done) x.courses++;
+    }
+    const list = Object.values(byMa).filter(x => x.pts > 0).map(x => {
+      const info = lite[x.ma] || {};
+      return { ...x, ten: info.ten || (demo && demoFind(x.ma) ? demoFind(x.ma).ten : x.ma), pb: info.pb || (demo && demoFind(x.ma) ? demoFind(x.ma).pb : '') };
+    }).sort((a, b) => b.pts - a.pts || b.courses - a.courses || b.lessons - a.lessons);
+    const idx = list.findIndex(x => x.ma === s.nv.ma);
+    const me = idx >= 0 ? { ...list[idx], rank: idx + 1 } : { ma: s.nv.ma, ten: s.nv.ten, pb: (lite[s.nv.ma] || {}).pb || '', pts: 0, courses: 0, lessons: 0, rank: 0 };
+    return json({ ok: true, top: list.slice(0, 10), me, total: list.length });
   }
   if (p === '/api/duyet-don' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
