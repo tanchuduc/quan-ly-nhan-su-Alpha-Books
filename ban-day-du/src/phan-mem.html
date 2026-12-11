@@ -21315,9 +21315,17 @@ var rows = [];
         '<div class="dt-cact"><button class="btn btn-sm" data-act="dt-view" data-id="' + k.id + '">' + ic('dt_play', 14) + 'Xem thử</button><button class="btn btn-sm btn-primary" data-act="dt-edit" data-id="' + k.id + '">Sửa</button><span class="sp"></span>' +
         '<button class="btn btn-sm dt-ib" data-act="dt-dup" data-id="' + k.id + '" title="Nhân bản khóa học" aria-label="Nhân bản">' + ic('td_copy', 15) + '</button><button class="btn btn-sm dt-ib" data-act="dt-onoff" data-id="' + k.id + '" title="' + (d.on ? 'Tắt khóa học (giữ kết quả, không giao thêm)' : 'Mở lại khóa học') + '" aria-label="' + (d.on ? 'Tắt' : 'Mở') + '">' + ic(d.on ? 'dt_pause' : 'dt_play', 15) + '</button></div></div></div>';
     }).join('');
-    return pageHead('Kho khóa học', 'Khóa học nội bộ chia theo chương, bài: bài đọc, tài liệu, video (dán link), bài kiểm tra. Nhân viên học trên app; phần mềm theo dõi ai đã học, ai còn phải học.', '<button class="btn btn-primary" data-act="dt-new">' + ic('td_plus', 15) + 'Tạo khóa học</button>') +
+    var lts = Array.isArray(S.settings.dtLt) ? S.settings.dtLt : [];
+    var ltSec = '<div class="card card-pad" style="margin-top:20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><h3 class="dt-sh" style="margin:0">Lộ trình học tập (Basic)</h3><small class="muted">Xếp các khóa học theo thứ tự cho toàn công ty hoặc từng phòng ban.</small></div><button type="button" class="btn btn-sm btn-primary" data-act="dt-ltnew">' + ic('td_plus', 14) + 'Tạo lộ trình</button></div>' +
+      (lts.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">' + lts.map(function (p) {
+        return '<div class="card card-pad" style="background:var(--bg);box-shadow:none"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><b>' + esc(p.ten) + '</b><span style="display:flex;gap:4px"><button type="button" class="btn btn-sm" data-act="dt-ltedit" data-id="' + esc(p.id) + '">Sửa</button><button type="button" class="btn btn-sm btn-danger-soft" data-act="dt-ltdel" data-id="' + esc(p.id) + '">Xóa</button></span></div>' +
+          (p.mo_ta ? '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">' + esc(p.mo_ta) + '</p>' : '') +
+          '<div style="font-size:12px;color:var(--mut);margin-bottom:6px">Áp dụng: <b>' + (p.pb && p.pb.length ? esc(p.pb.join(', ')) : 'Tất cả phòng ban') + '</b></div>' +
+          '<ol style="margin:0;padding-left:18px;font-size:13px">' + (p.kh || []).map(function (kid) { var kk = dtById(kid); return '<li>' + esc(kk ? kk.ten : kid) + '</li>'; }).join('') + '</ol></div>';
+      }).join('') + '</div>' : '<p class="muted" style="margin:0">Chưa có lộ trình nào. Bấm "Tạo lộ trình" để ghép nhiều khóa học thành một lộ trình.</p>') + '</div>';
+    return pageHead('Kho khóa học', 'Khóa học nội bộ chia theo chương, bài: bài đọc, tài liệu, video (dán link), bài kiểm tra. Nhân viên học trên app; phần mềm theo dõi ai đã học, ai còn phải học.', '<button class="btn" data-act="dt-ltnew">' + ic('td_plus', 15) + 'Tạo lộ trình</button><button class="btn btn-primary" data-act="dt-new">' + ic('td_plus', 15) + 'Tạo khóa học</button>') +
       kpi + '<div class="dt-grid">' + cards + '<button class="dt-card dt-add" data-act="dt-new"><span>' + ic('td_plus', 26) + '</span><b>Tạo khóa học mới</b><small>Bắt đầu từ trang trống hoặc nhân bản một khóa có sẵn</small></button></div>' +
-      '';
+      ltSec;
   };
   ACTS['dt-kf'] = function (a, id) { var f = ps('dt', { ed: null }); f.kf = f.kf === id ? '' : id; render(); var g = $('.dt-grid'); if (g && f.kf) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   ACTS['dtk-go'] = function (a, id) { var f = ps('dtk', { co: '', pb: '', kh: '', st: '', q: '', view: 'list' }); f.st = id || ''; f.kh = ''; go('dtketqua'); }; // 12/11 18:25: bấm ô số liệu mở danh sách tương ứng
@@ -21328,6 +21336,37 @@ var rows = [];
   ACTS['dt-edit'] = function (a, id) { var k = dtById(id); if (k) dtOpen(JSON.parse(JSON.stringify(k)), false); };
   ACTS['dt-dup'] = function (a, id) { var k = dtById(id); if (!k) return; var c = JSON.parse(JSON.stringify(k)); c.id = dtId('KH'); c.ten = k.ten + ' (bản sao)'; delete c.mau; c.cd.giao = HR.isoToday(); dtOpen(c, true, true); toast('Đã tạo bản sao – sửa rồi bấm Lưu khóa học', 'info'); };
   ACTS['dt-onoff'] = function (a, id) { var k = dtById(id); if (!k) return; k.cd.on = !k.cd.on; dtSave((k.cd.on ? 'Mở' : 'Tắt') + ' khóa ' + k.ten); render(); };
+  function dtLtModal(p) {
+    var allK = dtKh().filter(function (k) { return k.cd.on; }), pbs = dtAllPb();
+    var selK = (p.kh || []).slice();
+    var draw = function () {
+      var h = '<div class="field"><label>Tên lộ trình <i class="req">*</i></label><input class="input" id="ltTen" value="' + esc(p.ten || '') + '" placeholder="Ví dụ: Lộ trình Hội nhập Nhân sự mới"></div>' +
+        '<div class="field"><label>Mô tả ngắn</label><input class="input" id="ltMo" value="' + esc(p.mo_ta || '') + '" placeholder="Mục tiêu của lộ trình này…"></div>' +
+        '<div class="field"><label>Phòng ban áp dụng <span class="faint">(không chọn = tất cả)</span></label><div class="dt-chips" id="ltPbs">' + pbs.map(function (x) { var on = (p.pb || []).indexOf(x) >= 0; return '<label class="dt-chip' + (on ? ' on' : '') + '"><input type="checkbox" value="' + esc(x) + '"' + (on ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Chọn khóa học theo thứ tự</label><div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px" id="ltKhs">' +
+        allK.map(function (k) { var idx = selK.indexOf(k.id); return '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 6px;border-radius:6px;' + (idx >= 0 ? 'background:var(--bg)' : '') + '"><input type="checkbox" value="' + esc(k.id) + '"' + (idx >= 0 ? ' checked' : '') + '><span style="flex:1">' + (idx >= 0 ? '<b>#' + (idx + 1) + '</b> ' : '') + esc(k.ten) + '</span></label>'; }).join('') +
+        '</div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn" data-close-modal>Hủy</button><button type="button" class="btn btn-primary" id="ltSaveBtn">Lưu lộ trình</button></div>';
+      modal(p.id ? 'Sửa lộ trình học tập' : 'Tạo lộ trình học tập', 'Sắp xếp các khóa học thành lộ trình', h);
+      setTimeout(function () {
+        $$('#ltPbs input').forEach(function (c) { c.onchange = function () { c.parentNode.classList.toggle('on', c.checked); }; });
+        $$('#ltKhs input').forEach(function (c) { c.onchange = function () { if (c.checked) { if (selK.indexOf(c.value) < 0) selK.push(c.value); } else selK = selK.filter(function (x) { return x !== c.value; }); p.ten = ($('#ltTen') || {}).value || ''; p.mo_ta = ($('#ltMo') || {}).value || ''; p.pb = Array.prototype.filter.call($$('#ltPbs input'), function (x) { return x.checked; }).map(function (x) { return x.value; }); draw(); }; });
+        var sb = $('#ltSaveBtn'); if (sb) sb.onclick = function () {
+          var ten = String(($('#ltTen') || {}).value || '').trim(); if (!ten) { toast('Nhập tên lộ trình', 'err'); return; }
+          if (!selK.length) { toast('Chọn ít nhất 1 khóa học', 'err'); return; }
+          var pb = Array.prototype.filter.call($$('#ltPbs input'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+          var item = { id: p.id || dtId('LT'), ten: ten, mo_ta: String(($('#ltMo') || {}).value || '').trim(), pb: pb, kh: selK };
+          S.settings.dtLt = Array.isArray(S.settings.dtLt) ? S.settings.dtLt : [];
+          var i = S.settings.dtLt.map(function (x) { return x.id; }).indexOf(item.id);
+          if (i >= 0) S.settings.dtLt[i] = item; else S.settings.dtLt.push(item);
+          dtSave('Lưu lộ trình ' + item.ten); closeModal(); render(); toast('Đã lưu lộ trình', 'ok');
+        };
+      }, 20);
+    };
+    draw();
+  }
+  ACTS['dt-ltnew'] = function () { dtLtModal({ ten: '', mo_ta: '', pb: [], kh: [] }); };
+  ACTS['dt-ltedit'] = function (a, id) { var p = (S.settings.dtLt || []).filter(function (x) { return x.id === id; })[0]; if (p) dtLtModal(JSON.parse(JSON.stringify(p))); };
+  ACTS['dt-ltdel'] = function (a, id) { if (!confirm('Xóa lộ trình này?')) return; S.settings.dtLt = (S.settings.dtLt || []).filter(function (x) { return x.id !== id; }); dtSave('Xóa lộ trình'); render(); };
   var DT_DEL_TXT = 'XÓA KHÓA HỌC';
   ACTS['dt-del'] = function (a, id) { // 12/11 18:17: nút xóa nằm trong tab Cài đặt của khóa, phải gõ câu xác nhận
     var k = dtById(id); if (!k) return; var n = 0; S.units.forEach(function (u) { if (u.dt) Object.keys(u.dt.kq || {}).forEach(function (m) { if (u.dt.kq[m][id]) n++; }); });
