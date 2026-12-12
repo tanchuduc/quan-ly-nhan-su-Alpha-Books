@@ -1045,15 +1045,17 @@ details.nvx-faq .faq-body{margin-top:8px;font-size:13px;line-height:1.6;color:va
 .tb-foot{text-align:center;padding:10px 0 2px}
 .tb-xdd{font-size:12.5px;color:var(--m,#d95f18);text-decoration:none;cursor:pointer}
 .tb-xdd:hover{text-decoration:underline}
-.tb-dt img{width:100%;border-radius:14px;margin-bottom:12px;max-height:360px;object-fit:cover}.tb-dt h3{margin:0;font-size:18px;line-height:1.35}.tb-dt .meta{margin:4px 0 10px;font-size:12.5px;color:var(--mmut)}.tb-dt .nd{white-space:pre-wrap;font-size:14.5px;line-height:1.65;margin:0 0 14px}
+.tb-dt img{width:100%;border-radius:14px;margin-bottom:12px;max-height:360px;object-fit:cover}.tb-dt h3{margin:0;font-size:18px;line-height:1.35}.tb-dt .meta{margin:4px 0 10px;font-size:12.5px;color:var(--mmut)}.tb-dt .nd{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:14.5px;line-height:1.65;margin:0 0 14px}
 .tbp{position:fixed;inset:0;z-index:400;background:rgba(15,20,12,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:tbpIn .2s ease-out}@keyframes tbpIn{from{opacity:0}to{opacity:1}}
 .tbp-c{width:100%;max-width:420px;max-height:88vh;overflow:auto;background:#fff;color:#1F2A1C;border-radius:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}.tbp-c>img{width:100%;max-height:300px;object-fit:cover;display:block}
-.tbp-b{padding:18px 20px 6px}.tbp-k{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#A2541A;text-transform:uppercase;letter-spacing:.04em}.tbp-b h3{margin:8px 0 6px;font-size:19px;line-height:1.35}.tbp-b p{white-space:pre-wrap;font-size:14.5px;line-height:1.6;margin:0;color:#3A4536}
+.tbp-b{padding:18px 20px 6px}.tbp-k{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#A2541A;text-transform:uppercase;letter-spacing:.04em}.tbp-b h3{margin:8px 0 6px;font-size:19px;line-height:1.35}.tbp-b p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:14.5px;line-height:1.6;margin:0;color:#3A4536}
+.tb-lnk{color:var(--m,#D95F18);text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;font-weight:500}
+.tbp-cta{padding:12px 20px 0}.tbp-cta .btn{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#FFF4EC;border:1px solid var(--m,#D95F18);color:var(--m,#D95F18);font-weight:700}
 .tbp .btn{border:1px solid #D9DED4;background:#F6F5EF;color:#1F2A1C;border-radius:12px;font:600 14.5px/1 inherit;font-family:inherit;cursor:pointer}.tbp .btn.pri{background:var(--m,#D95F18);border-color:var(--m,#D95F18);color:#fff}
 .tbp-f{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 20px 20px}.tbp-f .btn{min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .vb-it.het{opacity:.65}.vb-cvi{flex:none;width:72px;height:54px;border-radius:10px;object-fit:cover;background:var(--mline)}.vb-bt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.vb-bt .btn.sm{min-height:32px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;text-decoration:none}
-:root[data-theme="dark"] .tbp-c{background:#1C1F19;color:#E8EBE2}:root[data-theme="dark"] .tbp-b p{color:#C9D0C2}:root[data-theme="dark"] .tbp .btn:not(.pri){background:#262A22;border-color:#2C3027;color:#E8EBE2}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tbp-c{background:#1C1F19;color:#E8EBE2}:root:not([data-theme="light"]) .tbp-b p{color:#C9D0C2}:root:not([data-theme="light"]) .tbp .btn:not(.pri){background:#262A22;border-color:#2C3027;color:#E8EBE2}}
+:root[data-theme="dark"] .tbp-c{background:#1C1F19;color:#E8EBE2}:root[data-theme="dark"] .tbp-b p{color:#C9D0C2}:root[data-theme="dark"] .tbp .btn:not(.pri){background:#262A22;border-color:#2C3027;color:#E8EBE2}:root[data-theme="dark"] .tbp-cta .btn{background:rgba(217,95,24,.14);border-color:var(--m,#D95F18);color:#FFB07D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tbp-c{background:#1C1F19;color:#E8EBE2}:root:not([data-theme="light"]) .tbp-b p{color:#C9D0C2}:root:not([data-theme="light"]) .tbp .btn:not(.pri){background:#262A22;border-color:#2C3027;color:#E8EBE2}:root:not([data-theme="light"]) .tbp-cta .btn{background:rgba(217,95,24,.14);border-color:var(--m,#D95F18);color:#FFB07D}}
 
 /* 16/11 13:29: báo cáo định kỳ trên app */
 .tb-it .ic.bc{background:#E4F1E0;color:#2F6B2A}
@@ -2787,7 +2789,20 @@ function nvBind(st, X) {
   window.openSheet = openSheet;
   /* 16/11/2026 anh: CHUÔNG THÔNG BÁO – tổng hợp thông báo công ty (mới, chưa đọc, đã đọc), xóa; popup khi mở app */
   var TBL = st.tb || [];
-  function tbDoc(x) { if (x.doc_at) return; x.doc_at = Date.now(); api('/api/tb', { id: x.id }); }
+  function tbReadLocal() { try { var a = JSON.parse(ls('nv-tb-seen') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function tbSaveLocal(id) { if (!id) return; var a = tbReadLocal(); if (a.indexOf(id) < 0) { a.push(id); if (a.length > 300) a = a.slice(-300); ls('nv-tb-seen', JSON.stringify(a)); } }
+  function tbDoc(x) {
+    if (!x) return;
+    tbSaveLocal(x.id);
+    if (TB_SEEN.indexOf(x.id) < 0) TB_SEEN.push(x.id);
+    if (x.doc_at) return;
+    x.doc_at = Date.now();
+    api('/api/tb', { id: x.id });
+  }
+  var tbLocalSeen = tbReadLocal();
+  if (tbLocalSeen.length) {
+    TBL.forEach(function (x) { if (!x.doc_at && tbLocalSeen.indexOf(x.id) >= 0) { x.doc_at = x.at || Date.now(); if (TB_SEEN.indexOf(x.id) < 0) TB_SEEN.push(x.id); } });
+  }
   function tbAgo(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'vừa xong' : m < 60 ? m + ' phút trước' : m < 1440 ? Math.round(m / 60) + ' giờ trước' : m < 10080 ? Math.round(m / 1440) + ' ngày trước' : fDate(t); }
   function tbList(f) {
     var allN = allNotis(st);
@@ -2897,6 +2912,22 @@ function nvBind(st, X) {
         (s.bang && s.bang.dong.length ? '<div class="bcr-t"><table><thead><tr>' + s.bang.cot.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + s.bang.dong.slice(0, 120).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c == null ? '' : String(c)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : s.trong ? '<p class="bcr-e">' + esc(s.trong) + '</p>' : '') + (s.ghi ? '<small class="bcr-g">' + esc(s.ghi) + '</small>' : '') + '</section>';
     }).join('') + (R.ghi ? '<small class="bcr-g">' + esc(R.ghi) + '</small>' : '') + '</div>';
   }
+  function tbFirstUrl(s) {
+    var m = String(s || '').match(/https?:\/\/[^\s<>"']+/i);
+    return m ? m[0].replace(/[.,;:!?)\]]+$/, '') : '';
+  }
+  function tbLinkify(s) {
+    var re = /https?:\/\/[^\s<>"']+/gi, out = '', last = 0, m;
+    s = String(s || '');
+    while ((m = re.exec(s)) !== null) {
+      out += esc(s.slice(last, m.index));
+      var raw = m[0], clean = raw.replace(/[.,;:!?)\]]+$/, ''), tail = raw.slice(clean.length);
+      out += '<a class="tb-lnk" href="' + esc(clean) + '" target="_blank" rel="noopener noreferrer">' + esc(clean) + '</a>' + esc(tail);
+      last = m.index + raw.length;
+    }
+    out += esc(s.slice(last));
+    return out;
+  }
   // 17/11: Lưu trữ thông báo nội bộ – không mất khi xóa khỏi danh sách Mới; tìm theo từ khóa (không cần gõ dấu)
   var TBA = { q: '', trang: 0, list: [] };
   function tbLuu(q, them) {
@@ -2930,7 +2961,8 @@ function nvBind(st, X) {
     B.querySelectorAll('[data-tba]').forEach(function (c) {
       c.onclick = function () {
         var x = TBA.list.filter(function (z) { return z.id === c.getAttribute('data-tba'); })[0]; if (!x) return;
-        openSheet('Chi tiết thông báo', '<div class="tb-dt">' + (x.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(x.id) + '" alt="Ảnh kèm thông báo">' : '') + '<h3>' + esc(x.tieu_de) + '</h3><p class="meta">' + fDate(x.at) + ' ' + fTime(x.at) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</p><p class="nd">' + esc(x.noi_dung || '').replace(/\n/g, '<br>') + '</p><button type="button" class="btn full" id="tba-back">← Quay lại kho lưu trữ</button></div>', 'is-tb');
+        var aLnk = x.loai !== 'vb' ? tbFirstUrl(x.noi_dung) : '';
+        openSheet('Chi tiết thông báo', '<div class="tb-dt">' + (x.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(x.id) + '" alt="Ảnh kèm thông báo">' : '') + '<h3>' + esc(x.tieu_de) + '</h3><p class="meta">' + fDate(x.at) + ' ' + fTime(x.at) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</p><p class="nd">' + tbLinkify(x.noi_dung || '').replace(/\n/g, '<br>') + '</p>' + (aLnk ? '<a class="btn pri full" style="margin-bottom:10px" href="' + esc(aLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '') + '<button type="button" class="btn full" id="tba-back">← Quay lại kho lưu trữ</button></div>', 'is-tb');
         $('#tba-back').onclick = function () { tbLuu(TBA.q); };
       };
     });
@@ -2950,8 +2982,9 @@ function nvBind(st, X) {
       return;
     }
     var d = x.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === x.ref; })[0];
-    openSheet('Chi tiết thông báo', '<div class="tb-dt">' + (x.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(x.id) + '" alt="Ảnh kèm thông báo">' : '') + '<h3>' + esc(x.tieu_de) + '</h3><p class="meta">' + fDate(x.at) + ' ' + fTime(x.at) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</p><p class="nd">' + esc(x.noi_dung || '') + '</p>' +
-      (d && d.fid ? '<a class="btn pri full" href="/api/vb-file?id=' + encodeURIComponent(d.fid) + '" target="_blank" rel="noopener">' + ni('doc', 16) + 'Xem tài liệu</a>' : '') + '<div class="nvx-2" style="margin-top:12px"><button type="button" class="btn" id="tb-back">← Tất cả thông báo</button><button type="button" class="btn" id="tb-del">Xóa thông báo</button></div></div>', 'is-tb');
+    var xLnk = !(d && d.fid) ? tbFirstUrl(x.noi_dung) : '';
+    openSheet('Chi tiết thông báo', '<div class="tb-dt">' + (x.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(x.id) + '" alt="Ảnh kèm thông báo">' : '') + '<h3>' + esc(x.tieu_de) + '</h3><p class="meta">' + fDate(x.at) + ' ' + fTime(x.at) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</p><p class="nd">' + tbLinkify(x.noi_dung || '') + '</p>' +
+      (d && d.fid ? '<a class="btn pri full" href="/api/vb-file?id=' + encodeURIComponent(d.fid) + '" target="_blank" rel="noopener">' + ni('doc', 16) + 'Xem tài liệu</a>' : xLnk ? '<a class="btn pri full" href="' + esc(xLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '') + '<div class="nvx-2" style="margin-top:12px"><button type="button" class="btn" id="tb-back">← Tất cả thông báo</button><button type="button" class="btn" id="tb-del">Xóa thông báo</button></div></div>', 'is-tb');
     $('#tb-back').onclick = function () { tbOpen(f); };
     $('#tb-del').onclick = function () { api('/api/tb', { id: x.id, xoa: 1 }); TBL = st.tb = TBL.filter(function (z) { return z !== x; }); tbBadge(); tbOpen(f); };
   }
@@ -2970,9 +3003,9 @@ function nvBind(st, X) {
   }
   app.querySelectorAll('[data-bell]').forEach(function (b) { b.onclick = function () { var allN = allNotis(st); tbOpen(allN.some(function (x) { return !x.doc_at; }) ? 'cd' : ''); }; });
   if (TB_OPEN) { var tid = TB_OPEN; TB_OPEN = ''; setTimeout(function () { tbShow(tid, ''); }, 50); }
-  else { var pop = TBL.filter(function (x) { return x.popup && !x.doc_at && TB_SEEN.indexOf(x.id) < 0; })[0]; // popup: 1 lần mỗi phiên cho tới khi bấm Đã xem
-    if (pop && !document.querySelector('.tbp')) { TB_SEEN.push(pop.id); var pd = pop.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === pop.ref; })[0], ov = document.createElement('div'); ov.className = 'tbp'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-      ov.innerHTML = '<div class="tbp-c">' + (pop.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(pop.id) + '" alt="">' : '') + '<div class="tbp-b"><span class="tbp-k">' + ni('bell', 15) + 'Thông báo từ công ty</span><h3>' + esc(pop.tieu_de) + '</h3><p>' + esc(pop.noi_dung || '') + '</p></div><div class="tbp-f">' + (pd && pd.fid ? '<a class="btn" href="/api/vb-file?id=' + encodeURIComponent(pd.fid) + '" target="_blank" rel="noopener">Xem tài liệu</a>' : '<button type="button" class="btn" data-tbp="sau">Để sau</button>') + '<button type="button" class="btn pri" data-tbp="ok">Đã xem</button></div></div>';
+  else { var popSeen = tbReadLocal(), pop = TBL.filter(function (x) { return x.popup && !x.doc_at && TB_SEEN.indexOf(x.id) < 0 && popSeen.indexOf(x.id) < 0; })[0]; // popup: 1 lần mỗi phiên cho tới khi bấm Đã xem
+    if (pop && !document.querySelector('.tbp')) { TB_SEEN.push(pop.id); var pd = pop.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === pop.ref; })[0], pLnk = !(pd && pd.fid) ? tbFirstUrl(pop.noi_dung) : '', ov = document.createElement('div'); ov.className = 'tbp'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<div class="tbp-c">' + (pop.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(pop.id) + '" alt="">' : '') + '<div class="tbp-b"><span class="tbp-k">' + ni('bell', 15) + 'Thông báo từ công ty</span><h3>' + esc(pop.tieu_de) + '</h3><p>' + tbLinkify(pop.noi_dung || '') + '</p></div>' + (pLnk ? '<div class="tbp-cta"><a class="btn" href="' + esc(pLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a></div>' : '') + '<div class="tbp-f">' + (pd && pd.fid ? '<a class="btn" href="/api/vb-file?id=' + encodeURIComponent(pd.fid) + '" target="_blank" rel="noopener">Xem tài liệu</a>' : '<button type="button" class="btn" data-tbp="sau">Để sau</button>') + '<button type="button" class="btn pri" data-tbp="ok">Đã xem</button></div></div>';
       document.body.appendChild(ov); ov.querySelectorAll('[data-tbp]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('data-tbp') === 'ok') { tbDoc(pop); tbBadge(); } ov.remove(); }; }); var fb = ov.querySelector('[data-tbp="ok"]'); if (fb) fb.focus(); } }
   function closeSheet() { qrStop(); var lov = document.querySelector('.lk-ov'); if (lov) lov.remove(); sh.classList.remove('on', 'full', 'dt', 'is-tb'); setTimeout(function () { sh.hidden = true; }, 180); }
   window.closeSheet = closeSheet;

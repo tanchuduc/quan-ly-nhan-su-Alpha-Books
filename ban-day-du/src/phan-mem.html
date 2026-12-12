@@ -2470,7 +2470,12 @@ select.ss-ready:focus, select.ss-ready.ss-open {
 .tb-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px;max-height:260px;overflow:auto;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px}.tb-pick[hidden]{display:none}.tb-pick label[hidden]{display:none}
 .tb-img{display:flex;gap:8px;margin-bottom:6px}.tb-img:empty{display:none}
 .tb-pv{position:sticky;top:12px}.tb-ph{margin-top:6px;border-radius:34px;padding:56px 14px 40px;min-height:480px;background:linear-gradient(160deg,#3B6532,#22381F);border:8px solid #1d1d1f;display:flex;align-items:center;justify-content:center}
-.tb-pop{width:100%;background:#fff;border-radius:18px;padding:16px;box-shadow:0 20px 40px -10px rgba(0,0,0,.5);color:#1F2A1C}.tb-pop img{width:100%;border-radius:12px;margin-bottom:10px;max-height:220px;object-fit:cover}.tb-pop b{display:block;font-size:16px;line-height:1.35}.tb-pop p{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#4A5547;margin:6px 0 12px;max-height:180px;overflow:hidden}.tb-btn{display:block;text-align:center;padding:10px;border-radius:12px;background:#3F6B35;color:#fff;font-weight:600;font-size:14px}
+.tb-pop{width:100%;background:#fff;border-radius:18px;padding:16px;box-shadow:0 20px 40px -10px rgba(0,0,0,.5);color:#1F2A1C}.tb-pop img{width:100%;border-radius:12px;margin-bottom:10px;max-height:220px;object-fit:cover}.tb-pop b{display:block;font-size:16px;line-height:1.35}.tb-pop p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:13.5px;line-height:1.55;color:#4A5547;margin:6px 0 12px;max-height:180px;overflow:hidden}.tb-btn{display:block;text-align:center;padding:10px;border-radius:12px;background:#3F6B35;color:#fff;font-weight:600;font-size:14px}.tb-lnk{color:#D95F18;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word}.tb-cta{display:block;text-align:center;padding:9px 10px;margin:0 0 8px;border-radius:12px;background:#FFF4EC;border:1px solid #D95F18;color:#D95F18;font-weight:700;font-size:13.5px;text-decoration:none}
+.vb-tbgrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start;margin-top:8px}@media (max-width:760px){.vb-tbgrid{grid-template-columns:1fr}}
+.vb-tbprev .tb-ph{min-height:auto;padding:22px 12px;border-radius:24px;border-width:5px}.vb-tbprev .tb-pop{padding:12px}.vb-tbprev .tb-pop p{max-height:170px}
+.tb-att{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tb-att select{flex:1;min-width:220px}
+.tb-att-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;margin-top:6px;border-radius:10px;background:var(--surface-2,#F6F5EF);border:1px solid var(--line,#D9DED4);font-size:12.5px}
+.tb-att-chip button{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:var(--muted,#666);padding:0 2px}
 
 /* 16/11 12:51: ảnh đại diện tài liệu, cắt ảnh, phạm vi gửi, xem trước */
 .vb-ff{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}@media (max-width:700px){.vb-ff{grid-template-columns:1fr}}
@@ -24290,10 +24295,13 @@ if (f.view === 'cv') {
     return { read: read, n: cnt, ok: function () { var D = read(); if (D.all) return true; if (!(D.pb || D.ma).length) { toast(den === 'pb' ? 'Chọn ít nhất 1 phòng ban' : 'Chọn ít nhất 1 nhân sự', 'err'); return false; } return true; } };
   }
   function vbDenTxt(d) { d = d || {}; return d.all ? 'Toàn công ty' : d.pb ? 'Phòng ban: ' + d.pb.join(', ') : (d.ma || []).length + ' nhân sự'; }
+  function tbFirstUrl(s) { var m = String(s || '').match(/https?:\/\/[^\s<>"']+/i); return m ? m[0].replace(/[.,;:!?)\]]+$/, '') : ''; }
+  function tbLinkify(s) { var re = /https?:\/\/[^\s<>"']+/gi, out = '', last = 0, m; s = String(s || ''); while ((m = re.exec(s)) !== null) { out += esc(s.slice(last, m.index)); var raw = m[0], clean = raw.replace(/[.,;:!?)\]]+$/, ''), tail = raw.slice(clean.length); out += '<a class="tb-lnk" href="' + esc(clean) + '" target="_blank" rel="noopener noreferrer">' + esc(clean) + '</a>' + esc(tail); last = m.index + raw.length; } out += esc(s.slice(last)); return out; }
   // Xem trước popup trên điện thoại rồi mới gửi
   function vbPreview(u, o, n) {
     return new Promise(function (ok) {
-      var m = modal('Xem trước thông báo', 'Kiểm tra lại như nhân viên sẽ thấy rồi bấm Gửi', '<div class="tb-pvw"><div class="tb-ph sm"><div class="tb-pop">' + (o.anh ? '<img src="' + o.anh + '" alt="">' : '') + '<span class="tb-k">' + ic('bell', 13) + 'Thông báo từ công ty</span><b>' + esc(o.tieu_de) + '</b><p>' + esc(o.noi_dung || '') + '</p>' + (o.loai === 'vb' ? '<span class="tb-btn2"><span>Xem tài liệu</span><span class="pri">Đã xem</span></span>' : '<span class="tb-btn2"><span>Để sau</span><span class="pri">Đã xem</span></span>') + '</div></div>' +
+      var pLnk = o.loai !== 'vb' ? tbFirstUrl(o.noi_dung) : '';
+      var m = modal('Xem trước thông báo', 'Kiểm tra lại như nhân viên sẽ thấy rồi bấm Gửi', '<div class="tb-pvw"><div class="tb-ph sm"><div class="tb-pop">' + (o.anh ? '<img src="' + o.anh + '" alt="">' : '') + '<span class="tb-k">' + ic('bell', 13) + 'Thông báo từ công ty</span><b>' + esc(o.tieu_de) + '</b><p>' + tbLinkify(o.noi_dung || '') + '</p>' + (pLnk ? '<a class="tb-cta" href="' + esc(pLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '') + (o.loai === 'vb' ? '<span class="tb-btn2"><span>Xem tài liệu</span><span class="pri">Đã xem</span></span>' : '<span class="tb-btn2"><span>Để sau</span><span class="pri">Đã xem</span></span>') + '</div></div>' +
         '<div class="tb-sum"><div><span>Gửi tới</span><b>' + esc(vbDenTxt(o.den)) + '</b><small class="faint">khoảng ' + n + ' người</small></div><div><span>Cách hiện</span><b>' + (o.popup ? 'Popup khi mở app + chuông thông báo' : 'Chuông thông báo') + '</b><small class="faint">kèm thông báo đẩy tới điện thoại đã bật</small></div><div><span>Ảnh kèm theo</span><b>' + (o.anh ? 'Có' : 'Không') + '</b></div>' + (o.popup ? '' : '<p class="faint" style="font-size:12.5px;margin:0">Không chọn popup: nhân viên thấy thông báo ở chuông, mở ra trông như khung bên trái.</p>') + '</div></div>' +
         '<div class="link-row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="pvBack">← Quay lại sửa</button><button class="btn btn-primary" id="pvGo">' + ic('bell', 15) + 'Gửi thông báo</button></div>');
       var fin = false; function end(v) { if (fin) return; fin = true; m.close(); ok(v); }
@@ -24312,16 +24320,30 @@ if (f.view === 'cv') {
       '<div class="field"><label for="vfNhom">Nhóm dữ liệu</label><select class="input" id="vfNhom">' + V.nhom.map(function (g) { return o(g, d.nhom); }).join('') + '</select></div><div class="field"><label for="vfSo">Số hiệu</label><input class="input" id="vfSo" value="' + esc(d.so || '') + '" maxlength="60" placeholder="Ví dụ: 01/2026/QĐ-ĐS"></div>' +
       '<div class="field"><label for="vfNgay">Ngày ban hành</label><input class="input" type="date" id="vfNgay" value="' + esc(d.ngay || '') + '"></div><div class="field"><label for="vfTt">Tình trạng</label><select class="input" id="vfTt">' + VB_TT.map(function (t) { return o(t, d.tt); }).join('') + '</select></div>' +
       '<div class="field"><label for="vfHl">Hiệu lực từ ngày</label><input class="input" type="date" id="vfHl" value="' + esc(d.hl || '') + '"></div><div class="field"><label for="vfHet">Hết hiệu lực ngày <small class="faint">(nếu có)</small></label><input class="input" type="date" id="vfHet" value="' + esc(d.het || '') + '"></div>' +
-      '<div class="field span2"><label for="vfMo">Mô tả ngắn</label><input class="input" id="vfMo" value="' + esc(d.mota || '') + '" maxlength="300" placeholder="Nội dung chính, thay thế văn bản nào…"></div>' +
+      '<div class="field span2"><label for="vfMo">Nội dung thông báo / mô tả <small class="faint">(giữ nguyên xuống dòng như bên Soạn thông báo)</small></label><textarea class="input" id="vfMo" rows="4" maxlength="3000" placeholder="Nội dung chính, hướng dẫn xem tài liệu, link liên quan…">' + esc(d.mota || '') + '</textarea></div>' +
       '<div class="field span2 vb-ff"><div class="vb-cvw"><label>Ảnh đại diện <small class="faint">(tùy chọn)</small></label><div class="vb-cv" id="vfCv"></div><span class="vb-cvb"><label class="btn btn-sm">' + ic('nhap', 14) + '<span id="vfCvT">Tải ảnh</span><input type="file" id="vfCvF" accept="image/*" hidden></label><button type="button" class="btn btn-sm" id="vfCvX" hidden>Bỏ ảnh</button></span></div>' +
       '<div class="vb-fw"><label>File tài liệu <small class="faint">(PDF, Word, Excel, ảnh · tối đa 10 MB · PDF và ảnh xem được ngay trên app)</small></label><div class="vb-file" id="vfFile">' + (d.file ? '<b>' + esc(d.file.name) + '</b> <small class="faint">' + vbSize(d.file.size) + ' · bản ' + (d.ver || 1) + '</small>' : d.mau ? '<b>File tài liệu mẫu</b> <small class="faint">(ảnh A4 hư cấu)</small>' : '<span class="faint">Chưa chọn file</span>') + '</div><label class="btn btn-sm" style="margin-top:6px">' + ic('nhap', 14) + (d.file || d.mau ? 'Thay file (bản cập nhật)' : 'Chọn file tài liệu') + '<input type="file" id="vfF" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" hidden></label></div></div>' +
-      '<div class="span2 vb-tbbox"><label class="tl-ro vb-tbck"><input type="checkbox" id="vfTb"><span><b>Gửi thông báo tới app nhân viên sau khi lưu</b> – <span id="vfTbT">ban hành mới</span></span></label><div id="vfTbO" hidden><label style="font-size:12.5px;font-weight:600;display:block;margin:8px 0 6px">Gửi tới</label>' + vbScopeHtml(u, 'vf') + '<label class="tl-ro" style="margin-top:8px"><input type="checkbox" id="vfPop"><span>Hiện dạng <b>popup</b> khi nhân viên mở app</span></label><p class="faint" style="font-size:12px;margin:6px 0 0">Bấm Lưu → xem trước thông báo → Gửi. Ảnh đại diện được dùng làm ảnh của thông báo.</p></div></div></div>';
+      '<div class="span2 vb-tbbox"><label class="tl-ro vb-tbck"><input type="checkbox" id="vfTb"><span><b>Gửi thông báo tới app nhân viên sau khi lưu</b> – <span id="vfTbT">ban hành mới</span></span></label><div id="vfTbO" hidden><div class="vb-tbgrid"><div><label style="font-size:12.5px;font-weight:600;display:block;margin:0 0 6px">Gửi tới</label>' + vbScopeHtml(u, 'vf') + '<label class="tl-ro" style="margin-top:8px"><input type="checkbox" id="vfPop"><span>Hiện dạng <b>popup</b> khi nhân viên mở app</span></label><p class="faint" style="font-size:12px;margin:6px 0 0">Bấm Lưu → kiểm tra lại → Gửi. Ảnh đại diện được dùng làm ảnh thông báo.</p></div><div class="vb-tbprev"><div class="vc-lbl" style="font-size:12px;margin-bottom:4px">Xem trước trên app</div><div class="tb-ph"><div class="tb-pop"><div id="vfPvImg"></div><span class="tb-k">' + ic('bell', 13) + 'Thông báo từ công ty</span><b id="vfPvT">Tiêu đề thông báo</b><p id="vfPvN">Nội dung hiện ở đây…</p><span class="tb-btn2"><span>Xem tài liệu</span><span class="pri">Đã xem</span></span></div></div></div></div></div></div></div>';
+  }
+  function vbDocBodyText(d) {
+    var mota = String(d.mota || '').trim(), meta = [d.so ? 'Số hiệu: ' + d.so : '', d.ngay ? 'ban hành ' + vbVn(d.ngay) : '', d.hl ? 'hiệu lực từ ' + vbVn(d.hl) : ''].filter(Boolean).join(' · ');
+    if (mota) return mota + (meta ? '\n\n' + meta : '');
+    return (meta ? meta + '.\n' : '') + 'Xem chi tiết tại nút Xem tài liệu bên dưới.';
   }
   function vbFormBind(m, d, u) {
-    var file = null, cover = undefined, tt = $('#vfTt', m), ck = $('#vfTb', m), sc = vbScopeBind($('[data-scope="vf"]', m), u);
-    function sync() { var dr = tt.value === 'Dự thảo'; ck.disabled = dr; if (dr) ck.checked = false; $('#vfTbO', m).hidden = !ck.checked; $('#vfTbT', m).textContent = dr ? 'dự thảo không gửi' : !d ? 'ban hành mới' : file ? 'cập nhật bản mới' : 'cập nhật thông tin'; }
-    function cvDraw(url) { $('#vfCv', m).innerHTML = url ? '<img src="' + url + '" alt="Ảnh đại diện">' : '<span>' + ic('image', 22) + '</span>'; $('#vfCvX', m).hidden = !url; $('#vfCvT', m).textContent = url ? 'Đổi ảnh' : 'Tải ảnh'; }
+    var file = null, cover = undefined, curCvUrl = '', tt = $('#vfTt', m), ck = $('#vfTb', m), sc = vbScopeBind($('[data-scope="vf"]', m), u);
+    function pv() {
+      var ten = $('#vfTen', m).value.trim(), so = $('#vfSo', m).value.trim(), ngay = $('#vfNgay', m).value, hl = $('#vfHl', m).value, mota = $('#vfMo', m).value;
+      var k = !d ? 'Ban hành mới: ' : 'Cập nhật: ';
+      var tEl = $('#vfPvT', m), nEl = $('#vfPvN', m), iEl = $('#vfPvImg', m);
+      if (tEl) tEl.textContent = ten ? k + ten : 'Tiêu đề thông báo';
+      if (nEl) nEl.innerHTML = tbLinkify(vbDocBodyText({ so: so, ngay: ngay, hl: hl, mota: mota }));
+      if (iEl) iEl.innerHTML = curCvUrl ? '<img src="' + curCvUrl + '" alt="">' : '';
+    }
+    function sync() { var dr = tt.value === 'Dự thảo'; ck.disabled = dr; if (dr) ck.checked = false; $('#vfTbO', m).hidden = !ck.checked; $('#vfTbT', m).textContent = dr ? 'dự thảo không gửi' : !d ? 'ban hành mới' : file ? 'cập nhật bản mới' : 'cập nhật thông tin'; pv(); }
+    function cvDraw(url) { curCvUrl = url || ''; $('#vfCv', m).innerHTML = url ? '<img src="' + url + '" alt="Ảnh đại diện">' : '<span>' + ic('image', 22) + '</span>'; $('#vfCvX', m).hidden = !url; $('#vfCvT', m).textContent = url ? 'Đổi ảnh' : 'Tải ảnh'; pv(); }
     tt.addEventListener('change', sync); ck.addEventListener('change', sync); ck.checked = !d && tt.value !== 'Dự thảo';
+    ['#vfTen', '#vfSo', '#vfNgay', '#vfHl', '#vfMo'].forEach(function (s) { var el = $(s, m); if (el) el.addEventListener('input', pv); });
     $('#vfF', m).addEventListener('change', function () { var fl = this.files[0]; if (!fl) return; if (fl.size > 10 * 1024 * 1024) { toast('File quá 10 MB', 'err', 'Nén PDF hoặc tách nhỏ rồi chọn lại.'); this.value = ''; return; } file = fl; $('#vfFile', m).innerHTML = '<b>' + esc(fl.name) + '</b> <small class="faint">' + vbSize(fl.size) + (d ? ' · sẽ thành bản ' + ((d.ver || 1) + 1) : '') + '</small>'; if (d && tt.value !== 'Dự thảo') ck.checked = true; sync(); });
     $('#vfCvF', m).addEventListener('change', function () { var fl = this.files[0]; this.value = ''; if (!fl) return; vbCrop(fl, { title: 'Cắt ảnh đại diện tài liệu', ratio: 4 / 3, maxW: 800, parent: m }).then(function (url) { if (url) { cover = url; cvDraw(url); } }); });
     $('#vfCvX', m).onclick = function () { cover = null; cvDraw(''); };
@@ -24358,7 +24380,7 @@ if (f.view === 'cv') {
     var sc = vbScopeBind($('[data-scope="vt"]', m), u), k = d.ver > 1 ? 'capnhat' : 'moi'; $$('[data-k]', m).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === k); b.onclick = function () { k = b.getAttribute('data-k'); $$('[data-k]', m).forEach(function (z) { z.classList.toggle('on', z === b); }); }; });
     $('#vtGo', m).addEventListener('click', function () { if (!sc.ok()) return; var den = sc.read(), n = sc.n(), pop = $('#vtPop', m).checked; m.close(); vbPush(u).then(function () { return vbNotifyDoc(u, d, k, pop, den, n); }, function (er) { toast('Chưa gửi được', 'err', er.message); }); }); };
   function vbNotifyDoc(u, d, k, pop, den, n) {
-    var td = (k === 'moi' ? 'Ban hành mới: ' : 'Cập nhật: ') + d.ten, nd = [d.so ? 'Số hiệu ' + d.so : '', d.ngay ? 'ban hành ngày ' + vbVn(d.ngay) : '', d.hl ? 'hiệu lực từ ' + vbVn(d.hl) : ''].filter(Boolean).join(', ') + '.' + (d.mota ? '\n' + d.mota : '') + '\nXem tại mục Thông tin chung công ty trên app.';
+    var td = (k === 'moi' ? 'Ban hành mới: ' : 'Cập nhật: ') + d.ten, nd = vbDocBodyText(d);
     return vbCoverUrl(d).then(function (anh) { var o = { tieu_de: td, noi_dung: nd, anh: anh && anh.length < 800000 ? anh : '', popup: pop ? 1 : 0, den: den || { all: 1 }, loai: 'vb', ref: d.id };
       return vbPreview(u, o, n == null ? '?' : n).then(function (go) { if (!go) { toast('Chưa gửi thông báo', 'info', 'Tài liệu đã lưu. Gửi lại bằng nút Gửi thông báo ở dòng tài liệu.'); return; } return vbSend(u, o).then(function (r) { d.tbAt = nowVn(); vbSave(u); render(); return r; }); }); });
   }
@@ -24371,47 +24393,115 @@ if (f.view === 'cv') {
 
   /* ---------------- Tab Gửi thông báo ---------------- */
   function vbCompose(u) {
+    var V = vbOf(u), docs = (V.ds || []).filter(function (d) { return vbTt(d) !== 'Dự thảo' && (d.file || d.mau); }).sort(function (a, b) { return cmp(b.ngay || '', a.ngay || ''); });
+    var optHtml = '<option value="">— Không đính kèm tài liệu —</option>' + docs.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.ten) + (d.so ? ' (' + esc(d.so) + ')' : '') + '</option>'; }).join('');
     return '<div class="tb-lay"><div class="card card-pad" id="tbForm"><div class="field"><label for="tbT">Tiêu đề</label><input class="input" id="tbT" maxlength="200" placeholder="Ví dụ: Lịch nghỉ Tết Dương lịch 2027"></div>' +
       '<div class="field" style="margin-top:10px"><label for="tbN">Nội dung</label><textarea class="input" id="tbN" rows="7" maxlength="6000" placeholder="Nội dung thông báo…"></textarea></div>' +
       '<div class="field" style="margin-top:10px"><label>Ảnh kèm theo <small class="faint">(1 ảnh · chọn ảnh rồi cắt khung)</small></label><div id="tbImg" class="tb-img"></div><span class="link-row" style="gap:8px"><label class="btn btn-sm">' + ic('nhap', 14) + '<span id="tbFT">Tải ảnh lên</span><input type="file" id="tbF" accept="image/*" hidden></label><button type="button" class="btn btn-sm" id="tbRe" hidden>Cắt lại khung</button></span></div>' +
+      '<div class="field" style="margin-top:12px"><label>File văn bản / tài liệu kèm theo <small class="faint">(tùy chọn · tự hiện nút Xem tài liệu trên app)</small></label>' +
+        '<div class="tb-att"><select class="input" id="tbDocSel">' + optHtml + '</select><label class="btn btn-sm">' + ic('nhap', 14) + '<span id="tbDocUpT">Hoặc tải file mới</span><input type="file" id="tbDocF" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" hidden></label></div>' +
+        '<div id="tbDocInfo"></div></div>' +
       '<div class="field" style="margin-top:12px"><label>Gửi tới</label>' + vbScopeHtml(u, 'tb') + '</div>' +
       '<label class="tl-ro" style="margin-top:12px"><input type="checkbox" id="tbPop"><span>Hiện dạng <b>popup</b> khi nhân viên mở app (đến khi bấm Đã xem)</span></label>' +
       '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Thông báo hiện ở chuông góc trên bên phải app nhân viên và gửi thông báo đẩy tới điện thoại đã bật thông báo.</p>' +
       '<div class="link-row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="tbClr">Xóa nội dung</button><button class="btn btn-primary" id="tbGo">Xem trước và gửi →</button></div></div>' +
-      '<div class="tb-pv"><div class="vc-lbl">Xem trước trên app</div><div class="tb-ph"><div class="tb-pop"><div id="pvImg"></div><span class="tb-k">' + ic('bell', 13) + 'Thông báo từ công ty</span><b id="pvT">Tiêu đề thông báo</b><p id="pvN">Nội dung hiện ở đây…</p><span class="tb-btn2"><span>Để sau</span><span class="pri">Đã xem</span></span></div></div></div></div>';
+      '<div class="tb-pv"><div class="vc-lbl">Xem trước trên app</div><div class="tb-ph"><div class="tb-pop"><div id="pvImg"></div><span class="tb-k">' + ic('bell', 13) + 'Thông báo từ công ty</span><b id="pvT">Tiêu đề thông báo</b><p id="pvN">Nội dung hiện ở đây…</p><div id="pvCta"></div><span class="tb-btn2" id="pvBtns"><span>Để sau</span><span class="pri">Đã xem</span></span></div></div></div></div>';
   }
   function vbComposeBind(u) {
-    var img = null, src = null, sc = vbScopeBind($('[data-scope="tb"]'), u);
-    function pv() { $('#pvT').textContent = $('#tbT').value || 'Tiêu đề thông báo'; $('#pvN').textContent = $('#tbN').value || 'Nội dung hiện ở đây…'; $('#pvImg').innerHTML = img ? '<img src="' + img + '" alt="">' : ''; $('#tbImg').innerHTML = img ? '<span class="ts-th" style="width:160px;height:auto"><img src="' + img + '" alt="" style="height:auto"><button type="button" id="tbImgX" aria-label="Bỏ ảnh">×</button></span>' : ''; $('#tbRe').hidden = !img; $('#tbFT').textContent = img ? 'Đổi ảnh khác' : 'Tải ảnh lên'; var x = $('#tbImgX'); if (x) x.onclick = function () { img = null; src = null; pv(); }; }
+    var img = null, src = null, upFile = null, sc = vbScopeBind($('[data-scope="tb"]'), u);
+    function hasDoc() { return !!(upFile || ($('#tbDocSel') && $('#tbDocSel').value)); }
+    function pv() {
+      var nd = $('#tbN').value, doc = hasDoc(), pLnk = !doc ? tbFirstUrl(nd) : '';
+      $('#pvT').textContent = $('#tbT').value || 'Tiêu đề thông báo';
+      $('#pvN').innerHTML = nd ? tbLinkify(nd) : 'Nội dung hiện ở đây…';
+      $('#pvCta').innerHTML = pLnk ? '<a class="tb-cta" href="' + esc(pLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '';
+      $('#pvBtns').innerHTML = doc ? '<span>Xem tài liệu</span><span class="pri">Đã xem</span>' : '<span>Để sau</span><span class="pri">Đã xem</span>';
+      $('#pvImg').innerHTML = img ? '<img src="' + img + '" alt="">' : '';
+      $('#tbImg').innerHTML = img ? '<span class="ts-th" style="width:160px;height:auto"><img src="' + img + '" alt="" style="height:auto"><button type="button" id="tbImgX" aria-label="Bỏ ảnh">×</button></span>' : '';
+      $('#tbRe').hidden = !img;
+      $('#tbFT').textContent = img ? 'Đổi ảnh khác' : 'Tải ảnh lên';
+      var x = $('#tbImgX'); if (x) x.onclick = function () { img = null; src = null; pv(); };
+      var di = $('#tbDocInfo');
+      if (di) {
+        if (upFile) {
+          di.innerHTML = '<span class="tb-att-chip"><b>' + esc(upFile.name) + '</b> <small class="faint">' + vbSize(upFile.size) + ' · tự lưu vào Kho văn bản chung</small><button type="button" id="tbDocX" aria-label="Bỏ file">×</button></span>';
+          $('#tbDocUpT').textContent = 'Đổi file khác';
+          $('#tbDocX').onclick = function () { upFile = null; pv(); };
+        } else if ($('#tbDocSel') && $('#tbDocSel').value) {
+          var V = vbOf(u), dd = V.ds.filter(function (z) { return z.id === $('#tbDocSel').value; })[0];
+          di.innerHTML = dd ? '<span class="tb-att-chip">Đính kèm: <b>' + esc(dd.ten) + '</b>' + (dd.file ? ' <small class="faint">(' + esc(dd.file.name) + ')</small>' : '') + '<button type="button" id="tbDocX" aria-label="Bỏ đính kèm">×</button></span>' : '';
+          $('#tbDocUpT').textContent = 'Hoặc tải file mới';
+          var dx = $('#tbDocX'); if (dx) dx.onclick = function () { $('#tbDocSel').value = ''; pv(); };
+        } else {
+          di.innerHTML = '';
+          $('#tbDocUpT').textContent = 'Hoặc tải file mới';
+        }
+      }
+    }
     function crop(fl) { vbCrop(fl, { title: 'Cắt khung ảnh thông báo' }).then(function (url) { if (url) { img = url; src = fl; pv(); } }); }
     ['#tbT', '#tbN'].forEach(function (s) { $(s).addEventListener('input', pv); });
     $('#tbF').addEventListener('change', function () { var fl = this.files[0]; this.value = ''; if (fl) crop(fl); });
+    $('#tbDocSel').addEventListener('change', function () { if (this.value) upFile = null; pv(); });
+    $('#tbDocF').addEventListener('change', function () {
+      var fl = this.files[0]; this.value = ''; if (!fl) return;
+      if (fl.size > 10 * 1024 * 1024) { toast('File quá 10 MB', 'err', 'Nén PDF hoặc tách nhỏ rồi chọn lại.'); return; }
+      upFile = fl; $('#tbDocSel').value = ''; pv();
+    });
     $('#tbRe').onclick = function () { if (src) crop(src); };
-    $('#tbClr').onclick = function () { $('#tbT').value = ''; $('#tbN').value = ''; img = null; src = null; pv(); };
+    $('#tbClr').onclick = function () { $('#tbT').value = ''; $('#tbN').value = ''; $('#tbDocSel').value = ''; img = null; src = null; upFile = null; pv(); };
     $('#tbGo').onclick = function () {
       var t = $('#tbT').value.trim(), n = $('#tbN').value.trim(); if (!t) { toast('Nhập tiêu đề', 'err'); return; } if (!sc.ok()) return;
-      var o = { tieu_de: t, noi_dung: n, anh: img || '', popup: $('#tbPop').checked ? 1 : 0, den: sc.read(), loai: 'tb' }, b = this;
-      vbPreview(u, o, sc.n()).then(function (go) { if (!go) return; b.disabled = true; vbSend(u, o).then(function () { PS.vb.tab = 'ds'; if (curPage !== 'thongbao') go('thongbao'); else render(); }, function () { b.disabled = false; }); });
+      var selId = $('#tbDocSel').value, isDoc = !!(upFile || selId);
+      var o = { tieu_de: t, noi_dung: n, anh: img || '', popup: $('#tbPop').checked ? 1 : 0, den: sc.read(), loai: isDoc ? 'vb' : 'tb', ref: upFile ? '' : (selId || '') }, b = this;
+      vbPreview(u, o, sc.n()).then(function (go) {
+        if (!go) return; b.disabled = true;
+        var prep;
+        if (upFile) {
+          var V = vbOf(u), kid = khoId(), grp = (V.nhom || []).filter(function (g) { return /thông báo/i.test(g); })[0] || (V.nhom && V.nhom[0]) || 'Thông báo chung';
+          if (V.nhom && V.nhom.indexOf(grp) < 0) V.nhom.push(grp);
+          var ndoc = { id: 'vb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ver: 1, ten: t, nhom: grp, so: '', ngay: refDate(), hl: refDate(), het: '', tt: 'Đang hiệu lực', mota: n.slice(0, 3000), file: { kid: kid, name: upFile.name, type: upFile.type || 'application/octet-stream', size: upFile.size }, at: nowVn(), nguoi: typeof ccUser === 'function' ? ccUser() : '' };
+          toast('Đang tải tài liệu lên máy chủ…', 'info');
+          prep = khoPut({ id: kid, u: u.id, nv: '', kho: 'vb', ref: 'vb', name: upFile.name, type: upFile.type || 'application/octet-stream', size: upFile.size, at: new Date().toISOString().slice(0, 16), blob: upFile }).then(function () {
+            V.ds.push(ndoc); vbSave(u, 'thêm ' + ndoc.ten); return vbPush(u);
+          }).then(function () { o.ref = ndoc.id; ndoc.tbAt = nowVn(); });
+        } else {
+          prep = Promise.resolve();
+        }
+        prep.then(function () { return vbSend(u, o); }).then(function () {
+          PS.vb.tab = 'ds'; if (curPage !== 'thongbao') go('thongbao'); else render();
+        }, function (er) {
+          b.disabled = false; if (er && er.message) toast('Chưa gửi được', 'err', er.message);
+        });
+      });
     };
     pv();
   }
 
   /* ---------------- Tab Thông báo đã gửi ---------------- */
+  var VB_TB_ST = {};
   function vbSent(u, A) {
     var V = vbOf(u), call = vbCall(u), st = {};
+    VB_TB_ST[u.id] = st;
     function draw() {
-      A.innerHTML = table('vb-tb', [{ t: 'Gửi lúc', f: function (x) { return x.at; }, cls: 'nowrap' }, { t: 'Tiêu đề', f: function (x) { return x.tieu_de; }, h: function (x) { return '<b style="white-space:normal">' + esc(x.tieu_de) + '</b>' + (x.noi_dung ? '<small class="faint" style="display:block;white-space:normal;max-width:420px">' + esc(String(x.noi_dung).replace(/\s+/g, ' ').slice(0, 120)) + (String(x.noi_dung).length > 120 ? '…' : '') + '</small>' : ''); } },
-        { t: 'Loại', f: function (x) { return x.loai === 'vb' ? 'Tài liệu' : 'Thông báo'; }, h: function (x) { return '<span class="tag ' + (x.loai === 'vb' ? 'tag-info' : 'tag-mute') + '">' + (x.loai === 'vb' ? 'Tài liệu' : 'Thông báo') + '</span>' + (x.popup ? ' <span class="tag tag-warn">Popup</span>' : '') + (x.co_anh ? ' <small class="faint">· có ảnh</small>' : ''); } },
+      A.innerHTML = table('vb-tb', [{ t: 'Gửi lúc', f: function (x) { return x.at; }, cls: 'nowrap' }, { t: 'Tiêu đề', f: function (x) { return x.tieu_de; }, h: function (x) { return '<b style="white-space:normal' + (x.thu_hoi || st[x.id] === null ? ';opacity:.65;text-decoration:line-through' : '') + '">' + esc(x.tieu_de) + '</b>' + (x.noi_dung ? '<small class="faint" style="display:block;white-space:normal;max-width:420px">' + esc(String(x.noi_dung).replace(/\s+/g, ' ').slice(0, 120)) + (String(x.noi_dung).length > 120 ? '…' : '') + '</small>' : ''); } },
+        { t: 'Loại', f: function (x) { return (x.loai === 'vb' ? 'Tài liệu' : 'Thông báo') + (x.thu_hoi || st[x.id] === null ? ' (Đã thu hồi)' : ''); }, h: function (x) { return '<span class="tag ' + (x.loai === 'vb' ? 'tag-info' : 'tag-mute') + '">' + (x.loai === 'vb' ? 'Tài liệu' : 'Thông báo') + '</span>' + (x.popup ? ' <span class="tag tag-warn">Popup</span>' : '') + (x.thu_hoi || st[x.id] === null ? ' <span class="tag tag-bad">Đã thu hồi</span>' : '') + (x.co_anh ? ' <small class="faint">· có ảnh</small>' : ''); } },
         { t: 'Gửi tới', f: function (x) { var d = x.den || {}; return d.all ? 'Toàn công ty' : d.pb ? 'Phòng ban: ' + d.pb.join(', ') : (d.ma || []).length + ' nhân sự'; } },
-        { t: 'Đã đọc', f: function (x) { var s = st[x.id]; return s ? s.doc : ''; }, h: function (x) { var s = st[x.id]; if (!s) return call ? '<small class="faint">…</small>' : '<small class="faint">–</small>'; return '<b>' + s.doc + '</b>/' + s.n + ' <small class="faint">(' + (s.n ? Math.round(s.doc * 100 / s.n) : 0) + '%)</small>'; }, r: 1 },
+        { t: 'Đã đọc', f: function (x) { var s = st[x.id]; return s ? s.doc : (x.doc_cu != null ? x.doc_cu : ''); }, h: function (x) { var s = st[x.id]; if (s) return '<b>' + s.doc + '</b>/' + s.n + ' <small class="faint">(' + (s.n ? Math.round(s.doc * 100 / s.n) : 0) + '%)</small>'; if (x.thu_hoi || s === null) return x.doc_cu != null ? '<b>' + x.doc_cu + '</b>/' + (x.n_cu != null ? x.n_cu : (x.n || 0)) + ' <small class="faint">(trước thu hồi)</small>' : '<small class="faint">–</small>'; return call ? '<small class="faint">…</small>' : '<small class="faint">–</small>'; }, r: 1 },
         { t: 'Người gửi', f: function (x) { return x.nguoi || ''; } },
-        { t: '', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (x) { return st[x.id] === null ? '<small class="faint">đã thu hồi</small>' : '<button class="btn btn-sm" data-act="vb-thu" data-id="' + esc(x.id) + '">Thu hồi</button>'; } }], V.tb, { title: 'Thong bao da gui', empty: 'Chưa gửi thông báo nào. Soạn ở tab Gửi thông báo.' });
+        { t: 'Trạng thái / Thao tác', nosort: 1, noExport: 1, f: function (x) { return x.thu_hoi ? ('Đã thu hồi ' + (x.thu_hoi_at || '')) : ''; }, h: function (x) { return x.thu_hoi ? '<small class="faint" style="display:block;white-space:normal">Đã thu hồi' + (x.thu_hoi_at ? '<br>' + esc(x.thu_hoi_at) : '') + (x.thu_hoi_boi ? ' · ' + esc(x.thu_hoi_boi) : '') + '</small>' : st[x.id] === null ? '<small class="faint">Đã thu hồi</small>' : '<button class="btn btn-sm" data-act="vb-thu" data-id="' + esc(x.id) + '">Thu hồi</button>'; } }], V.tb, { title: 'Thong bao da gui', empty: 'Chưa gửi thông báo nào. Soạn ở tab Gửi thông báo.' });
     }
     draw();
     if (call) call('tb-list?cty=' + encodeURIComponent(vbCty(u))).then(function (j) { var have = {}; (j.list || []).forEach(function (r) { st[r.id] = { n: r.n || 0, doc: r.doc || 0 }; have[r.id] = 1; }); V.tb.forEach(function (x) { if (!have[x.id]) st[x.id] = null; }); draw(); }, function () { });
   }
   ACTS['vb-thu'] = function (a, id) { var u = vbU(), V = vbOf(u), call = vbCall(u), x = V.tb.filter(function (z) { return z.id === id; })[0]; if (!x || !call) return;
-    confirmBox('Thu hồi thông báo "' + x.tieu_de + '"?', 'Thông báo bị xóa khỏi app của mọi nhân viên (kể cả người đã đọc).', 'Thu hồi', function () { call('tb-xoa', { id: id }).then(function () { V.tb = V.tb.filter(function (z) { return z !== x; }); vbSave(u, 'thu hồi thông báo "' + x.tieu_de + '"'); render(); toast('Đã thu hồi', 'ok'); }, function (er) { toast('Chưa thu hồi được', 'err', er.message); }); }); };
+    confirmBox('Thu hồi thông báo "' + x.tieu_de + '"?', 'Thông báo bị xóa khỏi app của mọi nhân viên (kể cả người đã đọc). Lịch sử vẫn được lưu ở bảng Thông báo đã gửi.', 'Thu hồi', function () {
+      var snap = (VB_TB_ST[u.id] || {})[id];
+      call('tb-xoa', { id: id }).then(function () {
+        if (snap) { x.doc_cu = snap.doc; x.n_cu = snap.n; }
+        x.thu_hoi = 1; x.thu_hoi_at = nowVn(); x.thu_hoi_boi = typeof ccUser === 'function' ? ccUser() : '';
+        vbSave(u, 'thu hồi thông báo "' + x.tieu_de + '"'); render(); toast('Đã thu hồi (đã lưu lịch sử)', 'ok');
+      }, function (er) { toast('Chưa thu hồi được', 'err', er.message); });
+    }); };
 
   /* =====================================================================
      16/11/2026 13:21–13:29 (góp ý người dùng, anh chốt): CÀI ĐẶT HỆ THỐNG → GỬI BÁO CÁO ĐỊNH KỲ

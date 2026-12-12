@@ -447,7 +447,7 @@ async function tdTrang(db, url) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-ch
 function tdCvType(b) { const h = (i, v) => v.every((x, j) => b[i + j] === x); if (b.length > 4 && h(0, [0x25, 0x50, 0x44, 0x46])) return 'application/pdf'; if (b.length > 3 && h(0, [0xFF, 0xD8, 0xFF])) return 'image/jpeg'; if (b.length > 8 && h(0, [0x89, 0x50, 0x4E, 0x47])) return 'image/png'; if (b.length > 12 && h(0, [0x52, 0x49, 0x46, 0x46]) && h(8, [0x57, 0x45, 0x42, 0x50])) return 'image/webp'; return ''; }
 const TD_CV_SAFE = /^(application\/pdf|image\/(jpeg|png|webp))$/;
 async function tdNop(db, req) { // ứng viên nộp hồ sơ (multipart, CV ≤ 5 MB chia phần ≤ 1,5 MB vì D1 giới hạn 2 MB mỗi dòng)
-  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const ip = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim() || req.headers.get('CF-Connecting-IP') || '';
   if (tdTooMany(ip)) return tdJ({ ok: false, msg: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }, 429);
   let f; try { f = await req.formData(); } catch (e) { return tdJ({ ok: false, msg: 'Dữ liệu gửi lên chưa đúng.' }, 400); }
   const tok = String(f.get('tok') || ''), job = String(f.get('job') || '').slice(0, 120);
@@ -928,6 +928,16 @@ function shortUA(ua) {
 /* ---------- IP ---------- */
 function clientIP(req, env) {
   if (env.DEV === '1' && req.headers.get('x-test-ip')) return req.headers.get('x-test-ip');
+  // Tạm thời: khi chạy qua Vercel rewrite, cf-connecting-ip là IP node AWS của Vercel.
+  // Ưu tiên IP gốc từ header Vercel chuyển tiếp. Khi gắn thẳng domain vào Cloudflare thì bỏ đoạn này.
+  const vff = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim();
+  if (vff) return vff;
+  if (req.headers.get('x-vercel-id')) {
+    const xr = (req.headers.get('x-real-ip') || '').trim();
+    if (xr) return xr;
+    const xff = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
+    if (xff) return xff;
+  }
   const cf = (req.headers.get('cf-connecting-ip') || '').trim();
   if (cf) return cf;
   return (req.headers.get('x-real-ip') || '').trim();
@@ -2080,9 +2090,24 @@ async function api(req, env, url) {
   }
   if (p === '/api/tb' && req.method === 'POST') { // đánh dấu đã đọc / xóa (ẩn với riêng mình)
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
-    const ma = s.nv.ma, BY = await hsLite(db, demo), H = BY[ma] || { cty: '', pb: s.nv.pb || '' };
-    const mine = (await db.prepare('SELECT id, cty, den FROM tb ORDER BY at DESC LIMIT 400').all()).results.filter(r => tbHop(r, ma, H)).map(r => r.id);
-    const ids = body.tat_ca ? mine : [String(body.id || '')].filter(x => mine.includes(x)), st = [];
+    const ma = s.nv.ma, BY = await hsLite(db, demo), ctyFb = (s.nv && s.nv.cty) || cfg.ten_cty || '';
+    const H = BY[ma] || { cty: ctyFb, pb: s.nv.pb || '' };
+    if (!H.cty && ctyFb) H.cty = ctyFb;
+    const rows = (await db.prepare('SELECT id, cty, den FROM tb ORDER BY at DESC LIMIT 400').all()).results;
+    const mine = rows.filter(r => tbHop(r, ma, H)).map(r => r.id);
+    let ids;
+    if (body.tat_ca) {
+      ids = mine;
+    } else {
+      const reqId = String(body.id || '').trim();
+      if (!reqId) ids = [];
+      else if (mine.includes(reqId)) ids = [reqId];
+      else {
+        const hit = rows.find(r => r.id === reqId) || await db.prepare('SELECT id, cty, den FROM tb WHERE id = ?').bind(reqId).first();
+        ids = (hit && (!hit.cty || !H.cty || hit.cty === H.cty)) ? [reqId] : [];
+      }
+    }
+    const st = [];
     for (const id of ids) {
       if (body.xoa) st.push(db.prepare('INSERT INTO tb_doc (ma, id, doc_at, xoa) VALUES (?, ?, ?, 1) ON CONFLICT(ma, id) DO UPDATE SET xoa = 1, doc_at = COALESCE(tb_doc.doc_at, excluded.doc_at)').bind(ma, id, now));
       else st.push(db.prepare('INSERT INTO tb_doc (ma, id, doc_at, xoa) VALUES (?, ?, ?, 0) ON CONFLICT(ma, id) DO UPDATE SET doc_at = COALESCE(tb_doc.doc_at, excluded.doc_at)').bind(ma, id, now));
