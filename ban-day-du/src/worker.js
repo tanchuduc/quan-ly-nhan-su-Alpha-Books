@@ -16,7 +16,7 @@ import HRM_HTML from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân 
 import HUONG_DAN_HTML from './huong-dan.html';
 import { ALPHA_THEME_CSS, ALPHA_UX_JS } from './alpha-assets.js'; // Alpha Books Enterprise Design Tokens & UX Polish
 
-const VER = '1.0.6';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
+const VER = '1.0.12';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
 /* 07/11/2026 17:42 – CHẾ ĐỘ BẢN THỬ (để mọi người trải nghiệm, góp ý): bật khi chạy ở tên miền chamcong-thu.* hoặc biến môi trường DEMO=1.
    Không cần mật khẩu trang Quản lý và trang Mã QR chấm công; có sẵn tài khoản nhân viên mẫu (PIN chung DEMO_PIN); khóa các thao tác làm hỏng dữ liệu dùng chung;
@@ -46,17 +46,26 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, MA_RE = /^[^\x00-\x1f<>"'`\\]{1,20}$/; // 
 function lichCfg(cfg) { try { return JSON.parse(cfg.lich_cfg || 'null'); } catch (e) { return null; } }
 function lichClean(c) { // chỉ giữ trường cần cho trang nhân viên
   const s = (v, n) => String(v == null ? '' : v).slice(0, n), col = v => /^#[0-9a-fA-F]{3,8}$/.test(String(v || '')) ? v : '#64748b';
-  const ca = (Array.isArray(c.ca) ? c.ca : []).slice(0, 30).map(x => ({ id: s(x.id, 10), ten: s(x.ten, 60), vao: s(x.vao, 5), ra: s(x.ra, 5), gio: +x.gio || 0, mau: col(x.mau), som: Math.max(0, Math.min(120, Math.round(+x.som || 0))), som_ngay: (Array.isArray(x.som_ngay) ? x.som_ngay : []).map(Number).filter(d => d >= 0 && d <= 6).slice(0, 7) })).filter(x => x.id && !x.id.includes('+'));
+  const ca = (Array.isArray(c.ca) ? c.ca : []).slice(0, 30).map(x => ({ id: s(x.id, 10), ten: s(x.ten, 60), vao: s(x.vao, 5), ra: s(x.ra, 5), gio: +x.gio || 0, mau: col(x.mau), som: Math.max(0, Math.min(120, Math.round(+x.som || 0))), som_ngay: (Array.isArray(x.som_ngay) ? x.som_ngay : []).map(Number).filter(d => d >= 0 && d <= 6).slice(0, 7), cn: (Array.isArray(x.cn) ? x.cn : []).map(v => s(v, 20)).filter(Boolean).slice(0, 50), dow: Array.isArray(x.dow) ? x.dow.map(Number).filter(d => d >= 0 && d <= 6).slice(0, 7) : null })).filter(x => x.id && !x.id.includes('+')); // 02/12/2026 1.0.7: ca theo chi nhánh, theo thứ
   const kh = (Array.isArray(c.kh) ? c.kh : []).slice(0, 30).map(x => ({ k: s(x.k, 6), t: s(x.t, 80), mau: col(x.mau), chinh: x.chinh ? 1 : 0 })).filter(x => x.k);
   const mo = (Array.isArray(c.mo) ? c.mo : []).slice(0, 12).filter(x => ISO_RE.test(x.a) && ISO_RE.test(x.b) && ISO_RE.test(x.han)).map(x => ({ key: s(x.key, 20), ten: s(x.ten, 60), a: x.a, b: x.b, han: x.han }));
   const sx = (Array.isArray(c.sx) ? c.sx : []).slice(0, 2000).map(x => String(x).toUpperCase()).filter(x => MA_RE.test(x));
-  return { ky: s(c.ky, 10), mode: c.mode === 'nv' ? 'nv' : 'ql', ca, kh, mo, sx, at: Date.now() };
+  const cn = (Array.isArray(c.cn) ? c.cn : []).slice(0, 50).map(x => ({ id: s(x.id, 20), ten: s(x.ten, 80), dc: s(x.dc, 160) })).filter(x => x.id && x.ten); // 02/12/2026 1.0.7: chi nhánh, địa điểm làm việc
+  const can = {}; if (c.can && typeof c.can === 'object' && cn.length) { let k = 0; for (const iso of Object.keys(c.can).slice(0, 62)) { if (!ISO_RE.test(iso) || !mo.some(K => iso >= K.a && iso <= K.b)) continue; const D = c.can[iso] || {}; for (const id of Object.keys(D).slice(0, 20)) { if (!ca.some(x => x.id === id)) continue; for (const b of Object.keys(D[id] || {}).slice(0, 50)) { const v = D[id][b]; if (!cn.some(x => x.id === b) || !Array.isArray(v)) continue; ((can[iso] = can[iso] || {})[id] = can[iso][id] || {})[b] = [Math.max(0, Math.min(99, +v[0] || 0)), Math.max(0, Math.min(999, +v[1] || 0))]; if (++k > 3000) break; } } } } // 02/12/2026 1.0.7: số người cần / đã đăng ký theo chi nhánh (chỉ số đếm)
+  return { ky: s(c.ky, 10), mode: c.mode === 'nv' ? 'nv' : 'ql', ca, kh, mo, sx, cn, can, at: Date.now() };
 }
 function lichConf(LC, code) { const seg = String(code || '').split('+').map(id => LC.ca.find(x => x.id === id)).filter(Boolean).map(x => { const a = hm2min(x.vao), b0 = hm2min(x.ra); if (a == null || b0 == null) return null; return [a, b0 <= a ? b0 + 1440 : b0, x.id]; }).filter(Boolean).sort((p, q) => p[0] - q[0]);
   for (let i = 1; i < seg.length; i++) if (seg[i][0] < seg[i - 1][1]) return seg[i - 1][2] + ' và ' + seg[i][2] + ' trùng giờ'; return ''; }
 function lichCodeOk(LC, code) { if (!code) return true; if (LC.kh.some(x => x.k === code)) return true; const ids = String(code).split('+'); return ids.length <= 4 && ids.every(id => LC.ca.some(x => x.id === id)); }
+function cnClean(LC, code, c, iso, one) { // 1.0.7: {mã ca: [chi nhánh]} (đăng ký) hoặc {mã ca: chi nhánh} (đã chỉ định) – chỉ giữ ca có trong code, chi nhánh hợp lệ
+  if (!c || typeof c !== 'object' || !LC || !(LC.cn || []).length) return null; const ids = String(code || '').split('+'), o = {}; let n = 0;
+  for (const id of ids) { const ca = LC.ca.find(x => x.id === id); if (!ca) continue; const ok = v => LC.cn.some(b => b.id === v) && (!(ca.cn || []).length || ca.cn.includes(v));
+    if (one) { const v = String(c[id] || ''); if (ok(v)) { o[id] = v; n++; } } else { const L = (Array.isArray(c[id]) ? c[id] : []).map(String).filter(ok); if (L.length) { o[id] = [...new Set(L)].slice(0, 50); n++; } } }
+  return n ? JSON.stringify(o) : null;
+}
+function caDowOk(LC, code, iso) { const dw = new Date(iso + 'T00:00:00Z').getUTCDay(); for (const id of String(code || '').split('+')) { const ca = LC.ca.find(x => x.id === id); if (ca && Array.isArray(ca.dow) && ca.dow.length && !ca.dow.includes(dw)) return id; } return ''; }
 async function lichPush(db, body, allow) { // body: { cfg, ky: [{key, a, b}], list: [{ma, d: {iso: mã}}] }
-  const st = [], LC = body.cfg ? lichClean(body.cfg) : null; let n = 0;
+  const st = [], LC = body.cfg ? lichClean(body.cfg) : null; let n = 0; lichCfgCache = LC || lichCfg(Object.fromEntries(((await db.prepare("SELECT k, v FROM cfg WHERE k = 'lich_cfg'").all()).results || []).map(r => [r.k, r.v])));
   if (LC) st.push(db.prepare("INSERT INTO cfg (k, v) VALUES ('lich_cfg', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(LC)));
   const ky = (Array.isArray(body.ky) ? body.ky : []).slice(0, 20).filter(k => ISO_RE.test(k.a) && ISO_RE.test(k.b) && k.a <= k.b);
   const list = (Array.isArray(body.list) ? body.list : []).slice(0, 2000);
@@ -64,7 +73,7 @@ async function lichPush(db, body, allow) { // body: { cfg, ky: [{key, a, b}], li
     const ma = String(x.ma || '').toUpperCase(); if (!MA_RE.test(ma) || (allow && !allow(ma))) continue; const d = x.d || {};
     for (const k of ky) {
       st.push(db.prepare('DELETE FROM lich WHERE ma = ? AND ngay BETWEEN ? AND ?').bind(ma, k.a, k.b), db.prepare('DELETE FROM dk_ca WHERE ma = ? AND ngay BETWEEN ? AND ?').bind(ma, k.a, k.b));
-      Object.keys(d).forEach(iso => { if (!ISO_RE.test(iso) || iso < k.a || iso > k.b) return; const c = String(d[iso] || '').slice(0, 40); if (!c) return; st.push(db.prepare('INSERT INTO lich (ma, ngay, ca, ky) VALUES (?, ?, ?, ?) ON CONFLICT(ma, ngay) DO UPDATE SET ca = excluded.ca, ky = excluded.ky').bind(ma, iso, c, String(k.key || '').slice(0, 20))); n++; });
+      const LCx = LC || lichCfgCache; Object.keys(d).forEach(iso => { if (!ISO_RE.test(iso) || iso < k.a || iso > k.b) return; const c = String(d[iso] || '').slice(0, 40); if (!c) return; const cn = cnClean(LCx, c, (x.c || {})[iso], iso, true); st.push(db.prepare('INSERT INTO lich (ma, ngay, ca, ky, cn) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ma, ngay) DO UPDATE SET ca = excluded.ca, ky = excluded.ky, cn = excluded.cn').bind(ma, iso, c, String(k.key || '').slice(0, 20), cn)); n++; });
     }
   }
   for (let i = 0; i < st.length; i += 400) await db.batch(st.slice(i, i + 400));
@@ -75,8 +84,13 @@ async function hoSoPush(db, body, allow) {
   for (const x of (Array.isArray(body.list) ? body.list : []).slice(0, 2000)) { const ma = String(x.ma || '').toUpperCase(); if (!MA_RE.test(ma) || (allow && !allow(ma))) continue; const js = JSON.stringify(x.d || {}); if (js.length > 900000) continue; st.push(db.prepare('INSERT INTO ho_so (ma, du_lieu, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(ma, js, Date.now())); n++; }
   for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); return n;
 }
-async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return d; } catch (e) { return null; } }
-async function dkList(db, tu, allow) { return (await db.prepare('SELECT ma, ngay, ca, ky, t FROM dk_ca WHERE ngay >= ? ORDER BY ma, ngay').bind(tu).all()).results.filter(x => !allow || allow(x.ma)); }
+async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return hsUp(d); } catch (e) { return null; } }
+// 05/12/2026 (vá 1.0.9): mã người duyệt trong hồ sơ (ql, duyet, xem) đổi IN HOA như Mã NV trên máy chủ – phần mềm đặt Mã NV có chữ thường vẫn duyệt được
+const upMa = x => String(x == null ? '' : x).trim().toUpperCase();
+function hsUp(d) { if (!d || typeof d !== 'object') return d; if (d.ql) d.ql = upMa(d.ql); if (Array.isArray(d.duyet)) d.duyet = d.duyet.map(x => x && typeof x === 'object' ? { ...x, ma: upMa(x.ma) } : upMa(x)); if (Array.isArray(d.xem)) d.xem = d.xem.map(upMa); return d; }
+let lichCfgCache = null;
+function jsonOr(v) { if (!v) return null; try { return JSON.parse(v); } catch (e) { return null; } }
+async function dkList(db, tu, allow) { return (await db.prepare('SELECT ma, ngay, ca, ky, t, cn FROM dk_ca WHERE ngay >= ? ORDER BY ma, ngay').bind(tu).all()).results.filter(x => !allow || allow(x.ma)); }
 // 11/11 15:32: mỗi ngày tạo lại vài đơn mẫu đang chờ duyệt để quản lý trực tiếp thử Duyệt / Từ chối trên app (mỗi quản lý 1 đơn của 1 nhân viên dưới quyền)
 function demoDonCho(db, today, now) {
   const out = [], done = {}, LO = ['Nghỉ phép năm', 'Nghỉ việc riêng có lương', 'Nghỉ phép năm', 'Nghỉ không lương']; let i = 0;
@@ -174,9 +188,10 @@ function dtScore(t, ans) {
 async function hsLite(db, demo) {
   const by = {};
   try {
-    for (const r of (await db.prepare("SELECT ma, json_extract(du_lieu,'$.ten') ten, json_extract(du_lieu,'$.cty') cty, json_extract(du_lieu,'$.pb') pb, json_extract(du_lieu,'$.cd') cd, json_extract(du_lieu,'$.ql') ql, json_extract(du_lieu,'$.truong') truong, json_extract(du_lieu,'$.duyet') duyet FROM ho_so WHERE json_valid(du_lieu)").all()).results) {
+    for (const r of (await db.prepare("SELECT ma, json_extract(du_lieu,'$.ten') ten, json_extract(du_lieu,'$.cty') cty, json_extract(du_lieu,'$.pb') pb, json_extract(du_lieu,'$.cd') cd, json_extract(du_lieu,'$.ql') ql, json_extract(du_lieu,'$.truong') truong, json_extract(du_lieu,'$.duyet') duyet, json_extract(du_lieu,'$.xem') xem FROM ho_so WHERE json_valid(du_lieu)").all()).results) {
       let dz = null; try { dz = r.duyet ? JSON.parse(r.duyet) : null; } catch (e) { }
-      by[r.ma] = { ten: r.ten || '', cty: r.cty || '', pb: r.pb || '', cd: r.cd || '', ql: r.ql || '', truong: r.truong ? 1 : 0, duyet: Array.isArray(dz) && dz.length ? dz : null };
+      let xz = []; try { xz = r.xem ? JSON.parse(r.xem) : []; } catch (e) { } // 1.0.9: trưởng phòng cấp trên (phòng ban nhiều cấp)
+      by[r.ma] = { ten: r.ten || '', cty: r.cty || '', pb: r.pb || '', cd: r.cd || '', ql: upMa(r.ql), truong: r.truong ? 1 : 0, duyet: Array.isArray(dz) && dz.length ? dz.map(x => x && typeof x === 'object' ? { ...x, ma: upMa(x.ma) } : upMa(x)) : null, xem: Array.isArray(xz) ? xz.map(upMa) : [] }; // 05/12/2026: IN HOA
     }
   } catch (e) { }
   if (demo) for (const c of DEMO.cty) for (const e of c.ds) if (!by[e.ma] && e.hs) by[e.ma] = { ten: e.hs.ten || e.ten, cty: e.hs.cty || c.ten, pb: e.hs.pb || e.pb || '', cd: e.hs.cd || e.cd || '', ql: e.hs.ql || '', truong: e.hs.truong ? 1 : 0, duyet: Array.isArray(e.hs.duyet) && e.hs.duyet.length ? e.hs.duyet : null };
@@ -195,10 +210,26 @@ function nguoiDuyet(by, ma) {
   }
   return [...new Set(l)].filter(x => x && x !== ma && by[x]);
 }
-function duocDuyet(by, me, d) { return d.ma !== me && (d.duyet_ma === me || nguoiDuyet(by, d.ma).includes(me)); }
+// 07/12/2026 1.0.10: đơn người này đã xóa (ẩn) → lọc khỏi mọi danh sách đơn trả về cho người đó
+async function anSet(db, ma) { try { return new Set((await db.prepare('SELECT so FROM an_don WHERE ma = ?').bind(ma).all()).results.map(r => r.so)); } catch (e) { return new Set(); } }
+function anLoc(set, o, keys) { if (!set.size) return; keys.forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !(x && set.has(x.so))); }); }
+function duocDuyet(by, me, d) { return d.ma !== me && (upMa(d.duyet_ma) === me || nguoiDuyet(by, d.ma).includes(me)); } // 05/12/2026: đơn cũ lưu duyet_ma chữ thường
 async function donChoDuyet(db, by, me) {
   const pend = (await db.prepare("SELECT d.so, d.ma, n.ten, n.pb, d.loai, d.tu, d.den, d.so_ngay, d.buoi, d.ly_do, d.ban_giao, d.tao, d.duyet_ma FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai = 'Chờ duyệt' AND d.ma != ? ORDER BY d.tu LIMIT 400").bind(me).all()).results;
   return pend.filter(d => duocDuyet(by, me, d)).slice(0, 40).map(d => { const cung = nguoiDuyet(by, d.ma).filter(x => x !== me).map(x => by[x].ten); const { duyet_ma, ...o } = d; return { ...o, cung }; });
+}
+/* 10/12/2026 (1.0.11 – góp ý "Kế toán", Bảng ghim 08/12): đơn chờ duyệt kèm quỹ phép năm (qp: con, cho, da, tong, nam) của người gửi,
+   số ngày đã nghỉ năm nay theo loại (ls) và 3 đơn đã duyệt gần nhất (gan) – để người duyệt trên app cân nhắc. */
+async function donThem(db, list, demo) {
+  const mas = [...new Set(list.map(d => d.ma))].slice(0, 40); if (!mas.length) return list;
+  const ph = mas.map(() => '?').join(','), y0 = new Date(Date.now() + VN).getUTCFullYear() + '-01-01', qp = {}, ls = {}, gan = {};
+  const tuan = {}; // ngày làm trong tuần của người đó – để ước số ngày của đơn cũ chưa ghi so_ngay (đơn cả ngày gửi từ app)
+  try { (await db.prepare(`SELECT ma, json_extract(du_lieu,'$.qp') qp, json_extract(du_lieu,'$.lich.tuan') tuan, json_extract(du_lieu,'$.lich.sx') sx FROM ho_so WHERE ma IN (${ph}) AND json_valid(du_lieu)`).bind(...mas).all()).results.forEach(r => { try { if (r.qp) qp[r.ma] = JSON.parse(r.qp); } catch (e) { } try { tuan[r.ma] = r.sx ? [0, 1, 2, 3, 4, 5, 6] : r.tuan ? JSON.parse(r.tuan) : null; } catch (e) { } }); } catch (e) { }
+  const uoc = (ma, r) => { if (+r.so_ngay) return +r.so_ngay; if (r.buoi) return 0.5; const T = Array.isArray(tuan[ma]) && tuan[ma].length ? tuan[ma] : [1, 2, 3, 4, 5]; let n = 0, d = r.tu; for (let i = 0; i < 400 && d <= r.den; i++, d = addDaysIso(d, 1)) if (T.includes(isoDowW(d))) n++; return n; };
+  if (demo) mas.forEach(ma => { if (!qp[ma]) { const e = demoFind(ma); if (e && e.qp) qp[ma] = e.qp; } });
+  try { (await db.prepare(`SELECT so, ma, loai, tu, den, so_ngay, buoi FROM don WHERE trang_thai = 'Đã duyệt' AND den >= ? AND ma IN (${ph}) ORDER BY tu DESC`).bind(y0, ...mas).all()).results.forEach(r => { const n = uoc(r.ma, r); const L = ls[r.ma] = ls[r.ma] || {}; L[r.loai] = Math.round(((L[r.loai] || 0) + n) * 100) / 100; const g = gan[r.ma] = gan[r.ma] || []; if (g.length < 3) g.push({ loai: r.loai, tu: r.tu, den: r.den, so_ngay: n, buoi: r.buoi || '' }); }); } catch (e) { }
+  if (demo) mas.forEach(ma => { const e = demoFind(ma); if (!e) return; (e.don || []).filter(x => x.trang_thai === 'Đã duyệt' && String(x.den || '') >= y0).sort((a, b) => a.tu < b.tu ? 1 : -1).forEach(r => { const n = uoc(ma, r), L = ls[ma] = ls[ma] || {}; L[r.loai] = Math.round(((L[r.loai] || 0) + n) * 100) / 100; const g = gan[ma] = gan[ma] || []; if (g.length < 3) g.push({ loai: r.loai, tu: r.tu, den: r.den, so_ngay: n, buoi: r.buoi || '' }); }); });
+  return list.map(d => ({ ...d, qp: qp[d.ma] || null, ls: ls[d.ma] || {}, gan: gan[d.ma] || [], so_uoc: uoc(d.ma, d) }));
 }
 /* ===== 16/11/2026 – ĐƠN XIN ĐI MUỘN / VỀ SỚM (góp ý người dùng, anh Tuấn chốt: đơn vị tự bật/tắt và tự đặt quy tắc) =====
    Cấu hình của đơn vị đi kèm hồ sơ mỗi người (ho_so.du_lieu.xm), do Phần mềm quản lý nhân sự toàn diện gửi lên:
@@ -272,9 +303,10 @@ async function gtSyncUpd(db, cfg, url, req, body, now, okMa) { // phần mềm d
    LT: ngay, tu, den (giờ làm thêm dự kiến), gio. DC: ngay, ca_cu → ca_moi; ma_doi = đồng nghiệp đổi cùng (đồng nghiệp bấm đồng ý trước: trạng thái 'Chờ đồng ý' → 'Chờ duyệt').
    Người duyệt = người duyệt đơn nghỉ. Phần mềm kéo về (đổi ca được duyệt → phần mềm cập nhật lịch xếp ca; làm thêm được duyệt → căn cứ tính giờ tăng ca).
    Cấu hình kèm hồ sơ: HS.lt = { on }, HS.dc = { on } (chưa đặt: bật). */
-function dkCfgOf(HS, k) { const g = HS && HS[k]; return g && typeof g === 'object' ? { on: g.on ? 1 : 0 } : { on: 1 }; }
+function dkCfgOf(HS, k) { const g = HS && HS[k]; if (k === 'tu' || k === 'ms') return g && typeof g === 'object' ? { on: g.on ? 1 : 0, max: +g.max > 0 ? Math.round(+g.max) : 0 } : { on: 0, max: 0 }; /* 1.0.12: đề xuất tạm ứng (tu), mua sắm (ms) – chưa gửi cấu hình: tắt */ return g && typeof g === 'object' ? { on: g.on ? 1 : 0 } : { on: 1 }; }
 const DK_COLS = 'so, kieu, ma, ngay, tu, den, gio, ca_cu, ca_moi, ma_doi, doi_ok, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc';
-function dkTen(k) { return k === 'dc' ? 'Đơn đổi ca' : 'Đơn làm thêm giờ'; }
+function dkTen(k) { return k === 'dc' ? 'Đơn đổi ca' : k === 'tu' ? 'Đề xuất tạm ứng' : k === 'ms' ? 'Đề xuất mua sắm' : 'Đơn làm thêm giờ'; }
+function dkMoney(v) { return Math.round(+v || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
 async function dkChoDuyet(db, by, me) {
   const pend = (await db.prepare("SELECT x.so, x.kieu, x.ma, n.ten, n.pb, x.ngay, x.tu, x.den, x.gio, x.ca_cu, x.ca_moi, x.ma_doi, x.ly_do, x.tao, x.duyet_ma FROM don_khac x LEFT JOIN nv n ON n.ma = x.ma WHERE x.trang_thai = 'Chờ duyệt' AND x.ma != ? ORDER BY x.ngay LIMIT 400").bind(me).all()).results;
   return pend.filter(d => duocDuyet(by, me, d)).slice(0, 40).map(d => { const cung = nguoiDuyet(by, d.ma).filter(x => x !== me).map(x => by[x].ten); const { duyet_ma, ...o } = d; return { ...o, dk: 1, loai: dkTen(d.kieu), tu_ngay: d.ngay, ten_doi: d.ma_doi && by[d.ma_doi] ? by[d.ma_doi].ten : '', cung }; });
@@ -720,6 +752,8 @@ const DUP_MS = 120e3;          // bấm trùng cùng loại trong 2 phút → kh
 const DEF = { che_do: 'wifi_hoac_qr', ip_gio: '72', hien_ip: '1', ten_cty: 'Alpha Books', br_ten: 'Alpha Books', br_logo: ALPHA_LOGO_URI };
 
 const SCHEMA = [
+  // 07/12/2026 (1.0.10, anh): XÓA ĐƠN THEO TỪNG NGƯỜI – mỗi tài khoản ẩn đơn khỏi danh sách của mình; người khác vẫn thấy (lưu vết). Đơn không bị xóa khỏi cơ sở dữ liệu.
+  `CREATE TABLE IF NOT EXISTS an_don (ma TEXT NOT NULL, so TEXT NOT NULL, at INTEGER, PRIMARY KEY (ma, so))`,
   `CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS nv (ma TEXT PRIMARY KEY, ten TEXT NOT NULL, pin TEXT, salt TEXT, active INTEGER DEFAULT 1, fail INTEGER DEFAULT 0, lock_until INTEGER DEFAULT 0, created INTEGER)`,
   `CREATE TABLE IF NOT EXISTS phien (tok TEXT PRIMARY KEY, vai TEXT NOT NULL, ma TEXT, created INTEGER, last INTEGER, tb TEXT)`,
@@ -803,6 +837,7 @@ const MIGRATE_V9 = [
 ];
 const MIGRATE_V10 = ['ALTER TABLE don ADD COLUMN buoi TEXT']; // 01/12/2026 (1.0.6): đơn nghỉ nửa ngày – buoi = 'S' (sáng) | 'C' (chiều)
 const MIGRATE_V11 = ['ALTER TABLE nv ADD COLUMN pin_cap_at INTEGER']; // 11/12/2026: thời điểm cấp mã PIN tạm (hết hạn sau 48h nếu chưa đổi)
+const MIGRATE_V12 = ['ALTER TABLE dk_ca ADD COLUMN cn TEXT', 'ALTER TABLE lich ADD COLUMN cn TEXT']; // 02/12/2026 (upstream 1.0.7): ca theo chi nhánh – đăng ký nhiều chi nhánh {ca: [cn]}, đã chỉ định {ca: cn}
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -832,6 +867,10 @@ async function ensureSchema(db) {
   if ((v ? Number(v.v) : 0) < 11) {
     for (const sql of MIGRATE_V11) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '11') ON CONFLICT(k) DO UPDATE SET v = '11'").run();
+  }
+  if ((v ? Number(v.v) : 0) < 12) {
+    for (const sql of MIGRATE_V12) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '12') ON CONFLICT(k) DO UPDATE SET v = '12'").run();
   }
   schemaOk = true;
 }
@@ -1033,7 +1072,9 @@ async function qtScope(db, U) {
   const dv = su && Array.isArray(su.dv) ? su.dv.map(d => String((d && d.id) || '')).filter(Boolean) : 'all';
   const pb = su && Array.isArray(su.pb) ? su.pb.map(v => String(v)).filter(Boolean) : [];
   const q = Object.assign({}, role.q && typeof role.q === 'object' ? role.q : {}, su && su.qx && typeof su.qx === 'object' ? su.qx : {}); // 25/11/2026 1.0.5: phân quyền chi tiết từng tài khoản (su.qx) ghi đè quyền vai trò
-  return { sys: 0, role: role.id, w: !pb.length && Object.keys(q).some(k => q[k] === 's'), dv, pb, q,
+  const a = Object.assign({}, role.a && typeof role.a === 'object' ? role.a : {}, su && su.ax && typeof su.ax === 'object' ? su.ax : {}); // 1.0.11: quyền duyệt (xc = xếp ca)
+  const xc = !!pb.length && (a.xc === undefined ? role.id === 'tbp' : !!a.xc); // Trưởng bộ phận: mặc định có quyền xếp ca khi chưa đặt (giống phanquyen.js pqAv)
+  return { sys: 0, role: role.id, w: !pb.length && Object.keys(q).some(k => q[k] === 's'), dv, pb, q, a, xc,
     can: mods => !pb.length && mods.some(m => q[m] === 's'),
     unitOk: id => dv === 'all' || dv.includes(String(id)) };
 }
@@ -1049,7 +1090,13 @@ async function gzipB64(txt) { const u8 = new Uint8Array(await new Response(new B
 // Bản sao dữ liệu một công ty chỉ gồm các phòng ban được xem – chép đúng pqDeptClone của phần mềm (phanquyen.js) để máy chủ và giao diện cắt giống nhau
 const QT_EKEY = { NV: 'Mã NV', PB: 'Mã phòng ban', HD: 'Số hợp đồng', GT: 'Mã NV', QT: 'Mã dòng', DON: 'Số đơn' };
 function qtDeptClone(u, pbs) {
+  const all = {}; ((u && u.data && u.data.NV) || []).forEach(e => { all[String(e['Mã NV'])] = 1; }); // 10/12/2026 1.0.11: lấy danh sách đủ TRƯỚC khi cắt (trước đây cắt xong mới lấy → lịch xếp ca, dữ liệu theo Mã NV của phòng khác vẫn lọt xuống)
   const c = {}; Object.keys(u || {}).forEach(k => { if (k.charAt(0) !== '_') c[k] = u[k]; });
+  { // 1.0.11: phạm vi gồm cả phòng cấp dưới (giống pqDeptClone + pbDescG của phần mềm từ 1.0.9) – theo cột "Thuộc phòng ban" của danh mục phòng ban
+    const PB = (u && u.data && u.data.PB) || [], byCode = {}, kids = {}; PB.forEach(p => { if (p && p['Mã phòng ban'] != null && p['Tên phòng ban']) byCode[String(p['Mã phòng ban']).trim().toUpperCase()] = p['Tên phòng ban']; });
+    PB.forEach(p => { const n = p && p['Tên phòng ban'], cc = String((p && p['Thuộc phòng ban']) == null ? '' : p['Thuộc phòng ban']).trim().toUpperCase(), pn = cc ? byCode[cc] : ''; if (n && pn && pn !== n) (kids[pn] = kids[pn] || []).push(n); });
+    const q = pbs.map(x => String(x).trim()), seen = {}; for (let i = 0; i < q.length && i < 500; i++) { if (seen[q[i]]) continue; seen[q[i]] = 1; (kids[q[i]] || []).forEach(x => q.push(x)); } pbs = Object.keys(seen);
+  }
   const set = {}; pbs.forEach(p => { set[String(p).trim().toLowerCase()] = 1; });
   const inPb = v => !!set[String(v == null ? '' : v).trim().toLowerCase()];
   const codes = {}; ((c.data && c.data.NV) || []).forEach(e => { if (inPb(e['Phòng ban'])) codes[String(e['Mã NV'])] = 1; });
@@ -1057,12 +1104,11 @@ function qtDeptClone(u, pbs) {
   const cut = d => { if (!d) return; Object.keys(d).forEach(k => { const v = d[k]; if (Array.isArray(v)) d[k] = v.filter(keep(k)); else if (v && typeof v === 'object') Object.keys(v).forEach(ym => { if (Array.isArray(v[ym])) v[ym] = v[ym].filter(keep(k)); }); }); };
   cut(c.data); cut(c.base);
   Object.keys(c.ovr || {}).forEach(t => { const o2 = c.ovr[t] || {}; Object.keys(o2).forEach(k => { const row = o2[k] && o2[k].row, code = QT_EKEY[t] === 'Mã NV' ? k : row && row['Mã NV']; if (code != null && code !== '' && !codes[String(code)]) delete o2[k]; }); });
-  const all = {}; ((u && u.data && u.data.NV) || []).forEach(e => { all[String(e['Mã NV'])] = 1; });
   const out = code => { code = String(code == null ? '' : code); return !!all[code] && !codes[code]; };
   const prune = (o, depth) => {
     if (!o || typeof o !== 'object' || depth < 0) return o;
     if (Array.isArray(o)) { for (let i = o.length - 1; i >= 0; i--) { const r = o[i]; if (r && typeof r === 'object' && !Array.isArray(r) && (out(r.nv) || out(r['Mã NV']) || out(r.id) || out(r.ma) || (r.pb != null && r.pb !== '' && !r.nv && typeof r.pb === 'string' && !inPb(r.pb) && ('start' in r || 'gid' in r)))) o.splice(i, 1); else prune(r, depth - 1); } return o; }
-    Object.keys(o).forEach(k => { if (out(k)) delete o[k]; else prune(o[k], depth - 1); });
+    Object.keys(o).forEach(k => { if (out(k) || (k.indexOf('|') > 0 && out(k.split('|')[0]))) delete o[k]; /* 1.0.11: khóa dạng 'Mã NV|ngày' */ else prune(o[k], depth - 1); });
     return o;
   };
   if (c.td) { const keepRq = {}; c.td.rq = (c.td.rq || []).filter(r => { const k = inPb(r.pb); if (k) keepRq[r.id] = 1; return k; }); c.td.cd = (c.td.cd || []).filter(x => !!keepRq[x.rq]); }
@@ -1145,9 +1191,9 @@ function qtSanitizeUnit(u, QS) {
 // /api/sync/* gọi bằng phiên đăng nhập trang quản trị: thao tác ghi cần quyền SỬA một trong các tính năng sau (ccwifi = Chấm công Wi‑Fi, nơi chạy tự động đồng bộ)
 const QT_SYNC_MODS = {
   'nhan-vien': ['ccwifi', 'appnv', 'nv'], pin: ['ccwifi', 'appnv', 'nv'], 'doi-ma': ['ccwifi', 'appnv', 'nv'], 'mo-khoa': ['ccwifi', 'appnv', 'nv'],
-  cong: ['ccwifi', 'cc'], 'don-cap-nhat': ['ccwifi', 'np', 'cc'], 'xm-cap-nhat': ['ccwifi', 'cc', 'np'], 'gt-cap-nhat': ['ccwifi', 'cc', 'np'], 'dk-cap-nhat': ['ccwifi', 'cc', 'np', 'tlsx'], lich: ['ccwifi', 'cc', 'tlsx'],
+  cong: ['ccwifi', 'cc'], 'don-cap-nhat': ['ccwifi', 'np', 'cc'], 'xm-cap-nhat': ['ccwifi', 'cc', 'np'], 'gt-cap-nhat': ['ccwifi', 'cc', 'np'], 'dk-cap-nhat': ['ccwifi', 'cc', 'np', 'tlsx'], lich: ['ccwifi', 'cc', 'tlsx'], 'ip-dd': ['ccwifi', 'tlsx'],
   phieu: ['ccwifi', 'phieuluong', 'bl', 'chiluong'], 'phieu-tra-loi': ['ccwifi', 'phieuluong', 'bl', 'chiluong'],
-  'ho-so': ['ccwifi', 'nv', 'hoso', 'hd', 'appnv'], 'kho-file': ['ccwifi', 'nv', 'hoso', 'hd'], 'kho-xoa': ['ccwifi', 'nv', 'hoso', 'hd']
+  'ho-so': ['ccwifi', 'nv', 'hoso', 'hd', 'appnv'], 'kho-file': ['ccwifi', 'nv', 'hoso', 'hd'], 'kho-xoa': ['ccwifi', 'nv', 'hoso', 'hd'], 'anh-dat': ['ccwifi', 'nv', 'hoso', 'appnv']
 };
 // phần phân quyền dùng để so: chỉ quản trị viên được đổi (bỏ các trường thay đổi khi dùng bình thường, như lần đăng nhập gần nhất)
 function pqCore(pq) { if (!pq) return null; return { on: !!pq.on, roles: pq.roles || [], users: (pq.users || []).map(u => ({ id: u.id, nv: u.nv || '', user: u.user, role: u.role, dv: u.dv, pb: u.pb, off: !!u.off, qx: u.qx || null, ax: u.ax || null })) }; }
@@ -1155,6 +1201,65 @@ function pqCore(pq) { if (!pq) return null; return { on: !!pq.on, roles: pq.role
 const DEMO_QT = { DS001: 'gd', SG001: 'gd', DS002: 'kt', DS004: 'ns', SG002: 'ns' }, DEMO_QT_T = { gd: 'Giám đốc', kt: 'Kế toán lương', ns: 'Nhân sự', tbp: 'Trưởng bộ phận' };
 function demoQtOf(ma) { const r = DEMO_QT[ma] || (demoFind(ma) && (demoFind(ma).hs || {}).truong ? 'tbp' : ''); return r ? { r, t: DEMO_QT_T[r], sys: 0 } : null; }
 
+/* 10/12/2026 (1.0.11): XẾP CA THEO TỪNG Ô vào dữ liệu công ty trên máy chủ (unit:<id>) – dùng chung cho trưởng bộ phận ở phần mềm (/api/qt/xep-ca)
+   và trên ứng dụng nhân viên (/api/xep-ca). ok = { Mã NV: 1 } người được xếp (null = không giới hạn). khoaChan: true = không sửa ô thuộc kỳ đã khóa. */
+async function xcLoad(db, k) {
+  const row = await db.prepare('SELECT ver, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return { loi: 'Chưa có dữ liệu công ty trên máy chủ.', st: 404 };
+  try { const raw = await qtKvText(db, k); return { row, u: JSON.parse(row.z ? await gunzipB64(raw) : raw) }; } catch (e) { return { loi: 'Không đọc được dữ liệu công ty trên máy chủ.', st: 500 }; }
+}
+function xcPbSet(u, pbs) { // người thuộc các phòng ban (gồm phòng cấp dưới theo cột Thuộc phòng ban)
+  const PB = (u.data && u.data.PB) || [], byCode = {}, kids = {}; PB.forEach(p => { if (p && p['Mã phòng ban'] != null && p['Tên phòng ban']) byCode[String(p['Mã phòng ban']).trim().toUpperCase()] = p['Tên phòng ban']; });
+  PB.forEach(p => { const n = p && p['Tên phòng ban'], c = String((p && p['Thuộc phòng ban']) == null ? '' : p['Thuộc phòng ban']).trim().toUpperCase(), pn = c ? byCode[c] : ''; if (n && pn && pn !== n) (kids[pn] = kids[pn] || []).push(n); });
+  const set = {}, q = pbs.slice(); for (let i = 0; i < q.length && i < 500; i++) { const n = String(q[i]).trim(); if (set[n.toLowerCase()]) continue; set[n.toLowerCase()] = 1; (kids[n] || []).forEach(x => q.push(x)); }
+  const ok = {}; ((u.data && u.data.NV) || []).forEach(e => { if (set[String(e['Phòng ban'] == null ? '' : e['Phòng ban']).trim().toLowerCase()]) ok[String(e['Mã NV'])] = 1; }); return ok;
+}
+function xcLich(u) { const L = u.lich = u.lich && typeof u.lich === 'object' ? u.lich : { v: 0 }; ['d', 'pub', 'reg', 'duyet', 'ntf', 'cfg'].forEach(x => { if (!L[x] || typeof L[x] !== 'object') L[x] = {}; }); if (!Array.isArray(L.log)) L.log = []; return L; }
+function xcLocked(L, iso) { const P = L.pub || {}, d = new Date(iso + 'T00:00:00Z'), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); const m = d.toISOString().slice(0, 10), t = iso.slice(0, 7) + '-01'; return !!((P[iso] && ((P[iso].ky || 'tuan') === 'ngay' || !P[iso].ky)) || (P[m] && (P[m].ky || 'tuan') === 'tuan') || (P[t] && P[t].ky === 'thang')); }
+async function xcSave(db, k, L0, U, ok, items0, log0, khoaChan, what, now) {
+  const u = L0.u, items = (Array.isArray(items0) ? items0 : []).slice(0, 3000); if (!items.length) return { ok: true, n: 0 };
+  const L = xcLich(u); let n = 0, bo = 0, ngoai = 0, khoa = 0; const done = {};
+  for (const x of items) {
+    const id = String((x && x.id) || ''), iso = String((x && x.iso) || ''), nw = String((x && x.nw) == null ? '' : x.nw).slice(0, 24);
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(iso) || /[<>"]/.test(nw)) { bo++; continue; }
+    if (ok && !ok[id]) { bo++; ngoai++; continue; }
+    if (khoaChan && xcLocked(L, iso)) { bo++; khoa++; continue; }
+    const M = L.d[id] = L.d[id] && typeof L.d[id] === 'object' ? L.d[id] : {}, old = M[iso] || ''; if (nw) M[iso] = nw; else delete M[iso];
+    const nd = x.nd && typeof x.nd === 'object' && !Array.isArray(x.nd) ? x.nd : null;
+    if (nd || (L.dcn && L.dcn[id] && L.dcn[id][iso])) { L.dcn = L.dcn && typeof L.dcn === 'object' ? L.dcn : {}; if (nd) { const o = {}; Object.keys(nd).slice(0, 6).forEach(c => { o[String(c).slice(0, 24)] = String(nd[c]).slice(0, 60); }); (L.dcn[id] = L.dcn[id] || {})[iso] = o; } else if (L.dcn[id]) { delete L.dcn[id][iso]; if (!Object.keys(L.dcn[id]).length) delete L.dcn[id]; } }
+    n++; done[id + '|' + iso] = old;
+  }
+  if (ngoai) await qtLog(db, U, 'từ chối xếp ca', k, ngoai + ' ô của người ngoài phạm vi');
+  if (!n) return { ok: true, n: 0, bo, ly: khoa ? 'Kỳ đã khóa – nhờ nhân sự sửa.' : 'Người ngoài phòng ban bạn phụ trách.' };
+  const lg = Array.isArray(log0) ? log0 : null, by = U.ten || U.ma || '', at = new Date(now + VN).toISOString().slice(0, 19).replace('T', ' ').replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1');
+  if (lg) lg.slice(0, 400).forEach(g => { if (!g || !(String(g.id) + '|' + String(g.iso) in done)) return; L.log.push({ at: String(g.at || at).slice(0, 20), by, id: String(g.id).slice(0, 40), iso: String(g.iso).slice(0, 10), old: String(g.old || '').slice(0, 24), nw: String(g.nw || '').slice(0, 24), why: String(g.why || '').slice(0, 160), what2: String(g.what2 || '').slice(0, 40), cn: g.cn ? String(g.cn).slice(0, 120) : undefined }); });
+  else Object.keys(done).forEach(key => { const [id, iso] = key.split('|'); L.log.push({ at, by, id, iso, old: done[key], nw: (L.d[id] || {})[iso] || '', why: '', what2: 'app' }); });
+  if (L.log.length > 800) L.log.splice(0, L.log.length - 800);
+  L.v = (+L.v || 0) + 1; u.ver = (+u.ver || 0) + 1;
+  let v = JSON.stringify(u); if (L0.row.z) v = await gzipB64(v);
+  const ver = L0.row.ver + 1, CH = 400000, st = [db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k)]; let np = 0;
+  for (let i = 0; i < v.length || i === 0; i += CH) { st.push(db.prepare('INSERT INTO qt_part (k, i, v) VALUES (?, ?, ?)').bind(k, np++, v.slice(i, i + CH))); if (!v.length) break; }
+  st.push(db.prepare('UPDATE qt_kv SET ver = ?, at = ?, nguoi = ?, n = ?, size = ? WHERE k = ?').bind(ver, now, by, np, v.length, k));
+  // cùng cách ghi với /api/qt/kv: phần dữ liệu trước, số phiên bản sau – máy quản trị đang mở thấy phiên bản mới và tự gộp theo từng ô (maychu.js svMg)
+  for (let i = 0; i < st.length; i += 4) await db.batch(st.slice(i, i + 4));
+  await qtLog(db, U, 'xếp ca', k, n + ' ô' + (what ? ' – ' + String(what).slice(0, 80) : ''));
+  return { ok: true, n, bo, ver, ly: bo ? (khoa ? 'Có ô thuộc kỳ đã khóa – nhờ nhân sự sửa.' : 'Có ô của người ngoài phòng ban bạn phụ trách.') : '' };
+}
+// công ty (unit:<id>) chứa Mã NV – ho_so.uid (phần mềm gửi từ 1.0.11) hoặc dò các khối dữ liệu công ty
+async function xcUnitOf(db, ma, uid, also) {
+  if (uid && /^[A-Za-z0-9._-]{1,80}$/.test(uid)) { const r = await db.prepare('SELECT k FROM qt_kv WHERE k = ?').bind('unit:' + uid).first(); if (r) return 'unit:' + uid; }
+  for (const r of (await db.prepare("SELECT k FROM qt_kv WHERE k LIKE 'unit:%'").all()).results) { const L0 = await xcLoad(db, r.k); const want = new Set([ma].concat(also || [])); if (!L0.loi && ((L0.u.data && L0.u.data.NV) || []).some(e => want.has(String(e['Mã NV'] || '').toUpperCase()))) return r.k; }
+  return '';
+}
+// 1.0.11: trưởng bộ phận được xếp ca trên app không – { ok, ly, ppl: [Mã NV IN HOA thuộc khối sản xuất], LC }
+async function xcAllow(db, BY, me, tv, demo) {
+  const cfg = await getCfg(db), LC = lichCfg(cfg); if (!LC || !(LC.ca || []).length) return { ok: false, ly: 'Nhân sự chưa gửi danh mục ca lên máy chủ (Xếp ca làm → Thông báo lịch tới app một lần).' };
+  const sx = {}; (LC.sx || []).forEach(m => { sx[String(m).toUpperCase()] = 1; }); const ppl = tv.filter(m => sx[m]); if (!ppl.length) return { ok: false, ly: 'Không có người làm theo ca trong bộ phận của bạn.' };
+  if (demo) return { ok: false, ly: 'Bản dùng thử.' };
+  const nv = await db.prepare('SELECT ma, ten, qt FROM nv WHERE ma = ?').bind(me).first(), q = qtOf(nv); let QX = null;
+  if (q) { QX = await qtScope(db, { ma: me, ten: nv.ten, r: q.r || '', sys: q.sys ? 1 : 0 }); if (QX.sys || QX.xc || QX.can(['tlsx'])) return { ok: true, ppl, LC }; if (!QX.none && QX.a && QX.a.xc === 0) return { ok: false, ly: 'Vai trò của bạn chưa có quyền xếp ca.' }; }
+  if (BY[me] && BY[me].truong) return { ok: true, ppl, LC };
+  return { ok: false, ly: 'Chỉ trưởng bộ phận xếp ca cho bộ phận mình.' };
+}
 /* ---------- API ---------- */
 async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
@@ -1243,6 +1348,7 @@ async function api(req, env, url) {
     }
     // 11/11: lịch xếp ca – phần mềm nhân sự (dữ liệu mẫu) gửi lịch đã thông báo, kéo lịch nhân viên đăng ký
     if (r === 'lich' && req.method === 'POST') return jc({ ok: true, n: await lichPush(db, body, ma => !!demoFind(ma)) });
+    if (r === 'ip-dd') return jc(req.method === 'POST' ? { ok: true, demo: 1, n: 0 } : { ok: true, demo: 1, list: [], ip_may: ip }); // 02/12/2026 1.0.7: bản thử dùng chung – IP chi nhánh chỉ lưu trong phần mềm
     if (r === 'ho-so' && req.method === 'POST') return jc({ ok: true, n: await hoSoPush(db, body, ma => !!demoFind(ma)) });
     if (r === 'dk-ca') return jc({ ok: true, list: await dkList(db, String(url.searchParams.get('tu') || isoVN(now - 7 * 864e5)), ma => !!demoFind(ma)) });
     if (r === 'hn-xong') return jc({ ok: true, list: (await db.prepare('SELECT ma, sid, x, at FROM hn_xong').all()).results.filter(x => demoFind(x.ma)) });
@@ -1370,6 +1476,20 @@ async function api(req, env, url) {
       const rows = (await punchesBetween(db, from, to)).filter(x => !x.huy).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
       return jc({ ok: true, list: rows });
     }
+    if (r === 'xoa-don' && req.method === 'POST') { // 07/12/2026 1.0.10 (góp ý người dùng): Quản trị xóa hẳn đơn – mất ở app mọi người, lưu vết ở nhật ký thao tác (qt_log)
+      const so = String(body.so || '').trim().slice(0, 60); if (!so) return jc({ ok: false, loi: 'Thiếu số đơn.' }, 400);
+      const LU = viaQt ? await qtUser(db, req) : { ma: 'phan-mem', ten: String(body.nguoi || '').slice(0, 60) };
+      if (viaQt && !(await qtScope(db, LU)).sys) { await qtLog(db, LU, 'từ chối xóa đơn', so, 'không phải Quản trị hệ thống'); return jc({ ok: false, loi: 'Chỉ Quản trị hệ thống mới xóa hẳn được đơn.' }, 403); }
+      let n = 0, tom = '';
+      for (const t of ['don', 'xin_muon', 'giai_trinh', 'don_khac']) {
+        const x = await db.prepare('SELECT * FROM ' + t + ' WHERE so = ?').bind(so).first(); if (!x) continue;
+        tom = [t, x.ma, x.loai || x.kieu || '', x.tu || x.ngay || '', x.den || '', x.trang_thai || '', x.ly_do || ''].join(' · ');
+        await db.prepare('DELETE FROM ' + t + ' WHERE so = ?').bind(so).run(); n++;
+      }
+      await db.batch([db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(so), db.prepare('DELETE FROM an_don WHERE so = ?').bind(so)]);
+      await qtLog(db, LU, 'xóa hẳn đơn', so, n ? tom : 'không có trên máy chủ');
+      return jc({ ok: true, n });
+    }
     if (r === 'don') {
       const tu = String(url.searchParams.get('tu') || '2000-01-01');
       return jc({ ok: true, list: (await db.prepare('SELECT * FROM don WHERE den >= ? ORDER BY tao').bind(tu).all()).results });
@@ -1456,10 +1576,31 @@ async function api(req, env, url) {
       return jc({ ok: true });
     }
     if (r === 'lich' && req.method === 'POST') return jc({ ok: true, n: await lichPush(db, body, null) });
+    if (r === 'ip-dd') { // 02/12/2026 1.0.7: IP Wi-Fi theo chi nhánh – phần mềm xem trạng thái, thiết lập nhanh (ghi như IP thêm tay ở trang Quản lý)
+      if (req.method === 'POST') {
+        const dd = String(body.dd || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!dd) return bad('Thiếu tên chi nhánh.');
+        if (body.doi_ten) { await db.prepare('UPDATE ip_vp SET dd = ? WHERE dd = ?').bind(dd, String(body.doi_ten).slice(0, 60)).run(); return jc({ ok: true }); }
+        const ips = [...new Set((Array.isArray(body.ips) ? body.ips : []).map(x => String(x).trim()).filter(x => /^[0-9a-fA-F:.]{2,45}$/.test(x)))].slice(0, 30), st = [];
+        const cur = (await db.prepare("SELECT ip FROM ip_vp WHERE dd = ? AND nguon = 'tay'").bind(dd).all()).results.map(x => x.ip);
+        cur.filter(x => !ips.includes(x)).forEach(x => st.push(db.prepare('DELETE FROM ip_vp WHERE ip = ?').bind(x)));
+        ips.forEach(x => st.push(db.prepare("INSERT INTO ip_vp (ip, nguon, first, last, dd) VALUES (?, 'tay', ?, ?, ?) ON CONFLICT(ip) DO UPDATE SET nguon = 'tay', last = excluded.last, dd = excluded.dd").bind(x, now, now, dd)));
+        if (st.length) await db.batch(st); return jc({ ok: true, n: ips.length });
+      }
+      const L = await officeIPs(db, cfg, now); return jc({ ok: true, list: L.map(x => ({ ip: x.ip, dd: x.dd || '', nguon: x.nguon, hieu_luc: x.hieu_luc ? 1 : 0 })), ip_may: ip });
+    }
     if (r === 'ho-so' && req.method === 'POST') return jc({ ok: true, n: await hoSoPush(db, body, null) });
     if (r === 'hn-xong') return jc({ ok: true, list: (await db.prepare('SELECT ma, sid, x, at FROM hn_xong').all()).results }); // 12/11: việc hội nhập người mới xác nhận trên app
     if (r === 'dt-kq') return jc({ ok: true, list: (await db.prepare('SELECT ma, kh, du_lieu, at FROM dt_kq').all()).results }); // 12/11 16:30: kết quả học trên app
     if (r === 'kho-ids') return jc({ ok: true, ids: (await db.prepare('SELECT id FROM kho_file').all()).results.map(x => x.id) });
+    // 08/12/2026 1.0.10 (góp ý người dùng): ảnh đại diện đồng bộ 2 chiều với Phần mềm nhân sự – dùng chung bảng anh với app nhân viên (/api/anh-dai-dien)
+    if (r === 'anh-ds') return jc({ ok: true, list: (await db.prepare('SELECT ma, at FROM anh').all()).results });
+    if (r === 'anh-lay') { const a = await db.prepare('SELECT data, at FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); return jc(a ? { ok: true, data: a.data, at: a.at } : { ok: false, loi: 'Không có ảnh' }); }
+    if (r === 'anh-dat' && req.method === 'POST') {
+      const ma = String(body.ma || '').toUpperCase(); if (!MA_RE.test(ma)) return jc({ ok: false, loi: 'Mã NV không hợp lệ' }, 400);
+      if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(ma).run(); return jc({ ok: true, at: 0 }); }
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return jc({ ok: false, loi: 'Ảnh không hợp lệ hoặc quá lớn' }, 400);
+      await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(ma, m[1], now).run(); return jc({ ok: true, at: now });
+    }
     if (r === 'kho-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String); for (let i = 0; i < ids.length; i += 50) await db.batch(ids.slice(i, i + 50).map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id))); return jc({ ok: true, n: ids.length }); }
     if (r === 'kho-file' && req.method === 'POST') {
       const id = String(body.id || '').slice(0, 80), ma = String(body.ma || '').toUpperCase(), data = String(body.data || ''); if (!id || !MA_RE.test(ma) || !data) return jc({ ok: false, loi: 'Thiếu dữ liệu file' }, 400);
@@ -1627,16 +1768,20 @@ async function api(req, env, url) {
       const h = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const msg = { from: cfg.mail_name ? cfg.mail_name + ' <' + cfg.mail_from + '>' : cfg.mail_from, to: [to], subject, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
       if (cfg.mail_reply) msg.reply_to = cfg.mail_reply;
+      // 1.0.10: tệp đính kèm (phiếu đánh giá thử việc…) – tối đa 3 tệp, tổng ~3 MB
+      if (Array.isArray(body.files) && body.files.length) { const fs2 = body.files.slice(0, 3).filter(f => f && f.name && typeof f.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(f.data)); if (fs2.reduce((t, f) => t + f.data.length, 0) > 4200000) return bad('Tệp đính kèm quá lớn (tối đa khoảng 3 MB).'); if (fs2.length) msg.attachments = fs2.map(f => ({ filename: String(f.name).replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 120), content: f.data })); }
       let rs, j = {};
       try { rs = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.mail_key, 'content-type': 'application/json' }, body: JSON.stringify(msg) }); j = await rs.json().catch(() => ({})); }
       catch (e) { return bad('Không kết nối được Resend. Thử lại sau ít phút.', 502); }
       if (!rs.ok) return bad('Resend chưa gửi được: ' + String(j.message || j.name || ('mã ' + rs.status)).slice(0, 300), 502);
       return json({ ok: true, id: j.id || '' });
     }
-    if (r === 'du-lieu') return json({ ok: true, now, list: (await db.prepare('SELECT k, ver, at, nguoi, z, meta, size FROM qt_kv ORDER BY k').all()).results.filter(x => !(x.k.indexOf('unit:') === 0 && !QS.unitOk(x.k.slice(5)))).map(x => ({ ...x, ver: QS.pb.length && x.k.indexOf('unit:') === 0 ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null })) }); // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
+    const kskOk = QS && (QS.sys || QS.q.ksk === 'x' || QS.q.ksk === 's'), kskFile = x => { if (x.k.indexOf('kho:') !== 0 || !x.meta) return false; try { return (typeof x.meta === 'string' ? JSON.parse(x.meta) : x.meta).kho === 'ksk'; } catch (e) { return false; } }; // 10/12/2026 1.0.11: file giấy khám sức khỏe – chỉ tài khoản có quyền Khám sức khỏe định kỳ
+    if (r === 'du-lieu') return json({ ok: true, now, list: (await db.prepare('SELECT k, ver, at, nguoi, z, meta, size FROM qt_kv ORDER BY k').all()).results.filter(x => !(x.k.indexOf('unit:') === 0 && !QS.unitOk(x.k.slice(5))) && !(kskFile(x) && !kskOk)).map(x => ({ ...x, ver: QS.pb.length && x.k.indexOf('unit:') === 0 ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null })) }); // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
     if (r === 'nhat-ky') { if (!QS.sys) return bad('Chỉ Quản trị hệ thống xem được nhật ký thao tác.', 403); return json({ ok: true, list: (await db.prepare('SELECT at, ma, ten, hd, k, kq FROM qt_log ORDER BY id DESC LIMIT 1000').all()).results }); }
     if (r === 'kv' && req.method === 'GET') {
-      const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
+      const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z, meta FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
+      if (kskFile(row) && !kskOk) { await qtLog(db, U, 'từ chối đọc', k, 'file khám sức khỏe – không có quyền'); return bad('Tài khoản không có quyền xem file khám sức khỏe.', 403); }
       if (k.indexOf('unit:') === 0 && !QS.unitOk(k.slice(5))) { await qtLog(db, U, 'từ chối đọc', k, 'công ty không được giao'); return bad('Tài khoản không được giao công ty này.', 403); }
       if (k.indexOf('unit:') === 0) { // giới hạn phòng ban & lọc dữ liệu nhạy cảm (bảng lương, CCCD, hợp đồng)
         let raw = await qtKvText(db, k);
@@ -1657,6 +1802,20 @@ async function api(req, env, url) {
       }
       const parts = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v);
       return json({ ok: true, k, ver: row.ver, at: row.at, nguoi: row.nguoi, z: row.z, v: parts.join('') });
+    }
+    /* 10/12/2026 (1.0.11 – góp ý HR khách sạn): TRƯỞNG BỘ PHẬN XẾP CA PHÒNG MÌNH.
+       Tài khoản giới hạn phòng ban + quyền xc gửi đúng các ô lịch vừa đổi { k: 'unit:<id>', items: [{ id: Mã NV, iso, nw: mã ca | '', nd: chi nhánh | null }], log: [...] }.
+       Máy chủ: chỉ nhận người thuộc phòng ban được xem (gồm phòng con), bỏ ô thuộc kỳ đã khóa, gộp từng ô vào lich của công ty rồi lưu phiên bản mới (máy khác tự gộp khi lưu). */
+    if (r === 'xep-ca' && req.method === 'POST') {
+      const QX = await qtScope(db, U); if (QX.none) return bad('Tài khoản chưa được gán vai trò.', 403);
+      const k = String(body.k || ''); if (!/^unit:[A-Za-z0-9._-]{1,80}$/.test(k)) return bad('Thiếu công ty.');
+      if (!QX.unitOk(k.slice(5))) { await qtLog(db, U, 'từ chối xếp ca', k, 'công ty không được giao'); return bad('Tài khoản không được giao công ty này.', 403); }
+      if (!QX.sys && !QX.xc && !QX.can(['tlsx'])) { await qtLog(db, U, 'từ chối xếp ca', k, 'không có quyền xếp ca'); return bad('Tài khoản chưa có quyền xếp ca – nhờ quản trị viên tích "Xếp ca làm" trong Phân quyền tài khoản.', 403); }
+      const L0 = await xcLoad(db, k); if (L0.loi) return bad(L0.loi, L0.st);
+      if (!QX.sys && !QX.can(['tlsx']) && L0.u.lich && L0.u.lich.cfg && +L0.u.lich.cfg.tbpApp === 0) return bad('Công ty đang tắt trưởng bộ phận xếp ca.', 403);
+      const ok = QX.pb.length ? xcPbSet(L0.u, QX.pb) : null;
+      const R = await xcSave(db, k, L0, U, ok, body.items, body.log, !QX.sys && !QX.can(['tlsx']), body.what, now);
+      return R.loi ? bad(R.loi, R.st || 400) : json(R);
     }
     if (r === 'kv' && req.method === 'POST') {
       const k = String(body.k || ''); if (!/^(settings|units|done|ndhist|(kho|unit):[A-Za-z0-9._-]{1,80})$/.test(k)) return bad('Khóa dữ liệu không hợp lệ.');
@@ -1686,6 +1845,7 @@ async function api(req, env, url) {
       const meta = body.meta ? JSON.stringify(body.meta).slice(0, 4000) : null;
       st.push(db.prepare('INSERT INTO qt_kv (k, ver, at, nguoi, n, z, meta, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET ver = excluded.ver, at = excluded.at, nguoi = excluded.nguoi, n = excluded.n, z = excluded.z, meta = excluded.meta, size = excluded.size').bind(k, ver, now, U.ten, n, z, meta, v.length));
       for (let i = 0; i < st.length; i += 4) await db.batch(st.slice(i, i + 4));
+      if (k === 'settings' && !z) { try { const ah = JSON.parse(v).appHide || {}; await setCfg(db, { app_an: ['lich', 'cong', 'don', 'luong', 'hoc'].filter(x => ah[x]).join(',') }); } catch (e) { } } // 1.0.8 (03/12/2026): ẩn mục trên app nhân viên
       if (k === 'settings' && !z) { try { const br = JSON.parse(v).brand || {}, lg = String(br.logo || ''); await setCfg(db, { br_ten: String(br.name || '').slice(0, 40), br_logo: /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.test(lg) && lg.length < 250000 ? lg : '' }); } catch (e) { } } // 16/11/2026: thương hiệu riêng → app nhân viên, trang đăng nhập
       if (k === 'units' && !z) { try { const units = JSON.parse(v) || []; const brands = {}; for (const u of units) { if (u && (u.name || u.id)) { const ub = u.brand || {}; brands[u.name] = { id: u.id, name: ub.name || u.name, sub: ub.sub || '', logo: ub.logo || '', color: ub.color || '' }; if (u.id) brands[u.id] = brands[u.name]; } } await setCfg(db, { cty_brands: JSON.stringify(brands) }); } catch (e) { } }
       await qtLog(db, U, 'lưu dữ liệu', k + ' (bản ' + ver + ')', 'ok');
@@ -1819,15 +1979,20 @@ async function api(req, env, url) {
       later(req, pushTo(db, cfg, url.origin, [o.ma], { t: s.nv.ten + (ok ? ' đồng ý đổi ca' : ' không đồng ý đổi ca'), b: o.ngay.slice(8) + '/' + o.ngay.slice(5, 7) + (ok ? ' · chờ quản lý duyệt' : ''), u: '/?tab=don', tag: so }));
       return json({ ok: true });
     }
-    const HS = await hsOf(db, s.nv.ma, demo), kieu = body.kieu === 'dc' ? 'dc' : 'lt', C = dkCfgOf(HS, kieu);
+    const HS = await hsOf(db, s.nv.ma, demo), kieu = ['dc', 'tu', 'ms'].includes(body.kieu) ? body.kieu : 'lt', C = dkCfgOf(HS, kieu);
     if (!C.on) return bad('Công ty chưa dùng ' + dkTen(kieu).toLowerCase() + ' trên app.');
     const ngay = String(body.ngay || ''), today = isoVN(now), okT = t => /^\d{2}:\d{2}$/.test(t) && hm2min(t) < 1440, ly = String(body.ly_do || '').trim().slice(0, 300);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return bad('Chọn ngày.');
     if (ngay < addDaysIso(today, -31) || ngay > addDaysIso(today, 92)) return bad('Ngày phải trong khoảng 1 tháng trước đến 3 tháng tới.');
-    const trung = await db.prepare("SELECT so FROM don_khac WHERE ma = ? AND ngay = ? AND kieu = ? AND trang_thai IN ('Chờ duyệt','Chờ đồng ý','Đã duyệt')").bind(s.nv.ma, ngay, kieu).first();
+    const trung = kieu === 'tu' || kieu === 'ms' ? null : await db.prepare("SELECT so FROM don_khac WHERE ma = ? AND ngay = ? AND kieu = ? AND trang_thai IN ('Chờ duyệt','Chờ đồng ý','Đã duyệt')").bind(s.nv.ma, ngay, kieu).first();
     if (trung) return bad('Đã có ' + dkTen(kieu).toLowerCase() + ' ' + trung.so + ' cho ngày này. Hủy đơn cũ nếu muốn gửi lại.');
     let tu = null, den = null, gio = null, caCu = null, caMoi = null, maDoi = null, tt = 'Chờ duyệt';
-    if (kieu === 'lt') {
+    if (kieu === 'tu') { // 1.0.12: tu = tháng trừ lương YYYY-MM, gio = số tiền
+      gio = Math.round(+String(body.so_tien || '').replace(/[^\d]/g, '') || 0); if (!(gio >= 10000)) return bad('Nhập số tiền tạm ứng.'); if (C.max && gio > C.max) return bad('Vượt mức tạm ứng tối đa ' + dkMoney(C.max) + ' của công ty.'); if (gio > 1e10) return bad('Số tiền chưa đúng.');
+      tu = /^\d{4}-\d{2}$/.test(String(body.ky || '')) ? String(body.ky) : ngay.slice(0, 7); if (tu < today.slice(0, 7)) return bad('Tháng trừ lương phải từ tháng này trở đi.'); if (!ly) return bad('Ghi lý do tạm ứng.');
+    } else if (kieu === 'ms') { // 1.0.12: ca_moi = hàng hóa, den = số lượng, gio = chi phí dự kiến
+      caMoi = String(body.ten || '').trim().slice(0, 120); den = String(body.sl || '').trim().slice(0, 20); gio = Math.round(+String(body.so_tien || '').replace(/[^\d]/g, '') || 0); if (!caMoi) return bad('Ghi hàng hóa, dịch vụ cần mua.'); if (!ly) return bad('Ghi mục đích sử dụng.');
+    } else if (kieu === 'lt') {
       tu = String(body.tu || ''); den = String(body.den || ''); if (!okT(tu) || !okT(den)) return bad('Nhập giờ bắt đầu, giờ kết thúc dạng 18:00.');
       let m = hm2min(den) - hm2min(tu); if (m <= 0) m += 1440; if (m < 15 || m > 16 * 60) return bad('Thời gian làm thêm từ 15 phút đến 16 giờ.');
       gio = Math.round(m / 60 * 100) / 100; if (!ly) return bad('Ghi nội dung công việc làm thêm.');
@@ -1837,11 +2002,11 @@ async function api(req, env, url) {
       if (body.ma_doi) { maDoi = String(body.ma_doi).trim().toUpperCase(); if (maDoi === s.nv.ma) return bad('Không đổi ca với chính mình.'); const d2 = await db.prepare('SELECT ma, active FROM nv WHERE ma = ?').bind(maDoi).first(); if (!d2 || !d2.active) return bad('Không tìm thấy đồng nghiệp ' + maDoi + '.'); tt = 'Chờ đồng ý'; }
       if (!ly) return bad('Ghi lý do đổi ca.');
     }
-    const so = (kieu === 'lt' ? 'LT-' : 'DC-') + today.replace(/-/g, '').slice(2) + '-' + randHex(2).toUpperCase(), BYd = await hsLite(db, demo), NDD = nguoiDuyet(BYd, s.nv.ma);
+    const so = ({ lt: 'LT-', dc: 'DC-', tu: 'TU-', ms: 'MS-' }[kieu]) + today.replace(/-/g, '').slice(2) + '-' + randHex(2).toUpperCase(), BYd = await hsLite(db, demo), NDD = nguoiDuyet(BYd, s.nv.ma);
     await db.prepare('INSERT INTO don_khac (so, kieu, ma, ngay, tu, den, gio, ca_cu, ca_moi, ma_doi, ly_do, tao, trang_thai, nguoi_duyet, duyet_ma, cap_nhat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(so, kieu, s.nv.ma, ngay, tu, den, gio, caCu, caMoi, maDoi, ly, now, tt, NDD.map(x => BYd[x].ten).join(', ') || (HS && HS.ql_ten) || '', NDD[0] || (HS && HS.ql) || null, now).run();
     const dd = ngay.slice(8) + '/' + ngay.slice(5, 7);
     if (maDoi) later(req, pushTo(db, cfg, url.origin, [maDoi], { t: s.nv.ten + ' muốn đổi ca với bạn', b: dd + ' · ' + (caCu || '–') + ' ↔ ' + caMoi + ' · bấm để đồng ý', u: '/?tab=don', tag: so }));
-    else later(req, pushTo(db, cfg, url.origin, NDD.length ? NDD : [HS && HS.ql], { t: s.nv.ten + ' gửi ' + dkTen(kieu).toLowerCase(), b: dd + ' · ' + (kieu === 'lt' ? tu + '–' + den + ' (' + gio + ' giờ)' : (caCu || '–') + ' → ' + caMoi) + ' · ' + ly, u: '/?tab=don', tag: so }));
+    else later(req, pushTo(db, cfg, url.origin, NDD.length ? NDD : [HS && HS.ql], { t: s.nv.ten + ' gửi ' + dkTen(kieu).toLowerCase(), b: dd + ' · ' + (kieu === 'lt' ? tu + '–' + den + ' (' + gio + ' giờ)' : kieu === 'tu' ? dkMoney(gio) : kieu === 'ms' ? caMoi + (den ? ' × ' + den : '') + (gio ? ' · ' + dkMoney(gio) : '') : (caCu || '–') + ' → ' + caMoi) + ' · ' + ly, u: '/?tab=don', tag: so }));
     return json({ ok: true, so, cho_dong_y: !!maDoi });
   }
   if (p === '/api/gt-anh') { // ảnh giải trình: chính người gửi, người có quyền duyệt, hoặc tài khoản quản trị
@@ -1925,10 +2090,22 @@ async function api(req, env, url) {
     if (body.xoa_da_doc) st.push(db.prepare('UPDATE tb_doc SET xoa = 1 WHERE ma = ? AND doc_at IS NOT NULL').bind(ma));
     for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50)); return json({ ok: true, n: ids.length });
   }
+  if (p === '/api/an-don' && req.method === 'POST') { // 07/12/2026 1.0.10: xóa đơn khỏi danh sách của mình – người gửi xóa đơn đang chờ thì hủy luôn
+    const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
+    const so = String(body.so || '').trim().slice(0, 60); if (!so) return bad('Thiếu số đơn.');
+    let huy = 0;
+    for (const [t, cho] of [['don', ['Chờ duyệt']], ['xin_muon', ['Chờ duyệt']], ['giai_trinh', ['Chờ duyệt']], ['don_khac', ['Chờ duyệt', 'Chờ đồng ý']]]) {
+      const r = await db.prepare('SELECT ma, trang_thai FROM ' + t + ' WHERE so = ?').bind(so).first(); if (!r) continue;
+      if (r.ma === s.nv.ma && cho.includes(r.trang_thai)) { await db.prepare("UPDATE " + t + " SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ?").bind(now, so).run(); huy = 1; }
+      break;
+    }
+    await db.prepare('INSERT INTO an_don (ma, so, at) VALUES (?, ?, ?) ON CONFLICT(ma, so) DO UPDATE SET at = excluded.at').bind(s.nv.ma, so, now).run();
+    return json({ ok: true, huy });
+  }
   if (p === '/api/trang-thai') {
     const s = await session(db, req, 'nv');
     const offices = await officeIPs(db, cfg, now);
-    const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), now };
+    const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, app_an: String(cfg.app_an || '').split(',').filter(Boolean), che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), now };
     if (s) {
       o.me = { ma: s.nv.ma, ten: s.nv.ten };
       { const q = demo ? demoQtOf(s.nv.ma) : (s.nv.co_mk ? qtOf(s.nv) : null); if (q) o.me.qt = { r: q.r, t: q.t }; if (s.nv.co_mk) o.me.mk = 1; if (s.nv.mk_doi) o.me.doi_mk = 1; if (!demo && !s.nv.co_mk && !s.nv.pin_doi) o.me.doi_pin = 1; } // 13/11: một tài khoản – quyền quản trị, mật khẩu; 11/12: ép đổi PIN tạm lần đầu
@@ -1938,7 +2115,7 @@ async function api(req, env, url) {
       o.me.ncc = !!s.nv.ncc; o.ket_noi = !!cfg.sync_key;
       o.don = (await db.prepare('SELECT so, loai, tu, den, so_ngay, buoi, ly_do, trang_thai, ly_do_tc, nguoi_duyet, ngay_duyet, ban_giao FROM don WHERE ma = ? ORDER BY tu DESC LIMIT 15').bind(s.nv.ma).all()).results;
       o.bao_sai = (await db.prepare('SELECT ngay, noi_dung, tao FROM bao_sai WHERE ma = ? AND ngay >= ?').bind(s.nv.ma, isoVN(now - 100 * 864e5)).all()).results;
-      { const BY = await hsLite(db, demo); o.duyet = (await donChoDuyet(db, BY, s.nv.ma)).concat(await xmChoDuyet(db, BY, s.nv.ma), await gtChoDuyet(db, BY, s.nv.ma), await dkChoDuyet(db, BY, s.nv.ma)); // 25/11/2026: + giải trình quên chấm // 13/11: mọi người có quyền duyệt đều thấy đơn · 16/11: kèm đơn xin đi muộn / về sớm
+      { const BY = await hsLite(db, demo); o.duyet = (await donThem(db, await donChoDuyet(db, BY, s.nv.ma), demo)).concat(await xmChoDuyet(db, BY, s.nv.ma), await gtChoDuyet(db, BY, s.nv.ma), await dkChoDuyet(db, BY, s.nv.ma)); // 25/11/2026: + giải trình quên chấm // 13/11: mọi người có quyền duyệt đều thấy đơn · 16/11: kèm đơn xin đi muộn / về sớm
         o.nguoi_duyet = nguoiDuyet(BY, s.nv.ma).map(x => BY[x].ten);
         const tv = Object.keys(BY).filter(k => nguoiDuyet(BY, k).includes(s.nv.ma)); if (tv.length) o.bp = { n: tv.length }; }
       const av = await db.prepare('SELECT at FROM anh WHERE ma = ?').bind(s.nv.ma).first(); o.me.anh = av ? av.at : 0;
@@ -1952,7 +2129,7 @@ async function api(req, env, url) {
       }
       const HS = await hsOf(db, s.nv.ma, demo); o.xm_cfg = xmCfgOf(HS, demo); // 16/11: đơn xin đi muộn / về sớm
       if (o.xm_cfg.on) o.xm = (await db.prepare('SELECT so, ngay, kieu, gio, phut, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc FROM xin_muon WHERE ma = ? AND ngay >= ? ORDER BY ngay DESC, tao DESC LIMIT 30').bind(s.nv.ma, isoVN(now - 92 * 864e5)).all()).results;
-      o.lt_cfg = dkCfgOf(HS, 'lt'); o.dc_cfg = dkCfgOf(HS, 'dc'); { const BY2 = await hsLite(db, demo), nm = m => (BY2[m] || {}).ten || m; // 25/11/2026 1.0.5: đơn làm thêm, đổi ca của tôi + đơn đổi ca chờ tôi đồng ý
+      o.lt_cfg = dkCfgOf(HS, 'lt'); o.dc_cfg = dkCfgOf(HS, 'dc'); o.tu_cfg = dkCfgOf(HS, 'tu'); o.ms_cfg = dkCfgOf(HS, 'ms'); /* 1.0.12 */ { const BY2 = await hsLite(db, demo), nm = m => (BY2[m] || {}).ten || m; // 25/11/2026 1.0.5: đơn làm thêm, đổi ca của tôi + đơn đổi ca chờ tôi đồng ý
         o.dk = (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE (ma = ? OR ma_doi = ?) AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results.map(x => ({ ...x, ten: nm(x.ma), ten_doi: x.ma_doi ? nm(x.ma_doi) : '' })); }
       o.gt_cfg = gtCfgOf(HS); o.gt = (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ma = ? AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results; // 25/11/2026 1.0.5
       if (HS) { HS.hop_dong = (HS.hop_dong || []).map(h => ({ ...h, html: h.html ? 1 : 0 })); o.hs = HS; o.kho = (await db.prepare('SELECT id, kho, ref, ten, loai, size, at FROM kho_file WHERE ma = ? ORDER BY at DESC LIMIT 200').bind(s.nv.ma).all()).results;
@@ -1971,9 +2148,9 @@ async function api(req, env, url) {
       { const hn = await hnOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.hn; if (hn) { o.hn = hn; o.hn_xong = (await db.prepare('SELECT sid, x, at FROM hn_xong WHERE ma = ?').bind(s.nv.ma).all()).results; } }
       const LC = lichCfg(cfg);
       if (LC && (LC.sx || []).includes(s.nv.ma)) { const t0 = isoVN(now), a = isoVN(now - 62 * 864e5).slice(0, 8) + '01', b = isoVN(now + 75 * 864e5); // 12/11 17:55: đủ cho lịch tháng (tháng trước → 2 tháng tới)
-        o.lich = { ky: LC.ky, mode: LC.mode, ca: LC.ca, kh: LC.kh, mo: LC.mode === 'nv' ? LC.mo.filter(k => k.han >= t0) : [], hom_nay: t0,
-          d: (await db.prepare('SELECT ngay, ca FROM lich WHERE ma = ? AND ngay BETWEEN ? AND ? ORDER BY ngay').bind(s.nv.ma, a, b).all()).results,
-          dk: (await db.prepare('SELECT ngay, ca, t FROM dk_ca WHERE ma = ? AND ngay >= ? ORDER BY ngay').bind(s.nv.ma, t0).all()).results }; }
+        o.lich = { ky: LC.ky, mode: LC.mode, ca: LC.ca, kh: LC.kh, cn: LC.cn || [], can: LC.can || {}, mo: LC.mode === 'nv' ? LC.mo.filter(k => k.han >= t0) : [], hom_nay: t0,
+          d: (await db.prepare('SELECT ngay, ca, cn FROM lich WHERE ma = ? AND ngay BETWEEN ? AND ? ORDER BY ngay').bind(s.nv.ma, a, b).all()).results.map(r => ({ ngay: r.ngay, ca: r.ca, cn: jsonOr(r.cn) })),
+          dk: (await db.prepare('SELECT ngay, ca, t, cn FROM dk_ca WHERE ma = ? AND ngay >= ? ORDER BY ngay').bind(s.nv.ma, t0).all()).results.map(r => ({ ngay: r.ngay, ca: r.ca, t: r.t, cn: jsonOr(r.cn) })) }; }
       o.phieu = (await db.prepare('SELECT ym, du_lieu, xem_at, hoi FROM phieu WHERE ma = ? ORDER BY ym DESC LIMIT 60').bind(s.nv.ma).all()).results.map(r => ({ ym: r.ym, xem_at: r.xem_at, du_lieu: JSON.parse(r.du_lieu || '{}'), hoi: JSON.parse(r.hoi || '[]') }));
       { const BY2 = await hsLite(db, demo), H2 = BY2[s.nv.ma] || { cty: (HS && HS.cty) || '', pb: (HS && HS.pb) || s.nv.pb || '' }, ctyV = H2.cty || (HS && HS.cty) || cfg.ten_cty; // 16/11: thông báo + kho thông tin chung
         const doc = {}; (await db.prepare('SELECT id, doc_at, xoa FROM tb_doc WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => { doc[r.id] = r; });
@@ -1989,6 +2166,7 @@ async function api(req, env, url) {
           Object.keys(by).forEach(k => { if (k <= DEMO.ref) return; const dd = k.slice(8, 10), b = by[k]; if (b.vao && b.ra) { if (ng[dd] !== 'X') { ng[dd] = 'X'; dl.cong = Math.round((dl.cong + 1) * 100) / 100; dl.huong = Math.round((dl.huong + 1) * 100) / 100; } const ct = dl.ct = dl.ct || {}; if (!ct[dd]) { const ti = vnHM(b.tv), to = vnHM(b.tr), h = Math.max(0, Math.min(8, (b.tr - b.tv) / 3600e3 - 1)); ct[dd] = [ti, to, Math.max(0, hm2min(ti) - 480), Math.max(0, 1020 - hm2min(to)), Math.round(h * 100) / 100, 0]; } } else if (k === today) ng[dd] = '…'; else ng[dd] = '?'; });
           tc.chot = now; } } }
     }
+    if (s) anLoc(await anSet(db, s.nv.ma), o, ['don', 'duyet', 'xm', 'dk', 'gt']); // 07/12/2026 1.0.10: đơn đã xóa của chính người này
     return json(o);
   }
 
@@ -2209,7 +2387,7 @@ async function api(req, env, url) {
   if (p === '/api/duyet-don' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     const so = String(body.so || ''), ok = !!body.dong_y, ly = String(body.ly_do || '').trim().slice(0, 300); if (!ok && !ly) return bad('Ghi lý do từ chối để nhân viên biết.');
-    if (so.startsWith('LT-') || so.startsWith('DC-')) { // 25/11/2026 1.0.5: đơn làm thêm, đổi ca
+    if (/^(LT|DC|TU|MS)-/.test(so)) { /* 1.0.12: thêm đề xuất tạm ứng, mua sắm */ // 25/11/2026 1.0.5: đơn làm thêm, đổi ca
       const g0 = await db.prepare('SELECT so, kieu, ma, ngay, ma_doi, duyet_ma, trang_thai, nguoi_duyet FROM don_khac WHERE so = ?').bind(so).first();
       if (!g0) return bad('Không tìm thấy đơn này.');
       if (g0.trang_thai !== 'Chờ duyệt') return bad('Đơn này đã được ' + (g0.nguoi_duyet || 'người khác') + ' xử lý: ' + String(g0.trang_thai).toLowerCase() + '.');
@@ -2248,10 +2426,37 @@ async function api(req, env, url) {
     if (r.meta.changes) later(req, pushTo(db, cfg, url.origin, [d0.ma], { t: 'Đơn ' + String(d0.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (ok ? 'đã được duyệt' : 'bị từ chối'), b: String(d0.tu || '').slice(8) + '/' + String(d0.tu || '').slice(5, 7) + ' · ' + s.nv.ten + (ok ? '' : ': ' + ly), u: '/?tab=don', tag: so }));
     return r.meta.changes ? json({ ok: true, nguoi: s.nv.ten }) : bad('Đơn này vừa được người khác xử lý.');
   }
+  /* 10/12/2026 (1.0.11 – anh Tuấn): TRƯỞNG BỘ PHẬN XẾP CA TRÊN ỨNG DỤNG NHÂN VIÊN.
+     Ai được: trưởng bộ phận (hồ sơ truong) hoặc tài khoản có quyền "Xếp ca làm" (xc) – trừ khi vai trò bị bỏ tích xc hoặc công ty tắt ở Xếp ca làm → Thiết lập cách thức xếp ca.
+     Người được xếp: những người trong "Bộ phận của tôi" (mình duyệt đơn / xem) thuộc khối sản xuất, vận hành. Ghi vào lịch xếp ca (dữ liệu công ty trên máy chủ) như trưởng bộ phận xếp ở phần mềm;
+     kỳ đã khóa không sửa; nhân sự khóa lịch và thông báo tới app như cũ. */
+  if (p === '/api/xep-ca') {
+    const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
+    if (demo) return json({ ok: true, xc: 0, ly: 'Bản dùng thử chưa lưu dữ liệu phần mềm quản trị trên máy chủ – xếp ca trên app dùng được ở bản đầy đủ.' });
+    const me = s.nv.ma, BY = await hsLite(db, demo), act = {}; (await db.prepare('SELECT ma FROM nv WHERE active = 1').all()).results.forEach(x => { act[x.ma] = 1; });
+    const tv = Object.keys(BY).filter(k => act[k] && (nguoiDuyet(BY, k).includes(me) || (BY[k].xem || []).includes(me)));
+    const A = await xcAllow(db, BY, me, tv, demo); if (!A.ok) return json({ ok: true, xc: 0, ly: A.ly });
+    const uid = ((await db.prepare("SELECT json_extract(du_lieu,'$.uid') uid FROM ho_so WHERE ma = ?").bind(me).first()) || {}).uid;
+    const k = await xcUnitOf(db, me, uid, A.ppl); if (!k) return json({ ok: true, xc: 0, ly: 'Chưa có dữ liệu phần mềm quản trị trên máy chủ – nhờ nhân sự mở phần mềm một lần.' });
+    const L0 = await xcLoad(db, k); if (L0.loi) return bad(L0.loi, L0.st); const L = xcLich(L0.u);
+    if (L.cfg && +L.cfg.tbpApp === 0) return json({ ok: true, xc: 0, ly: 'Công ty chưa bật trưởng bộ phận xếp ca trên app.' });
+    const orig = {}; ((L0.u.data && L0.u.data.NV) || []).forEach(e => { orig[String(e['Mã NV'] || '').toUpperCase()] = String(e['Mã NV']); });
+    const mas = A.ppl.filter(m => orig[m]), ok = {}; mas.forEach(m => { ok[orig[m]] = 1; });
+    const U = { ma: me, ten: s.nv.ten || me };
+    if (req.method === 'POST') {
+      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 400).map(x => ({ id: orig[String((x && x.id) || '').toUpperCase()] || '', iso: x && x.iso, nw: x && x.nw }));
+      const LC = A.LC; for (const x of items) { if (x.nw && !lichCodeOk(LC, x.nw)) return bad('Ca hoặc ký hiệu "' + x.nw + '" không có trong danh mục.'); }
+      const R = await xcSave(db, k, L0, U, ok, items, null, true, 'trưởng bộ phận xếp ca trên app', now); return R.loi ? bad(R.loi, R.st || 400) : json(R);
+    }
+    const tu = ISO_RE.test(String(url.searchParams.get('tu') || '')) ? String(url.searchParams.get('tu')) : isoVN(now), a = addDaysIso(tu, -7), b = addDaysIso(tu, 13), d = {}, khoa = [];
+    mas.forEach(m => { const M = L.d[orig[m]] || {}, o = {}; Object.keys(M).forEach(iso => { if (iso >= a && iso <= b) o[iso] = M[iso]; }); d[m] = o; });
+    for (let x = a; x <= b; x = addDaysIso(x, 1)) if (xcLocked(L, x)) khoa.push(x);
+    return json({ ok: true, xc: 1, ca: A.LC.ca, kh: A.LC.kh, ds: mas.map(m => ({ ma: m, ten: BY[m].ten, pb: BY[m].pb, cd: BY[m].cd })).sort((x, y) => (x.pb || '').localeCompare(y.pb || '', 'vi') || x.ten.localeCompare(y.ten, 'vi')), d, khoa, hom_nay: isoVN(now) });
+  }
   if (p === '/api/bo-phan') { // 13/11: Bộ phận của tôi – những người mình có quyền duyệt đơn: hôm nay ai đi làm / nghỉ / chưa chấm, đơn, bảng công tháng (chỉ xem)
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     const BY = await hsLite(db, demo), me = s.nv.ma, act = {}; (await db.prepare('SELECT ma FROM nv WHERE active = 1').all()).results.forEach(x => { act[x.ma] = 1; });
-    const tv = Object.keys(BY).filter(k => act[k] && nguoiDuyet(BY, k).includes(me)).sort((a, b) => (BY[a].pb || '').localeCompare(BY[b].pb || '', 'vi') || (BY[b].truong - BY[a].truong) || BY[a].ten.localeCompare(BY[b].ten, 'vi')).slice(0, 80);
+    const tv = Object.keys(BY).filter(k => act[k] && (nguoiDuyet(BY, k).includes(me) || (BY[k].xem || []).includes(me))).sort((a, b) => (BY[a].pb || '').localeCompare(BY[b].pb || '', 'vi') || (BY[b].truong - BY[a].truong) || BY[a].ten.localeCompare(BY[b].ten, 'vi')).slice(0, 80); // 1.0.9: trưởng phòng cấp trên xem cả phòng con · 05/12/2026 1.0.10: sửa chú thích chèn giữa dòng làm mất sắp xếp + giới hạn 80 người
     if (!tv.length) return json({ ok: true, ds: [], don_cho: [], don_xong: [], cong: null });
     const ph = tv.map(() => '?').join(','), today = isoVN(now), d0 = vnDayStart(now), pun = {}, nghi = {}, av = {};
     (await db.prepare(`SELECT ma, t, loai FROM cham WHERE (huy IS NULL OR huy = 0) AND t >= ? AND t < ? AND ma IN (${ph}) ORDER BY t`).bind(d0, d0 + 864e5, ...tv).all()).results.forEach(r => { const x = pun[r.ma] = pun[r.ma] || {}; if (r.loai === 'vao' && !x.vao) x.vao = vnHM(r.t); if (r.loai === 'ra') x.ra = vnHM(r.t); });
@@ -2259,13 +2464,15 @@ async function api(req, env, url) {
     if (demo) tv.forEach(ma => { const e = demoFind(ma); if (e && !pun[ma] && !nghi[ma]) { const sy = demoSynDay(e, today), hm = v => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); if (sy && now >= dayT(today, sy.vao)) pun[ma] = { vao: hm(sy.vao), ra: now >= dayT(today, sy.ra) ? hm(sy.ra) : '' }; } }); // bản thử: giờ vào/ra mẫu của hôm nay theo đúng công thức dữ liệu mẫu
     if (demo) tv.forEach(ma => { const e = demoFind(ma); if (e && !nghi[ma]) { const d = (e.don || []).find(x => x.trang_thai === 'Đã duyệt' && x.tu <= today && today <= x.den); if (d) nghi[ma] = d.loai; } });
     (await db.prepare(`SELECT ma, at FROM anh WHERE ma IN (${ph})`).bind(...tv).all()).results.forEach(x => { av[x.ma] = x.at; });
-    const cho = await donChoDuyet(db, BY, me), choMa = {}; cho.forEach(d => { choMa[d.ma] = 1; });
+    const cho = await donThem(db, await donChoDuyet(db, BY, me), demo), choMa = {}; cho.forEach(d => { choMa[d.ma] = 1; });
     const xong = (await db.prepare(`SELECT d.so, d.ma, n.ten, d.loai, d.tu, d.den, d.so_ngay, d.trang_thai, d.nguoi_duyet, d.ngay_duyet, d.ly_do_tc FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai IN ('Đã duyệt','Từ chối') AND d.ngay_duyet >= ? AND d.ma IN (${ph}) ORDER BY d.cap_nhat DESC LIMIT 15`).bind(isoVN(now - 30 * 864e5), ...tv).all()).results;
     const yms = (await db.prepare(`SELECT DISTINCT ym FROM cong WHERE ma IN (${ph}) ORDER BY ym DESC LIMIT 6`).bind(...tv).all()).results.map(x => x.ym), ymq = String(url.searchParams.get('ym') || ''), ym = yms.includes(ymq) ? ymq : yms[0] || '';
     let cong = null;
-    if (ym) { const rows = {}; (await db.prepare(`SELECT ma, du_lieu, chot, xn FROM cong WHERE ym = ? AND ma IN (${ph})`).bind(ym, ...tv).all()).results.forEach(r => { let d = {}; try { d = JSON.parse(r.du_lieu || '{}'); } catch (e) { } rows[r.ma] = { cong: d.cong, huong: d.huong, tam: d.tam ? 1 : 0, ngay: d.ngay || {}, ct: d.ct || {}, xn: r.xn }; }); // 13/11 16:14: ct = chi tiết từng ngày [vào, ra, muộn, sớm, giờ công, tăng ca] để bấm vào ô ngày
+    if (ym) { const rows = {}; (await db.prepare(`SELECT ma, du_lieu, chot, xn FROM cong WHERE ym = ? AND ma IN (${ph})`).bind(ym, ...tv).all()).results.forEach(r => { let d = {}; try { d = JSON.parse(r.du_lieu || '{}'); } catch (e) { } rows[r.ma] = { cong: d.cong, huong: d.huong, tam: d.tam ? 1 : 0, ngay: d.ngay || {}, ct: d.ct || {}, xn: r.xn, theo_gio: d.theo_gio ? 1 : 0, gio: d.gio != null ? d.gio : null, chot: r.chot }; }); // 13/11 16:14: ct = chi tiết từng ngày [vào, ra, muộn, sớm, giờ công, tăng ca] để bấm vào ô ngày
       cong = { ym, thang: yms, ds: tv.filter(ma => rows[ma]).map(ma => ({ ma, ten: BY[ma].ten, ...rows[ma] })) }; }
-    return json({ ok: true, hom_nay: today, ds: tv.map(ma => ({ ma, ten: BY[ma].ten, pb: BY[ma].pb, cd: BY[ma].cd, truong: BY[ma].truong, anh: av[ma] || 0, vao: (pun[ma] || {}).vao || '', ra: (pun[ma] || {}).ra || '', nghi: nghi[ma] || '', cho: choMa[ma] ? 1 : 0 })), don_cho: cho, don_xong: xong, cong });
+    const AN = await anSet(db, me); // 07/12/2026 1.0.10: đơn đã xóa của người xem
+    const xc = await xcAllow(db, BY, me, tv, demo); // 1.0.11: trưởng bộ phận xếp ca trên app
+    return json({ ok: true, xc: xc.ok ? 1 : 0, hom_nay: today, ds: tv.map(ma => ({ ma, ten: BY[ma].ten, pb: BY[ma].pb, cd: BY[ma].cd, truong: BY[ma].truong, anh: av[ma] || 0, vao: (pun[ma] || {}).vao || '', ra: (pun[ma] || {}).ra || '', nghi: nghi[ma] || '', cho: choMa[ma] ? 1 : 0 })), don_cho: cho.filter(x => !AN.has(x.so)), don_xong: xong.filter(x => !AN.has(x.so)), cong });
   }
   if (p === '/api/to-chuc') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
@@ -2326,7 +2533,9 @@ async function api(req, env, url) {
     for (const iso of Object.keys(d).slice(0, 62)) {
       if (!ISO_RE.test(iso)) continue; const k = LC.mo.find(x => x.a <= iso && iso <= x.b && x.han >= t0); if (!k) return bad('Ngày ' + iso.slice(8) + '/' + iso.slice(5, 7) + ' không thuộc kỳ đang mở đăng ký hoặc đã quá hạn.');
       const code = String(d[iso] || '').slice(0, 40); if (!lichCodeOk(LC, code)) return bad('Ca "' + code + '" không có trong thiết lập của đơn vị.'); const cf = lichConf(LC, code); if (cf) return bad('Ngày ' + iso.slice(8) + '/' + iso.slice(5, 7) + ': ' + cf + ' – bỏ bớt 1 ca.');
-      st.push(code ? db.prepare('INSERT INTO dk_ca (ma, ngay, ca, ky, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ma, ngay) DO UPDATE SET ca = excluded.ca, ky = excluded.ky, t = excluded.t').bind(s.nv.ma, iso, code, k.key, now) : db.prepare('DELETE FROM dk_ca WHERE ma = ? AND ngay = ?').bind(s.nv.ma, iso)); n++;
+      const dw0 = code ? caDowOk(LC, code, iso) : ''; if (dw0) return bad('Ngày ' + iso.slice(8) + '/' + iso.slice(5, 7) + ': ca ' + dw0 + ' không có vào thứ này.');
+      const cn = code ? cnClean(LC, code, (body.c || {})[iso], iso, false) : null; if (code && (LC.cn || []).length && !LC.kh.some(x => x.k === code) && !cn) return bad('Ngày ' + iso.slice(8) + '/' + iso.slice(5, 7) + ': chọn ít nhất 1 chi nhánh có thể làm.');
+      st.push(code ? db.prepare('INSERT INTO dk_ca (ma, ngay, ca, ky, t, cn) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(ma, ngay) DO UPDATE SET ca = excluded.ca, ky = excluded.ky, t = excluded.t, cn = excluded.cn').bind(s.nv.ma, iso, code, k.key, now, cn) : db.prepare('DELETE FROM dk_ca WHERE ma = ? AND ngay = ?').bind(s.nv.ma, iso)); n++;
     }
     if (st.length) await db.batch(st); return json({ ok: true, n });
   }

@@ -6,3 +6,7 @@ node_modules/
 Thumbs.db
 scripts/
 *.exe
+*.exe.*
+_to_delete/
+*.truoc-*
+*.tgz
