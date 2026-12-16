@@ -593,9 +593,9 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .dtx-note{font-size:13px;color:var(--mwarnt);background:var(--mwarns);border-radius:10px;padding:8px 10px;margin:12px 0 0}.dtx-cond li.w{color:var(--mwarnt)}.dtx-cond li.w:before{content:"…"}
 .dtx-op{display:grid!important;grid-template-columns:22px 1fr;column-gap:8px;align-items:start}.dtx-op input{position:static!important;padding:0!important;min-height:0!important;max-height:18px;border:0!important;box-shadow:none!important;align-self:start;margin:2px 0 0!important;appearance:auto!important;-webkit-appearance:auto!important;width:18px!important;height:18px!important}
 .nvx-sheet.full.dt .pn{height:calc(100% - 64px)}
-.dtx-lead{font-size:13.5px;color:var(--mmut);margin:0 0 12px}.dtx-list{display:flex;flex-direction:column;gap:12px}
-.dtx-card{display:block;width:100%;text-align:left;padding:0;border:1px solid var(--mline);border-radius:16px;background:var(--mcard);color:var(--mtx);font:inherit;cursor:pointer;overflow:hidden}
-.dtx-card .dcv{display:flex;align-items:flex-end;height:128px;background-size:cover;background-position:center;padding:12px;color:#fff}.dtx-card .dcv b{font-size:17px}.dtx-card .dbd{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px}.dtx-card .dbd>b{font-size:15.5px;line-height:1.35}.dtx-card small{color:var(--mmut);font-size:12.5px}
+.dtx-lead{display:none}.dtx-list{display:flex;flex-direction:column;gap:12px}
+.dtx-card{display:block;width:100%;text-align:left;padding:0;border:1px solid var(--mline);border-radius:16px;background:var(--mcard);color:var(--mtx);font:inherit;cursor:pointer;overflow:hidden;box-shadow:var(--shadow)}
+.dtx-card .dcv{display:flex;align-items:flex-end;height:128px;background-size:cover;background-position:center;padding:12px;color:#fff}.dtx-card .dcv b{font-size:17px}.dtx-card .dbd{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px}.dtx-card .dbd>b{font-size:15.5px;line-height:1.35}.dtx-card small{color:var(--mmut);font-size:12.5px}
 .dtx-card .tg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.dtx-card .dd{font-size:12px;color:var(--mmut);font-weight:600}.dtx-card .dd.late{color:var(--merrt)}
 .dtx-back{display:inline-flex;align-items:center;gap:4px;border:none;background:none;color:var(--m);font:inherit;font-weight:700;font-size:13.5px;padding:4px 0;cursor:pointer}
 .dtx-cov{height:170px;border-radius:16px;background-size:cover;background-position:center;margin:6px 0 12px}.dtx-t{font-size:20px;line-height:1.3;margin:4px 0 8px}
@@ -621,7 +621,7 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .dtx-vplay{position:relative;z-index:1;width:64px;height:64px;border-radius:50%;background:rgba(244,120,48,.95);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .15s}
 .dtx-vcover:hover .dtx-vplay{transform:scale(1.06)}
 .dtx-vfb{display:flex;justify-content:flex-end;margin:-4px 0 8px;font-size:12.5px}
-.dtx-tabs{display:flex;gap:4px;padding:4px;background:var(--moff);border-radius:14px;margin-bottom:14px}
+.dtx-tabs{display:flex;gap:4px;padding:4px;background:var(--moff);border:1px solid var(--mline);border-radius:14px;margin-bottom:14px}
 .dtx-tabs button{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border:0;border-radius:11px;background:none;color:var(--mmut);font:600 12.5px/1.2 inherit;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
 .dtx-tabs button.on{background:var(--mcard);color:var(--mtx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .dtx-tabs em{font-style:normal;padding:1px 6px;border-radius:999px;background:#F47830;color:#fff;font-size:11px;font-weight:700}
@@ -1926,6 +1926,7 @@ function nvView(st) {
   var C = st.cong || [], need = C.filter(function (c) {
     if (c.du_lieu.tam || c.xn !== 0) return false;
     if (c.du_lieu.han_xn_ts && st.now > c.du_lieu.han_xn_ts) return false;
+    if (!c.du_lieu.han_xn_ts && c.chot && st.now - c.chot > 15 * 864e5) return false;
     return true;
   })[0];
   var HSo = st.ho_so || {}, HS = st.hs || null, ten = (HS && HS.ten) || st.me.ten, cty = brd.name, phNew = (st.phieu || []).filter(function (p) { return !p.xem_at; });
@@ -2032,11 +2033,17 @@ function nvView(st) {
   if (T === 'cong') {
     h += '<div class="nvx-seg-switch"><button type="button" class="seg-btn on">' + ni('cong', 16) + '<span>Bảng chấm công</span></button><button type="button" class="seg-btn" data-tab="lich">' + ni('lich', 16) + '<span>Lịch làm việc</span></button></div>';
     var cChot = C.filter(function (c) { return !c.du_lieu.tam; })[0];
+    var Cs0 = C.slice().sort(function (a, b) { return a.ym < b.ym ? 1 : -1; });
+    var cur0 = C.length ? (BC.ym && C.some(function (c) { return c.ym === BC.ym; }) ? BC.ym : C.some(function (c) { return c.ym === MS.ym; }) ? MS.ym : Cs0[0].ym) : '';
     if (need) {
       var dXn = need.du_lieu || {}, hanXn = dXn.han_xn || '';
-      h += '<section class="nvx-card nvx-warn"><b style="font-size:15px">Xác nhận công tháng ' + need.ym.slice(5) + '/' + need.ym.slice(0, 4) + '</b><p class="muted small" style="margin:4px 0 0">HCNS đã chốt ' + (dXn.theo_gio && dXn.gio != null ? num(dXn.gio, 2) + ' giờ làm' : dXn.cong != null ? dXn.cong + ' công' : 'công') + (hanXn ? ' · <b>Hạn xác nhận: ' + hanXn + '</b>' : '') + '. Kiểm tra lịch bên dưới rồi xác nhận, hoặc báo ngày sai.</p>' +
-        '<div class="nvx-2"><button class="btn pri" id="xn-ok">Đồng ý</button><button class="btn" id="xn-sai">Báo sai</button></div><div id="xn-f" style="display:none;margin-top:10px"><label class="lbl" for="xn-ph">Ngày nào sai, sai thế nào?</label><textarea id="xn-ph" rows="3" placeholder="Ví dụ: Ngày 15/10 em đi làm đủ 8h nhưng máy chấm công không nhận..."></textarea><button class="btn pri full" id="xn-go" style="margin-top:8px">Gửi HCNS & Quản lý</button></div><div id="xn-res"></div></section>';
-    } else if (cChot && cChot.xn === 0 && cChot.du_lieu.han_xn_ts && st.now > cChot.du_lieu.han_xn_ts) {
+      if (cur0 === need.ym && !NVT.xnMin) {
+        h += '<section class="nvx-card nvx-warn"><div class="nvx-row"><b style="font-size:15px">Xác nhận công tháng ' + need.ym.slice(5) + '/' + need.ym.slice(0, 4) + '</b><button type="button" class="lnk" id="xn-tog" style="font-size:12.5px">Thu gọn</button></div><p class="muted small" style="margin:4px 0 0">HCNS đã chốt ' + (dXn.theo_gio && dXn.gio != null ? num(dXn.gio, 2) + ' giờ làm' : dXn.cong != null ? dXn.cong + ' công' : 'công') + (hanXn ? ' · <b>Hạn xác nhận: ' + hanXn + '</b>' : '') + '. Kiểm tra lịch bên dưới rồi xác nhận, hoặc báo ngày sai.</p>' +
+          '<div class="nvx-2"><button class="btn pri" id="xn-ok">Đồng ý</button><button class="btn" id="xn-sai">Báo sai</button></div><div id="xn-f" style="display:none;margin-top:10px"><label class="lbl" for="xn-ph">Ngày nào sai, sai thế nào?</label><textarea id="xn-ph" rows="3" placeholder="Ví dụ: Ngày 15/10 em đi làm đủ 8h nhưng máy chấm công không nhận..."></textarea><button class="btn pri full" id="xn-go" style="margin-top:8px">Gửi HCNS & Quản lý</button></div><div id="xn-res"></div></section>';
+      } else {
+        h += '<button type="button" class="nvx-card nvx-warn" id="xn-open" style="width:100%;text-align:left;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer"><span style="font-size:13.5px"><b>Xác nhận công tháng ' + need.ym.slice(5) + '/' + need.ym.slice(0, 4) + '</b> <span class="muted">· Chờ xác nhận</span></span><span style="font-size:12.5px;font-weight:700;color:var(--m)">Mở ▾</span></button>';
+      }
+    } else if (cChot && cChot.xn === 0 && cChot.du_lieu.han_xn_ts && st.now > cChot.du_lieu.han_xn_ts && cur0 === cChot.ym) {
       h += '<section class="nvx-card nvx-note" style="border-left:4px solid var(--m)"><b style="font-size:15px">Bảng công tháng ' + cChot.ym.slice(5) + '/' + cChot.ym.slice(0, 4) + ' đã chốt chính thức</b><p class="muted small" style="margin:4px 0 0">Đã hết thời hạn phản hồi (' + (cChot.du_lieu.han_xn || '') + '). Bảng công đã được tự động ghi nhận để tính lương.</p></section>';
     }
     if (C.length) {
@@ -3364,6 +3371,8 @@ function nvBind(st, X) {
     openSheet(THU[isoDow(iso)] + ', ' + vnD(iso), body || '<p class="nvx-note">Không có ghi chú.</p>');
     var g = sh.querySelector('[data-tab-go]'); if (g) g.onclick = function () { closeSheet(); NVT.tab = 'don'; nvView(st); scrTop(0); };
   }; });
+  if ($('#xn-tog')) $('#xn-tog').onclick = function () { NVT.xnMin = true; draw(); };
+  if ($('#xn-open')) $('#xn-open').onclick = function () { if (X.need) BC.ym = X.need.ym; NVT.xnMin = false; draw(); };
   if ($('#xn-ok')) { var need = X.need; $('#xn-ok').onclick = function () { api('/api/xac-nhan-cong', { ym: need.ym, dong_y: true }).then(function (j) { if (j.ok) boot('<div class="msg ok">Đã xác nhận công tháng ' + need.ym.slice(5) + '. Cảm ơn bạn.</div>'); else $('#xn-res').innerHTML = '<div class="msg err">' + esc(j.loi) + '</div>'; }); };
     $('#xn-sai').onclick = function () { $('#xn-f').style.display = ''; $('#xn-ph').focus(); };
     $('#xn-go').onclick = function () { api('/api/xac-nhan-cong', { ym: need.ym, dong_y: false, phan_hoi: $('#xn-ph').value }).then(function (j) { if (j.ok) boot('<div class="msg ok">Đã gửi phản hồi cho HCNS & Quản lý.</div>'); else $('#xn-res').innerHTML = '<div class="msg err">' + esc(j.loi) + '</div>'; }); }; }

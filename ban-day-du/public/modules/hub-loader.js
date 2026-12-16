@@ -171,12 +171,32 @@
     if (!punch) return;
     if (document.getElementById('alpha-hub-milestones-slot')) return;
 
-    // 1. Chào mừng & Cột mốc ngay sau Chấm công hôm nay
+    // 0. Thanh lối tắt 1 dòng gọn ngay dưới Chấm công hôm nay (không đẩy Chấm công xuống)
+    var cBar = document.getElementById('alpha-hub-culture-bar');
+    if (!cBar) {
+      cBar = document.createElement('div');
+      cBar.id = 'alpha-hub-culture-bar';
+      cBar.className = 'hub-culture-bar';
+      cBar.innerHTML =
+        '<button type="button" class="hub-cbar-btn" data-cbar="kudos">🎁 <span>Gắn kết</span></button>' +
+        '<button type="button" class="hub-cbar-btn" data-cbar="feed">📰 <span>Bảng tin</span></button>' +
+        '<button type="button" class="hub-cbar-btn" data-cbar="events">🎉 <span>Sự kiện</span></button>';
+      cBar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-cbar]');
+        if (!b) return;
+        var act = b.dataset.cbar;
+        if (act === 'feed') hub.openEmployee('feed');
+        else hub.openCultureHub(act);
+      });
+      punch.insertAdjacentElement('afterend', cBar);
+    }
+
+    // 1. Chào mừng & Cột mốc ngay sau thanh Lối tắt (dưới Chấm công hôm nay)
     var msSlot = document.getElementById('alpha-hub-milestones-slot');
     if (!msSlot) {
       msSlot = document.createElement('div');
       msSlot.id = 'alpha-hub-milestones-slot';
-      punch.insertAdjacentElement('afterend', msSlot);
+      cBar.insertAdjacentElement('afterend', msSlot);
     }
     hub.loadModule('milestones').then(function (m) {
       if (m.mountHomeBanner) m.mountHomeBanner(msSlot);

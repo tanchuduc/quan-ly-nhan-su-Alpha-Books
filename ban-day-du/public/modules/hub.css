@@ -29,6 +29,7 @@
   grid-template-areas:
     "msg msg"
     "kpi punch"
+    "cbar cbar"
     "ms ms"
     "learn learn"
     "task up"
@@ -40,11 +41,52 @@
   grid-template-areas:
     "msg msg"
     "kpi punch"
+    "cbar cbar"
     "ms ms"
     "learn learn"
     "task task"
     "link link"
     "feed feed" !important;
+}
+
+.nvx-wrap.dk #alpha-hub-culture-bar {
+  grid-area: cbar;
+}
+
+.hub-culture-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hub-cbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--mline, var(--border-subtle, #EADFD2));
+  background: var(--mcard, var(--bg-surface, #fff));
+  color: var(--mtx, var(--text-primary, #1C1917));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 2px rgba(31, 42, 28, 0.04);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.hub-cbar-btn:hover {
+  border-color: var(--m, #D95F18);
+}
+
+.hub-cbar-btn:active {
+  transform: scale(0.98);
 }
 
 .nvx-wrap.dk #alpha-hub-milestones-slot {

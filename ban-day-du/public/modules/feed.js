@@ -334,14 +334,8 @@
     req('/api/hub/feed').then(function (d) {
       if (!container.isConnected) return;
       var items = (Array.isArray(d.list) ? d.list : []).slice(0, 3);
-      if (!items.length) { container.replaceChildren(); return; }
-      container.innerHTML =
-        '<section class="hub-home-feed">' +
-          '<div class="hub-home-feed-head">' +
-            '<span class="hub-ms-head-title">📰 Bảng tin nội bộ</span>' +
-            '<button type="button" class="hub-ms-more" data-home-feed-all>Xem tất cả ›</button>' +
-          '</div>' +
-          '<div class="hub-home-feed-grid">' +
+      var body = items.length
+        ? '<div class="hub-home-feed-grid">' +
             items.map(function (p) {
               var totalReact = p.reactions ? ((p.reactions.like || 0) + (p.reactions.clap || 0) + (p.reactions.fire || 0) + (p.reactions.bulb || 0)) : 0;
               return '<button type="button" class="hub-home-feed-item" data-home-feed-open>' +
@@ -353,7 +347,15 @@
                 '</div>' +
               '</button>';
             }).join('') +
+          '</div>'
+        : '<button type="button" class="hub-home-feed-item" data-home-feed-open><div class="hub-home-feed-meta"><span>Chưa có thông báo mới trên bảng tin</span><span>Mở bảng tin ›</span></div></button>';
+      container.innerHTML =
+        '<section class="hub-home-feed">' +
+          '<div class="hub-home-feed-head">' +
+            '<span class="hub-ms-head-title">📰 Bảng tin nội bộ</span>' +
+            '<button type="button" class="hub-ms-more" data-home-feed-all>Xem tất cả ›</button>' +
           '</div>' +
+          body +
         '</section>';
       container.onclick = function (e) {
         if (e.target.closest('[data-home-feed-all], [data-home-feed-open]')) hub.openEmployee('feed');
