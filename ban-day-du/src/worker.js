@@ -802,6 +802,70 @@ async function larkLateStreaks(db, cfg, lateStaff, tol, today) {
   }
   return streaks;
 }
+// Cảnh báo đi muộn cho nhân sự ngay sau khi chấm vào ca: > 3 buổi/tháng (mềm) và cảnh báo ĐỎ từ mốc 5 buổi, mỗi 2 buổi (5, 7, 9...)
+async function checkLateWarning(db, cfg, ma, punchT, now, demo) {
+  try {
+    const today = isoVN(now), punchDay = isoVN(punchT);
+    if (punchDay !== today) return null;
+    const L = larkGetCfg(cfg);
+    if (Array.isArray(L.mien) && L.mien.includes(ma)) return null;
+    const tol = Math.max(0, Number(L.tol) || 0);
+    const HS = await hsOf(db, ma, demo);
+    const le = new Set(((HS && HS.le) || []).map(x => x.d));
+    if (le.has(today)) return null;
+    const caToday = await caNgay(db, cfg, HS, ma, today);
+    const viToday = caToday && caToday.vao ? hm2min(caToday.vao) : null;
+    if (viToday === null) return null;
+
+    const ym = today.slice(0, 7), monthStartIso = ym + '-01';
+    const from = Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1) - VN;
+    const to = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - VN + 864e5;
+    const punches = (await punchesBetween(db, from, to, ma)).filter(x => !x.huy);
+    const byDay = {};
+    for (const p of punches) {
+      const d = isoVN(p.t);
+      if (!byDay[d] || p.t < byDay[d]) byDay[d] = p.t;
+    }
+    const todayFirst = byDay[today];
+    if (!todayFirst || Math.abs(todayFirst - punchT) > 1000) return null;
+
+    const qToday = vnParts(todayFirst), lateToday = (+qToday.h * 60 + +qToday.mi) - viToday;
+    if (lateToday <= tol) return null;
+
+    const xmRows = (await db.prepare("SELECT ngay, trang_thai FROM xin_muon WHERE ma = ? AND kieu = 'muon' AND ngay >= ? AND ngay <= ? AND trang_thai IN ('Đã duyệt','Chờ duyệt')").bind(ma, monthStartIso, today).all()).results || [];
+    const xmDays = new Set(xmRows.map(x => x.ngay));
+    if (xmDays.has(today)) return null;
+
+    const donRows = (await db.prepare("SELECT tu, den, buoi FROM don WHERE ma = ? AND trang_thai = 'Đã duyệt' AND den >= ? AND tu <= ?").bind(ma, monthStartIso, today).all()).results || [];
+    const hasMorningLeave = d => donRows.some(x => x.tu <= d && d <= x.den && (!x.buoi || x.buoi === 'S'));
+    if (hasMorningLeave(today)) return null;
+
+    let count = 0, totalPhut = 0;
+    for (const d of Object.keys(byDay).sort()) {
+      if (d > today || le.has(d) || xmDays.has(d) || hasMorningLeave(d)) continue;
+      const caD = d === today ? caToday : await caNgay(db, cfg, HS, ma, d);
+      const viD = caD && caD.vao ? hm2min(caD.vao) : null;
+      if (viD === null) continue;
+      const qD = vnParts(byDay[d]), lateD = (+qD.h * 60 + +qD.mi) - viD;
+      if (lateD > tol) { count++; totalPhut += lateD; }
+    }
+    if (count <= 3) return null;
+
+    const gio = qToday.h + ':' + qToday.mi;
+    const isRed = count >= 5 && (count - 5) % 2 === 0;
+    return {
+      level: isRed ? 'red' : 'warn',
+      count,
+      late: lateToday,
+      total_phut: totalPhut,
+      gio,
+      title: isRed ? 'Cảnh báo đi muộn' : 'Lưu ý giờ vào ca',
+      message: isRed
+        ? 'Thật không thể tin được, bạn đã đi muộn ' + count + ' lần trong tháng. Chú ý nhé.'
+        : 'Hôm nay bạn vào ca muộn ' + lateToday + ' phút (' + gio + '). Tháng ' + today.slice(5, 7) + ' bạn đã đi muộn ' + count + ' buổi (vượt mức 3 buổi/tháng) – chú ý sắp xếp thời gian nhé.'
+    };
+  } catch (e) { return null; }
+}
 function larkBuildCard(L, C, today, origin, isTest, streaks) {
   const ngayVn = bcVn(today);
   const daySeed = Number(today.replace(/-/g, '')) || 1;
@@ -1830,6 +1894,7 @@ async function api(req, env, url) {
         for (let i = 0; i < tcSt.length; i += 80) await db.batch(tcSt.slice(i, i + 80));
       }
       let them = 0, trung = 0;
+      const vaoToday = new Map();
       if (items.length) {
         items.sort((a, b) => a.t - b.t);
         const ex = (await db.prepare('SELECT id, ma, t, loai, cach FROM cham WHERE huy = 0 AND t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
@@ -1839,7 +1904,7 @@ async function api(req, env, url) {
           (byDay[dk] = byDay[dk] || []).push(e);
           (byMaTs[e.ma] = byMaTs[e.ma] || []).push(e.t);
         }
-        const st = [];
+        const st = [], todayIso = isoVN(now);
         for (const it of items) {
           const ts = byMaTs[it.ma] || (byMaTs[it.ma] = []);
           if (ts.some(et => Math.abs(et - it.t) < CROSS_DUP_MS)) { trung++; continue; }
@@ -1856,8 +1921,21 @@ async function api(req, env, url) {
           }
           st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, ip, it.tb, 'Đồng bộ ' + it.tb));
           ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai, cach: 'may' }); them++;
+          if (finalLoai === 'vao' && isoVN(it.t) === todayIso) {
+            const prevT = vaoToday.get(it.ma);
+            if (!prevT || it.t < prevT) vaoToday.set(it.ma, it.t);
+          }
         }
         for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
+        if (vaoToday.size) {
+          const origin = cfg.origin || url.origin;
+          later(req, (async () => {
+            for (const [ma, tVao] of vaoToday.entries()) {
+              const w = await checkLateWarning(db, cfg, ma, tVao, now, demo);
+              if (w) await pushTo(db, cfg, origin, [ma], { t: (w.level === 'red' ? '🔴 ' : '⏱️ ') + w.title, b: w.message, u: '/?tab=cong', tag: 'late-' + todayIso });
+            }
+          })());
+        }
       }
       return jc({ ok: true, them, trung, khong_khop: [...unkSet] });
     }
@@ -2680,7 +2758,8 @@ async function api(req, env, url) {
     const cach = wifi ? 'wifi' : 'qr';
     await db.prepare('INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, may) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(s.nv.ma, now, loai, cach, ip, wifi ? 1 : 0, shortUA(req.headers.get('user-agent')), req.may || null).run();
     await noteDevice(db, req, s.nv.ma, 'cham');
-    return json({ ok: true, t: now, loai, cach });
+    const canh_bao_muon = loai === 'vao' ? await checkLateWarning(db, cfg, s.nv.ma, now, now, demo) : null;
+    return json({ ok: true, t: now, loai, cach, canh_bao_muon });
   }
 
   /* ----- 0.3.1: nhân viên gửi / hủy đơn nghỉ, xác nhận công tháng ----- */
