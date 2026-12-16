@@ -101,7 +101,7 @@
     if (empRoot) { empRoot = null; if (hub.unmountInline) hub.unmountInline(restoreTab); }
   }
 
-  function renderEmployeeInto(container) {
+  function renderEmployeeInto(container, embedded) {
     if (!container) return;
     ensureStyles();
     var tab = 'shop', shopCat = 'all', balance = null, streak = 0, badgeCount = 0;
@@ -112,7 +112,7 @@
       var strEl = container.querySelector('#hrw-streak');
       var bdgEl = container.querySelector('#hrw-badges');
       if (balEl) balEl.innerHTML = (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Xu</span>';
-      if (strEl) strEl.textContent = '🔥 Streak ' + streak + ' ngày';
+      if (strEl) strEl.textContent = '🔥 ' + streak + ' ngày đúng giờ';
       if (bdgEl) bdgEl.textContent = '🏅 ' + badgeCount + ' huy hiệu';
     }
 
@@ -131,22 +131,23 @@
 
     function paint() {
       container.innerHTML =
-        '<div class="hub-head"><div class="hub-head-left">' +
-          '<button type="button" class="hub-back hub-back-mobile-only" data-r-close>‹ Quay lại</button>' +
-          '<span class="hub-kicker">Alpha Books · Rewards</span>' +
-          '<h1 class="hub-title">Đổi quà &amp; Huy hiệu</h1>' +
-        '</div></div>' +
+        (embedded ? '' :
+          '<div class="hub-head"><div class="hub-head-left">' +
+            '<button type="button" class="hub-back hub-back-mobile-only" data-r-close>‹ Quay lại</button>' +
+            '<h1 class="hub-title">Đổi quà &amp; Huy hiệu</h1>' +
+          '</div></div>') +
         '<div class="hrw-summary">' +
           '<div class="hrw-sum-left">' +
-            '<span class="hrw-sum-label">Số dư Alpha Coin</span>' +
+            '<span class="hrw-sum-label">Ví đổi quà</span>' +
             '<div class="hrw-sum-val" id="hrw-bal">' + (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Xu</span></div>' +
           '</div>' +
           '<div class="hrw-sum-right">' +
-            '<span class="hrw-sum-stat" id="hrw-streak">🔥 Streak ' + esc(streak) + ' ngày</span>' +
+            '<span class="hrw-sum-stat" id="hrw-streak">🔥 ' + esc(streak) + ' ngày đúng giờ</span>' +
             '<span class="hrw-sum-dot">·</span>' +
             '<span class="hrw-sum-stat" id="hrw-badges">🏅 ' + esc(badgeCount) + ' huy hiệu</span>' +
           '</div>' +
         '</div>' +
+        '<p class="hub-sub" style="margin:-4px 0 12px">Dùng Alpha Coin tích lũy từ lời cảm ơn của đồng nghiệp và chuỗi ngày đi làm đúng giờ để đổi sách, đặc quyền nghỉ phép &amp; quà tặng nội bộ.</p>' +
         '<div class="hrw-tabs" role="tablist">' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'shop') + '" class="hub-tab' + (tab === 'shop' ? ' is-active' : '') + '" data-r-tab="shop">Cửa hàng</button>' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'orders') + '" class="hub-tab' + (tab === 'orders' ? ' is-active' : '') + '" data-r-tab="orders">Quà của tôi</button>' +
@@ -418,7 +419,7 @@
     openEmployeeView: openEmployeeView,
     closeEmployeeView: closeEmployeeView,
     renderInto: renderEmployeeInto,
-    mountPanel: renderEmployeeInto,
+    mountPanel: function (container) { return renderEmployeeInto(container, true); },
     openAdminView: openAdminView,
     closeAdminView: closeAdminView
   };

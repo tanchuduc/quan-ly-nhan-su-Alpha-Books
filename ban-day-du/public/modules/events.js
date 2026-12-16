@@ -185,7 +185,6 @@
     empRoot.innerHTML =
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-e-close>‹ Quay lại</button>' +
-        '<span class="hub-kicker">Alpha Books · Community</span>' +
         '<h1 class="hub-title">Sự kiện &amp; Câu lạc bộ</h1>' +
         '<p class="hub-sub">Đăng ký tham gia hoạt động nội bộ, check-in nhận Xu và kết nối các Câu lạc bộ.</p>' +
       '</div></div>' +

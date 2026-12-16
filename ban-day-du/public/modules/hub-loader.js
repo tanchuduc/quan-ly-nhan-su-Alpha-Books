@@ -100,14 +100,13 @@
     var page = hub.mountInline('culture',
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-culture-close>← Quay lại</button>' +
-        '<span class="hub-kicker">Alpha Books · Culture</span>' +
-        '<h1 class="hub-title">Gắn kết Alpha Books</h1>' +
-        '<p class="hub-sub">Ghi nhận đồng nghiệp, đổi đặc quyền tri thức và tham gia CLB nội bộ.</p>' +
+        '<h1 class="hub-title">Văn hóa &amp; Gắn kết</h1>' +
+        '<p class="hub-sub">Ghi nhận đồng nghiệp bằng Alpha Coin, đổi quà tri thức và tham gia hoạt động nội bộ.</p>' +
       '</div></div>' +
       '<div class="hub-seg" role="tablist">' +
-        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="kudos">Kudos &amp; Xu</button>' +
+        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="kudos">Ghi nhận</button>' +
         '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="rewards">Đổi quà</button>' +
-        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="events">Sự kiện &amp; CLB</button>' +
+        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="events">Sự kiện</button>' +
       '</div>' +
       '<div data-culture-body><div class="hub-state">Đang tải…</div></div>'
     );

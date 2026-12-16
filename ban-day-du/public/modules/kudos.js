@@ -324,8 +324,7 @@
     empRoot.innerHTML =
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-k-close>‹ Quay lại</button>' +
-        '<span class="hub-kicker">Alpha Books · Culture</span>' +
-        '<h1 class="hub-title">Kudos &amp; Alpha Coin</h1>' +
+        '<h1 class="hub-title">Ghi nhận &amp; Alpha Coin</h1>' +
         '<p class="hub-sub">Gửi lời cảm ơn đồng nghiệp gắn với Giá trị cốt lõi và tích lũy Alpha Coin.</p>' +
       '</div></div>' +
       '<div id="hub-k-panel"><div class="hub-state">Đang tải…</div></div>';

@@ -89,7 +89,6 @@
     root.innerHTML =
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-dir-close>‹ Quay lại</button>' +
-        '<span class="hub-kicker">Alpha Books · People</span>' +
         '<h1 class="hub-title">Danh bạ nội bộ</h1>' +
         '<p class="hub-sub">Tìm đồng nghiệp theo phòng ban và xem trạng thái làm việc hôm nay.</p>' +
       '</div></div>' +

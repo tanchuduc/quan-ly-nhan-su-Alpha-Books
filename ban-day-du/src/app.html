@@ -186,6 +186,12 @@ textarea,input[type=date]{width:100%;padding:11px 12px;border:1px solid var(--bo
 .sub{font-size:13px;font-weight:600;margin-top:12px;color:var(--text-muted)}
 .keybox{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:.04em;background:var(--accent-soft);color:var(--accent-strong);border-radius:10px;padding:12px;margin:10px 0;word-break:break-all;user-select:all}
 .msg.inf{background:var(--info-soft);color:var(--info)}
+.msg.warn{background:#fff8eb;color:#9a5b00;border:1px solid #f4d396}
+.msg.late-red{background:#fff1f2;color:#b91c1c;border:1.5px solid #fca5a5}
+.late-hd{font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.late-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.late-acts button{padding:5px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.late-acts button:hover{opacity:.82}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -3288,7 +3294,15 @@ function nvBind(st, X) {
     api('/api/cham', { loai: l, pass: hasPass() ? qrPass : undefined, xac_nhan: xacNhan ? true : undefined }).then(function (j) {
       punching = false;
       if (j._status === 401) return boot();
-      if (j.ok) { qrPass = null; if (navigator.vibrate) navigator.vibrate(60); return boot('<div class="msg ok">' + (j.trung ? 'Đã có lượt ' : 'Đã chấm ') + (j.loai === 'vao' ? 'vào ca' : 'ra ca') + ' lúc <b>' + fTime(j.t) + '</b> (' + CACH[j.cach] + ')' + (j.trung ? ' – không ghi trùng.' : '.') + '</div>'); }
+      if (j.ok) {
+        qrPass = null; if (navigator.vibrate) navigator.vibrate(60);
+        var okHtml = '<div class="msg ok">' + (j.trung ? 'Đã có lượt ' : 'Đã chấm ') + (j.loai === 'vao' ? 'vào ca' : 'ra ca') + ' lúc <b>' + fTime(j.t) + '</b> (' + CACH[j.cach] + ')' + (j.trung ? ' – không ghi trùng.' : '.') + '</div>';
+        if (!j.trung && j.canh_bao_muon) {
+          var cb = j.canh_bao_muon, cls = cb.level === 'red' ? 'late-red' : 'warn', icon = cb.level === 'red' ? '🔴 ' : '⏱️ ';
+          okHtml += '<div class="msg ' + cls + '"><div class="late-hd">' + icon + esc(cb.title) + '</div><div>' + esc(cb.message) + '</div><div class="late-acts"><button type="button" data-late-tab="don">Xin đi muộn</button><button type="button" data-late-tab="cong">Xem bảng công</button></div></div>';
+        }
+        return boot(okHtml);
+      }
       var rem = lockEnd ? lockEnd - curSrvNow() : 0;
       $('#b-main').disabled = rem > 0;
       $('#b-alt').disabled = false;
@@ -3845,11 +3859,22 @@ function boot(msg) {
     if (st.me.doi_mk) return mkDoiView(st); // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
     if (st.me.doi_pin) return pinDoiView(st); // 11/12: mã PIN tạm do HR cấp → bắt buộc đổi trước khi dùng
     nvView(st);
-    if (pendingMsg) { var pm = $('#res') || $('#gmsg'); if (pm) pm.innerHTML = pendingMsg; pendingMsg = ''; }
+    if (pendingMsg) {
+      var pm = $('#res') || $('#gmsg');
+      if (pm) {
+        pm.innerHTML = pendingMsg;
+        pm.querySelectorAll('[data-late-tab]').forEach(function (b) {
+          b.onclick = function () { NVT.tab = b.getAttribute('data-late-tab'); NVT.sub = ''; try { sessionStorage.setItem('nv-tab', NVT.tab); } catch (e) { } var y = scrY(); nvView(st); scrTop(y); };
+        });
+      }
+      pendingMsg = '';
+    }
     if (qrErr) { $('#res').innerHTML = '<div class="msg err">' + esc(qrErr) + '</div>'; qrErr = ''; }
   });
 }
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && (ROUTE === 'nv' || ROUTE === 'q') && $('#b-main') && !$('#b-main').disabled) boot(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && (ROUTE === 'nv' || ROUTE === 'q') && $('#b-main') && !$('#b-main').disabled && !document.getElementById('alpha-hub-inline')) boot();
+});
 
 /* ================= MÀN HÌNH CHUNG (/tram) ================= */
 var tramTimer = null, wakeLock = null, tramData = null, tramDdEdit = false;
