@@ -56,10 +56,10 @@
         admin_grant: 'Thưởng / Điều chỉnh từ Quản trị',
         event_bonus: 'Thưởng check-in sự kiện',
         reward_redeem: 'Đổi quà Alpha Coin',
-        reward_refund: 'Hoàn Xu đơn đổi quà',
+        reward_refund: 'Hoàn Coin đơn đổi quà',
         monthly_grant: 'Cấp định mức hàng tháng'
       };
-      return map[tx.loai] || 'Giao dịch Alpha Xu';
+      return map[tx.loai] || 'Giao dịch Alpha Coin';
     }
 
     function syncPanels() {
@@ -71,7 +71,7 @@
       if (txWrap) txWrap.hidden = !txOpen;
       if (btnSend) {
         btnSend.setAttribute('aria-expanded', sendOpen ? 'true' : 'false');
-        btnSend.textContent = sendOpen ? '− Thu gọn' : '+ Gửi lời cảm ơn';
+        btnSend.textContent = sendOpen ? '− Thu gọn' : '+ Gửi Kudos';
       }
       if (btnTx) {
         btnTx.setAttribute('aria-expanded', txOpen ? 'true' : 'false');
@@ -87,15 +87,15 @@
           '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' +
             '<div style="' + cardCss + 'padding:12px 14px">' +
               '<div style="font-size:12px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Quỹ tặng tháng</div>' +
-              '<div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:4px;color:var(--m,#D95F18)">' + esc(wallet ? wallet.give_balance : '—') + ' <span style="font-size:12.5px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Xu</span></div>' +
+              '<div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:4px;color:var(--m,#D95F18)">' + esc(wallet ? wallet.give_balance : '—') + ' <span style="font-size:12.5px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Coin</span></div>' +
             '</div>' +
             '<div style="' + cardCss + 'padding:12px 14px">' +
               '<div style="font-size:12px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Ví đổi quà</div>' +
-              '<div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:4px;color:var(--mtx,var(--text-primary,#1C1917))">' + esc(wallet ? wallet.spend_balance : '—') + ' <span style="font-size:12.5px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Xu</span></div>' +
+              '<div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:4px;color:var(--mtx,var(--text-primary,#1C1917))">' + esc(wallet ? wallet.spend_balance : '—') + ' <span style="font-size:12.5px;font-weight:600;color:var(--mmut,var(--text-muted,#6E6259))">Coin</span></div>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" data-k-toggle-send aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;border:none;background:var(--m,#D95F18);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">+ Gửi lời cảm ơn</button>' +
+            '<button type="button" data-k-toggle-send aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;border:none;background:var(--m,#D95F18);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">+ Gửi Kudos</button>' +
             '<button type="button" data-k-toggle-tx aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--mline,var(--border-subtle,#EADFD2));background:var(--mcard,var(--bg-surface,#fff));color:var(--mtx,var(--text-primary,#1C1917));font:inherit;font-size:13px;font-weight:600;cursor:pointer">Lịch sử giao dịch</button>' +
           '</div>' +
           '<div id="hub-k-send-wrap" hidden></div>' +
@@ -133,7 +133,7 @@
       wrap.innerHTML =
         '<div class="hub-stack" style="' + cardCss + 'gap:10px">' +
           '<div class="hub-row-between">' +
-            '<strong style="font-size:14.5px;color:var(--mtx,var(--text-primary,#1C1917))">Lịch sử giao dịch Xu</strong>' +
+            '<strong style="font-size:14.5px;color:var(--mtx,var(--text-primary,#1C1917))">Lịch sử giao dịch Coin</strong>' +
             '<button type="button" class="hub-btn hub-btn-sm" style="border-radius:999px" data-k-close-tx>Thu gọn</button>' +
           '</div>' +
           (txs.length ? '<div class="hub-stack" style="gap:8px">' + txs.map(function (t) {
@@ -141,11 +141,11 @@
             return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--moff,var(--bg-surface-subtle,#FAF5EE));border:1px solid var(--mline,var(--border-subtle,#EADFD2))">' +
               '<div style="min-width:0">' +
                 '<div style="font-size:13px;font-weight:600;color:var(--mtx,var(--text-primary,#1C1917))">' + esc(txLabel(t)) + '</div>' +
-                '<div style="font-size:11.5px;color:var(--mmut,var(--text-muted,#6E6259));margin-top:2px">' + esc(fmtTime(t.at)) + (t.balance_after != null ? ' · Số dư: ' + esc(t.balance_after) + ' Xu' : '') + '</div>' +
+                '<div style="font-size:11.5px;color:var(--mmut,var(--text-muted,#6E6259));margin-top:2px">' + esc(fmtTime(t.at)) + (t.balance_after != null ? ' · Số dư: ' + esc(t.balance_after) + ' Coin' : '') + '</div>' +
               '</div>' +
-              '<span style="flex-shrink:0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:' + (pos ? 'var(--alpha-orange-soft,#FDECE1)' : 'var(--mcard,var(--bg-surface,#fff))') + ';color:' + (pos ? 'var(--m,#D95F18)' : 'var(--mmut,var(--text-muted,#6E6259))') + ';border:1px solid var(--mline,var(--border-subtle,#EADFD2))">' + (pos ? '+' : '') + esc(t.delta) + ' Xu</span>' +
+              '<span style="flex-shrink:0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:' + (pos ? 'var(--alpha-orange-soft,#FDECE1)' : 'var(--mcard,var(--bg-surface,#fff))') + ';color:' + (pos ? 'var(--m,#D95F18)' : 'var(--mmut,var(--text-muted,#6E6259))') + ';border:1px solid var(--mline,var(--border-subtle,#EADFD2))">' + (pos ? '+' : '') + esc(t.delta) + ' Coin</span>' +
             '</div>';
-          }).join('') + '</div>' : '<div class="hub-state" style="padding:18px 12px">Chưa có giao dịch Xu nào.</div>') +
+          }).join('') + '</div>' : '<div class="hub-state" style="padding:18px 12px">Chưa có giao dịch Coin nào.</div>') +
         '</div>';
       wrap.querySelector('[data-k-close-tx]').addEventListener('click', function () {
         txOpen = false;
@@ -162,7 +162,7 @@
           return '<article class="hub-stack" style="' + cardCss + 'gap:10px">' +
             '<div class="hub-row-between" style="align-items:flex-start">' +
               '<div style="font-size:14px;line-height:1.4;color:var(--mtx,var(--text-primary,#1C1917))"><strong>' + esc(k.from_ten) + '</strong> <span style="color:var(--mmut,var(--text-muted,#6E6259))">→</span> <strong>' + esc(k.to_ten) + '</strong>' + (k.to_pb ? ' <small style="color:var(--mmut,var(--text-muted,#6E6259))">(' + esc(k.to_pb) + ')</small>' : '') + '</div>' +
-              '<span style="flex-shrink:0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--alpha-orange-soft,#FDECE1);color:var(--m,#D95F18);border:1px solid var(--mline,var(--border-subtle,#EADFD2))">+' + esc(k.coins) + ' xu</span>' +
+              '<span style="flex-shrink:0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--alpha-orange-soft,#FDECE1);color:var(--m,#D95F18);border:1px solid var(--mline,var(--border-subtle,#EADFD2))">+' + esc(k.coins) + ' Coin</span>' +
             '</div>' +
             '<div class="hub-row" style="gap:8px">' +
               '<span class="hub-badge hub-badge-khac" style="background:var(--moff,var(--bg-surface-subtle,#FAF5EE));border-color:var(--mline,var(--border-subtle,#EADFD2));color:var(--mtx,var(--text-primary,#1C1917))">' + esc(v.icon) + ' ' + esc(v.label) + '</span>' +
@@ -174,7 +174,7 @@
               return '<button type="button" class="hub-react' + (k.my_react === ic ? ' is-active' : '') + '" style="padding:4px 10px;font-size:12.5px" data-k-react="' + esc(k.id) + '" data-ic="' + ic + '">' + ic + ' <b>' + esc(cnt || 0) + '</b></button>';
             }).join('') + '</div>' +
           '</article>';
-        }).join('') : '<div class="hub-state"><strong>Chưa có lời cảm ơn nào</strong><p>Hãy là người đầu tiên gửi lời cảm ơn và tặng Alpha Xu cho đồng nghiệp!</p></div>') + '</div>';
+        }).join('') : '<div class="hub-state"><strong>Chưa có bài Kudos nào</strong><p>Hãy là người đầu tiên gửi Kudos và tặng Alpha Coin cho đồng nghiệp!</p></div>') + '</div>';
 
         if (!wallBound) {
           wallBound = true;
@@ -197,7 +197,7 @@
       wrap.innerHTML =
         '<form class="hub-stack" id="hub-k-send-form" style="' + cardCss + 'gap:12px">' +
           '<div class="hub-row-between">' +
-            '<strong style="font-size:15px;color:var(--mtx,var(--text-primary,#1C1917))">Gửi lời cảm ơn &amp; Alpha Xu</strong>' +
+            '<strong style="font-size:15px;color:var(--mtx,var(--text-primary,#1C1917))">Gửi Kudos &amp; Alpha Coin</strong>' +
             '<button type="button" class="hub-btn hub-btn-sm" style="border-radius:999px" data-k-close-send>Thu gọn</button>' +
           '</div>' +
           '<div class="hub-field" style="position:relative">' +
@@ -206,9 +206,9 @@
             '<div id="k-peer-results" hidden style="margin-top:6px;max-height:200px;overflow-y:auto;border:1px solid var(--mline,#EADFD2);border-radius:12px;background:var(--mcard,#fff);box-shadow:var(--shadow,0 4px 12px rgba(0,0,0,0.08))"></div>' +
           '</div>' +
           '<div class="hub-field"><label class="hub-label">Người nhận đã chọn</label><div class="hub-chips" id="k-peer-selected"><span class="hub-sub">Chưa chọn đồng nghiệp nào</span></div></div>' +
-          '<div class="hub-field"><label class="hub-label">Số Alpha Xu tặng mỗi người</label><div class="hub-row" style="align-items:center">' +
-            amounts.map(function (n, i) { return '<button type="button" class="hub-chip' + (i === 0 ? ' is-active' : '') + '" data-k-amt="' + n + '">' + n + ' Xu</button>'; }).join('') +
-            '<div style="display:inline-flex;align-items:center;gap:6px"><input class="hub-input" type="number" id="k-coins" style="width:84px;text-align:center" value="' + amounts[0] + '" min="' + esc((cfg && cfg.min_per_send) || 5) + '" max="' + esc((cfg && cfg.max_per_send) || 50) + '"><span class="hub-sub">Xu</span></div>' +
+          '<div class="hub-field"><label class="hub-label">Số Alpha Coin tặng mỗi người</label><div class="hub-row" style="align-items:center">' +
+            amounts.map(function (n, i) { return '<button type="button" class="hub-chip' + (i === 0 ? ' is-active' : '') + '" data-k-amt="' + n + '">' + n + ' Coin</button>'; }).join('') +
+            '<div style="display:inline-flex;align-items:center;gap:6px"><input class="hub-input" type="number" id="k-coins" style="width:84px;text-align:center" value="' + amounts[0] + '" min="' + esc((cfg && cfg.min_per_send) || 5) + '" max="' + esc((cfg && cfg.max_per_send) || 50) + '"><span class="hub-sub">Coin</span></div>' +
           '</div></div>' +
           '<div class="hub-field"><label class="hub-label">Giá trị cốt lõi</label><div class="hub-chips">' +
             vals.map(function (v) { return '<button type="button" class="hub-chip' + (v.id === chosenVal ? ' is-active' : '') + '" data-k-val="' + esc(v.id) + '">' + esc(v.icon) + ' ' + esc(v.label) + '</button>'; }).join('') +
@@ -216,7 +216,7 @@
           '<div class="hub-field"><label class="hub-label">Lời cảm ơn (tối thiểu 10 ký tự)</label><textarea class="hub-textarea" name="msg" minlength="10" maxlength="400" required placeholder="Cảm ơn bạn đã hỗ trợ rất nhiệt tình trong dự án vừa rồi…"></textarea></div>' +
           '<div class="hub-row-between">' +
             '<button type="button" class="hub-btn" style="border-radius:999px" data-k-close-send>Thu gọn</button>' +
-            '<button type="submit" class="hub-btn hub-btn-pri" style="border-radius:999px;background:var(--m,#D95F18)">Gửi lời cảm ơn</button>' +
+            '<button type="submit" class="hub-btn hub-btn-pri" style="border-radius:999px;background:var(--m,#D95F18)">Gửi Kudos</button>' +
           '</div>' +
         '</form>';
 
@@ -285,12 +285,12 @@
           value_tag: chosenVal,
           message: e.currentTarget.msg.value.trim()
         }).then(function () {
-          toast('Đã gửi lời cảm ơn thành công!', 'success');
+          toast('Đã gửi Kudos thành công!', 'success');
           selectedPeers = [];
           sendOpen = false;
           wallBound = false;
           boot();
-        }).catch(function (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Gửi lời cảm ơn'; });
+        }).catch(function (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Gửi Kudos'; });
       });
       drawSelected();
     }
@@ -300,9 +300,9 @@
         var cardCss = 'background:var(--mcard,var(--bg-surface,#fff));border:1px solid var(--mline,var(--border-subtle,#EADFD2));border-radius:16px;padding:14px 16px;';
         function tbl(rows, labelCol) {
           if (!rows || !rows.length) return '<p class="hub-sub" style="margin:0">Chưa có dữ liệu kỳ này.</p>';
-          return '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>#</th><th>' + labelCol + '</th><th>Lượt</th><th>Tổng Xu</th></tr></thead><tbody>' +
+          return '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>#</th><th>' + labelCol + '</th><th>Lượt</th><th>Tổng Coin</th></tr></thead><tbody>' +
             rows.map(function (r, i) {
-              return '<tr><td><strong>' + (i + 1) + '</strong></td><td>' + esc(r.ten || r.pb || r.ma) + '</td><td>' + esc(r.count) + '</td><td><strong style="color:var(--m,#D95F18)">' + esc(r.coins) + ' Xu</strong></td></tr>';
+              return '<tr><td><strong>' + (i + 1) + '</strong></td><td>' + esc(r.ten || r.pb || r.ma) + '</td><td>' + esc(r.count) + '</td><td><strong style="color:var(--m,#D95F18)">' + esc(r.coins) + ' Coin</strong></td></tr>';
             }).join('') + '</tbody></table></div>';
         }
         body.innerHTML =
@@ -314,7 +314,7 @@
                 '<button type="button" class="hub-chip' + (period === 'quarter' ? ' is-active' : '') + '" data-kp="quarter">Quý này</button>' +
               '</div>' +
             '</div>' +
-            '<div style="' + cardCss + '"><h3 style="margin:0 0 10px;font-size:14.5px;color:var(--mtx,var(--text-primary,#1C1917))">🏆 Top nhận nhiều Xu nhất</h3>' + tbl(d.top_received, 'Nhân viên') + '</div>' +
+            '<div style="' + cardCss + '"><h3 style="margin:0 0 10px;font-size:14.5px;color:var(--mtx,var(--text-primary,#1C1917))">🏆 Top nhận nhiều Coin nhất</h3>' + tbl(d.top_received, 'Nhân viên') + '</div>' +
             '<div style="' + cardCss + '"><h3 style="margin:0 0 10px;font-size:14.5px;color:var(--mtx,var(--text-primary,#1C1917))">🏢 Top Phòng ban</h3>' + tbl(d.top_departments, 'Phòng ban') + '</div>' +
           '</div>';
         body.querySelectorAll('[data-kp]').forEach(function (b) {
@@ -341,7 +341,7 @@
     empRoot.innerHTML =
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-k-close>‹ Quay lại</button>' +
-        '<h1 class="hub-title">Ghi nhận &amp; Alpha Coin</h1>' +
+        '<h1 class="hub-title">Kudos &amp; Alpha Coin</h1>' +
         '<p class="hub-sub">Gửi lời cảm ơn đồng nghiệp gắn với Giá trị cốt lõi và tích lũy Alpha Coin.</p>' +
       '</div></div>' +
       '<div id="hub-k-panel"><div class="hub-state">Đang tải…</div></div>';
@@ -357,11 +357,11 @@
   function openAdminView() {
     var ym = currentYm(), pb = '', activeTab = 'report', cfgCache = null;
     var box = hub.mountAdminInline('kudos',
-      '<div class="page-head"><div><h1>Ghi nhận &amp; Alpha Coin</h1><p>Báo cáo kết quả ghi nhận theo tháng/phòng ban, bảng xếp hạng, nhật ký Kudos, lịch sử thưởng điều chỉnh và cấu hình định mức.</p></div></div>' +
+      '<div class="page-head"><div><h1>Kudos &amp; Alpha Coin</h1><p>Báo cáo kết quả ghi nhận theo tháng/phòng ban, bảng xếp hạng, nhật ký Kudos, lịch sử thưởng điều chỉnh và cấu hình định mức.</p></div></div>' +
       '<div class="hub-tabs">' +
         '<button type="button" class="hub-tab is-active" data-ka-tab="report">Báo cáo &amp; BXH</button>' +
         '<button type="button" class="hub-tab" data-ka-tab="logs">Nhật ký ghi nhận</button>' +
-        '<button type="button" class="hub-tab" data-ka-tab="grant">Thưởng / Điều chỉnh xu</button>' +
+        '<button type="button" class="hub-tab" data-ka-tab="grant">Thưởng / Điều chỉnh Coin</button>' +
         '<button type="button" class="hub-tab" data-ka-tab="config">Cấu hình</button>' +
       '</div>' +
       '<div id="hub-ka-body"></div>'
@@ -395,25 +395,25 @@
             '</div>' +
             '<div class="hub-kpi-grid">' +
               '<div class="hub-kpi"><small>Tổng lượt tặng Kudos</small><b>' + esc(s.total_kudos || 0) + '</b></div>' +
-              '<div class="hub-kpi"><small>Tổng Xu tặng Kudos</small><b>' + esc(s.total_coins || 0) + '</b></div>' +
+              '<div class="hub-kpi"><small>Tổng Coin tặng Kudos</small><b>' + esc(s.total_coins || 0) + '</b></div>' +
               '<div class="hub-kpi"><small>Người tặng / Người nhận</small><b>' + esc(s.unique_senders || 0) + ' / ' + esc(s.unique_receivers || 0) + '</b></div>' +
               '<div class="hub-kpi"><small>Thưởng / Trừ điều chỉnh</small><b>+' + esc(s.adj_plus || 0) + ' / -' + esc(s.adj_minus || 0) + '</b></div>' +
             '</div>' +
-            '<div class="card card-pad"><div class="card-head"><div><h3>Bảng xếp hạng Cá nhân nhận Xu (Tháng ' + esc(ym) + ')</h3><p>Xếp hạng theo tổng số Alpha Coin nhận được từ đồng nghiệp.</p></div></div>' +
-              (d.top_received.length ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Hạng</th><th>Nhân viên</th><th>Phòng ban</th><th>Số lượt</th><th>Tổng Xu nhận</th></tr></thead><tbody>' +
+            '<div class="card card-pad"><div class="card-head"><div><h3>Bảng xếp hạng Cá nhân nhận Coin (Tháng ' + esc(ym) + ')</h3><p>Xếp hạng theo tổng số Alpha Coin nhận được từ đồng nghiệp.</p></div></div>' +
+              (d.top_received.length ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Hạng</th><th>Nhân viên</th><th>Phòng ban</th><th>Số lượt</th><th>Tổng Coin nhận</th></tr></thead><tbody>' +
                 d.top_received.map(function (r, i) {
-                  return '<tr><td><strong>#' + (i + 1) + '</strong></td><td><strong>' + esc(r.ten) + '</strong> <small class="hub-sub">(' + esc(r.ma) + ')</small></td><td>' + esc(r.pb || '—') + '</td><td>' + esc(r.count) + '</td><td><strong>' + esc(r.coins) + ' Xu</strong></td></tr>';
+                  return '<tr><td><strong>#' + (i + 1) + '</strong></td><td><strong>' + esc(r.ten) + '</strong> <small class="hub-sub">(' + esc(r.ma) + ')</small></td><td>' + esc(r.pb || '—') + '</td><td>' + esc(r.count) + '</td><td><strong>' + esc(r.coins) + ' Coin</strong></td></tr>';
                 }).join('') + '</tbody></table></div>' : '<div class="hub-state">Chưa có lượt tặng Kudos trong tháng này.</div>') +
             '</div>' +
             '<div class="card card-pad"><div class="card-head"><div><h3>Bảng xếp hạng Phòng ban &amp; Phân bổ Giá trị cốt lõi</h3></div></div>' +
               '<div class="hub-grid">' +
                 '<div><h4 style="margin:0 0 8px;font-size:14px">Theo Phòng ban</h4>' +
-                  (d.top_departments.length ? '<table class="hub-table"><thead><tr><th>Phòng ban</th><th>Lượt</th><th>Xu</th></tr></thead><tbody>' +
+                  (d.top_departments.length ? '<table class="hub-table"><thead><tr><th>Phòng ban</th><th>Lượt</th><th>Coin</th></tr></thead><tbody>' +
                     d.top_departments.map(function (r) { return '<tr><td>' + esc(r.pb) + '</td><td>' + esc(r.count) + '</td><td><strong>' + esc(r.coins) + '</strong></td></tr>'; }).join('') +
                   '</tbody></table>' : '<p class="hub-sub">Chưa có dữ liệu.</p>') +
                 '</div>' +
                 '<div><h4 style="margin:0 0 8px;font-size:14px">Theo Giá trị cốt lõi</h4>' +
-                  (d.by_value.length ? '<table class="hub-table"><thead><tr><th>Giá trị</th><th>Lượt</th><th>Xu</th></tr></thead><tbody>' +
+                  (d.by_value.length ? '<table class="hub-table"><thead><tr><th>Giá trị</th><th>Lượt</th><th>Coin</th></tr></thead><tbody>' +
                     d.by_value.map(function (r) { return '<tr><td>' + esc(valLabel(r.value_tag)) + '</td><td>' + esc(r.count) + '</td><td><strong>' + esc(r.coins) + '</strong></td></tr>'; }).join('') +
                   '</tbody></table>' : '<p class="hub-sub">Chưa có dữ liệu.</p>') +
                 '</div>' +
@@ -442,11 +442,11 @@
         var tbox = body.querySelector('#kl-table-box');
         req('/api/qt/hub/kudos/logs?' + new URLSearchParams({ ym: ym, pb: pb, an: filterAn, q: q })).then(function (d) {
           var list = d.list || [];
-          tbox.innerHTML = list.length ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Thời gian</th><th>Người tặng → Người nhận</th><th>Giá trị &amp; Xu</th><th>Lời nhắn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
+          tbox.innerHTML = list.length ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Thời gian</th><th>Người tặng → Người nhận</th><th>Giá trị &amp; Coin</th><th>Lời nhắn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
             list.map(function (k) {
               return '<tr><td><small>' + esc(fmtTime(k.at)) + '</small></td>' +
                 '<td><strong>' + esc(k.from_ten) + '</strong> (' + esc(k.from_ma) + ')<br>→ <strong>' + esc(k.to_ten) + '</strong> (' + esc(k.to_ma) + ')' + (k.to_pb ? '<br><small class="hub-sub">' + esc(k.to_pb) + '</small>' : '') + '</td>' +
-                '<td><span class="hub-badge hub-badge-new">+' + esc(k.coins) + ' Xu</span><br><small>' + esc(valLabel(k.value_tag)) + '</small></td>' +
+                '<td><span class="hub-badge hub-badge-new">+' + esc(k.coins) + ' Coin</span><br><small>' + esc(valLabel(k.value_tag)) + '</small></td>' +
                 '<td style="max-width:300px">' + esc(k.message) + '</td>' +
                 '<td><span class="hub-badge ' + (k.an ? 'hub-badge-nghi' : 'hub-badge-lam') + '">' + (k.an ? 'Đã ẩn' : 'Hiển thị') + '</span></td>' +
                 '<td><button type="button" class="btn sm" data-kl-hide="' + esc(k.id) + '" data-an="' + (k.an ? 0 : 1) + '">' + (k.an ? 'Khôi phục' : 'Ẩn bài') + '</button></td></tr>';
@@ -468,18 +468,18 @@
       loadLogs();
     }
 
-    /* Tab 3: Thưởng / Điều chỉnh xu + Lịch sử & Kết quả theo tháng */
+    /* Tab 3: Thưởng / Điều chỉnh Coin + Lịch sử & Kết quả theo tháng */
     function renderGrant() {
       body.innerHTML =
         '<div class="hub-stack">' +
           '<form class="card card-pad hub-stack" id="kg-form">' +
-            '<div class="card-head"><div><h3>Tạo lệnh Thưởng / Điều chỉnh Xu</h3><p>Cộng thưởng hoặc trừ điều chỉnh trực tiếp vào Ví Xu tích lũy của nhân viên (có lưu vết đầy đủ).</p></div></div>' +
+            '<div class="card-head"><div><h3>Tạo lệnh Thưởng / Điều chỉnh Coin</h3><p>Cộng thưởng hoặc trừ điều chỉnh trực tiếp vào Ví Alpha Coin tích lũy của nhân viên (có lưu vết đầy đủ).</p></div></div>' +
             '<div class="hub-row">' +
               '<div class="hub-field" style="flex:1;min-width:180px"><label class="hub-label">Mã nhân viên</label><input class="hub-input" name="ma" required placeholder="VD: AB001"></div>' +
-              '<div class="hub-field" style="width:200px"><label class="hub-label">Số Xu (+ thưởng / - trừ)</label><input class="hub-input" type="number" name="delta" required placeholder="VD: 50 hoặc -20"></div>' +
+              '<div class="hub-field" style="width:200px"><label class="hub-label">Số Coin (+ thưởng / - trừ)</label><input class="hub-input" type="number" name="delta" required placeholder="VD: 50 hoặc -20"></div>' +
             '</div>' +
             '<div class="hub-field"><label class="hub-label">Lý do điều chỉnh (bắt buộc)</label><input class="hub-input" name="note" required minlength="3" maxlength="200" placeholder="VD: Thưởng sáng kiến cải tiến quy trình kho tháng 12"></div>' +
-            '<div class="hub-row"><button type="submit" class="btn btn-primary">Áp dụng điều chỉnh Xu</button></div>' +
+            '<div class="hub-row"><button type="submit" class="btn btn-primary">Áp dụng điều chỉnh Coin</button></div>' +
           '</form>' +
           '<div class="card card-pad hub-stack">' +
             '<div class="hub-row-between">' +
@@ -493,15 +493,15 @@
       function loadAdj() {
         req('/api/qt/hub/kudos/adjustments?ym=' + encodeURIComponent(ym)).then(function (d) {
           var sum = d.summary || {};
-          body.querySelector('#kg-sum').textContent = 'Tháng ' + ym + ': ' + (sum.count || 0) + ' giao dịch · Tổng thưởng: +' + (sum.total_plus || 0) + ' Xu · Tổng trừ: -' + (sum.total_minus || 0) + ' Xu';
+          body.querySelector('#kg-sum').textContent = 'Tháng ' + ym + ': ' + (sum.count || 0) + ' giao dịch · Tổng thưởng: +' + (sum.total_plus || 0) + ' Coin · Tổng trừ: -' + (sum.total_minus || 0) + ' Coin';
           var list = d.list || [];
           body.querySelector('#kg-logs').innerHTML = list.length ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Thời gian</th><th>Nhân viên</th><th>Phòng ban</th><th>Điều chỉnh</th><th>Số dư sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead><tbody>' +
             list.map(function (r) {
               return '<tr><td><small>' + esc(fmtTime(r.at)) + '</small></td>' +
                 '<td><strong>' + esc(r.ten) + '</strong> (' + esc(r.ma) + ')</td>' +
                 '<td>' + esc(r.pb || '—') + '</td>' +
-                '<td><span class="hub-badge ' + (r.delta > 0 ? 'hub-badge-lam' : 'hub-badge-nghi') + '">' + (r.delta > 0 ? '+' : '') + esc(r.delta) + ' Xu</span></td>' +
-                '<td>' + esc(r.balance_after) + ' Xu</td>' +
+                '<td><span class="hub-badge ' + (r.delta > 0 ? 'hub-badge-lam' : 'hub-badge-nghi') + '">' + (r.delta > 0 ? '+' : '') + esc(r.delta) + ' Coin</span></td>' +
+                '<td>' + esc(r.balance_after) + ' Coin</td>' +
                 '<td>' + esc(r.note || '—') + '</td>' +
                 '<td><small>' + esc(r.actor_ma) + '</small></td></tr>';
             }).join('') + '</tbody></table></div>' : '<div class="hub-state">Chưa có giao dịch thưởng/điều chỉnh nào trong tháng ' + esc(ym) + '.</div>';
@@ -514,7 +514,7 @@
         var f = e.currentTarget, btn = f.querySelector('button[type="submit"]');
         btn.disabled = true;
         req('/api/qt/hub/kudos/grant', 'POST', { ma: f.ma.value.trim(), delta: parseInt(f.delta.value, 10), note: f.note.value.trim() })
-          .then(function () { toast('Đã áp dụng điều chỉnh Xu.', 'success'); f.reset(); loadAdj(); })
+          .then(function () { toast('Đã áp dụng điều chỉnh Coin.', 'success'); f.reset(); loadAdj(); })
           .catch(function (err) { toast(err.message, 'error'); })
           .finally(function () { btn.disabled = false; });
       });
@@ -530,8 +530,8 @@
           '<form class="card card-pad hub-stack" id="kc-form">' +
             '<div class="card-head"><div><h3>Cấu hình định mức Kudos &amp; Alpha Coin</h3><p>Áp dụng cho toàn bộ nhân sự khi cấp định mức hàng tháng và gửi Kudos.</p></div></div>' +
             '<div class="hub-grid">' +
-              '<div class="hub-field"><label class="hub-label">Định mức Xu tặng mỗi tháng</label><input class="hub-input" type="number" name="monthly_give" value="' + esc(c.monthly_give) + '"></div>' +
-              '<div class="hub-field"><label class="hub-label">Giới hạn Xu mỗi cặp / tháng</label><input class="hub-input" type="number" name="max_pair_month" value="' + esc(c.max_pair_month) + '"></div>' +
+              '<div class="hub-field"><label class="hub-label">Định mức Coin tặng mỗi tháng</label><input class="hub-input" type="number" name="monthly_give" value="' + esc(c.monthly_give) + '"></div>' +
+              '<div class="hub-field"><label class="hub-label">Giới hạn Coin mỗi cặp / tháng</label><input class="hub-input" type="number" name="max_pair_month" value="' + esc(c.max_pair_month) + '"></div>' +
               '<div class="hub-field"><label class="hub-label">Tối thiểu mỗi lần tặng</label><input class="hub-input" type="number" name="min_per_send" value="' + esc(c.min_per_send) + '"></div>' +
               '<div class="hub-field"><label class="hub-label">Tối đa mỗi lần tặng</label><input class="hub-input" type="number" name="max_per_send" value="' + esc(c.max_per_send) + '"></div>' +
             '</div>' +

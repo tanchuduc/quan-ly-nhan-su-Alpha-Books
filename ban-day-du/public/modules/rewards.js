@@ -41,7 +41,7 @@
     pending: { t: 'Chờ duyệt', c: 'hub-badge-nghi' },
     approved: { t: 'Đã duyệt', c: 'hub-badge-new' },
     fulfilled: { t: 'Đã trả quà', c: 'hub-badge-lam' },
-    rejected: { t: 'Từ chối (hoàn xu)', c: 'hub-badge-khac' },
+    rejected: { t: 'Từ chối (hoàn Coin)', c: 'hub-badge-khac' },
     cancelled: { t: 'Đã hủy', c: 'hub-badge-khac' }
   };
 
@@ -111,7 +111,7 @@
       var balEl = container.querySelector('#hrw-bal');
       var strEl = container.querySelector('#hrw-streak');
       var bdgEl = container.querySelector('#hrw-badges');
-      if (balEl) balEl.innerHTML = (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Xu</span>';
+      if (balEl) balEl.innerHTML = (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Coin</span>';
       if (strEl) strEl.textContent = '🔥 ' + streak + ' ngày đúng giờ';
       if (bdgEl) bdgEl.textContent = '🏅 ' + badgeCount + ' huy hiệu';
     }
@@ -139,7 +139,7 @@
         '<div class="hrw-summary">' +
           '<div class="hrw-sum-left">' +
             '<span class="hrw-sum-label">Ví đổi quà</span>' +
-            '<div class="hrw-sum-val" id="hrw-bal">' + (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Xu</span></div>' +
+            '<div class="hrw-sum-val" id="hrw-bal">' + (balance != null ? esc(balance) : '—') + '<span class="hrw-sum-unit">Coin</span></div>' +
           '</div>' +
           '<div class="hrw-sum-right">' +
             '<span class="hrw-sum-stat" id="hrw-streak">🔥 ' + esc(streak) + ' ngày đúng giờ</span>' +
@@ -147,7 +147,7 @@
             '<span class="hrw-sum-stat" id="hrw-badges">🏅 ' + esc(badgeCount) + ' huy hiệu</span>' +
           '</div>' +
         '</div>' +
-        '<p class="hub-sub" style="margin:-4px 0 12px">Dùng Alpha Xu tích lũy từ lời cảm ơn của đồng nghiệp và chuỗi ngày đi làm đúng giờ để đổi sách, đặc quyền nghỉ phép &amp; quà tặng nội bộ.</p>' +
+        '<p class="hub-sub" style="margin:-4px 0 12px">Dùng Alpha Coin tích lũy từ lời cảm ơn của đồng nghiệp và chuỗi ngày đi làm đúng giờ để đổi sách, đặc quyền nghỉ phép &amp; quà tặng nội bộ.</p>' +
         '<div class="hrw-tabs" role="tablist">' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'shop') + '" class="hub-tab' + (tab === 'shop' ? ' is-active' : '') + '" data-r-tab="shop">Cửa hàng</button>' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'orders') + '" class="hub-tab' + (tab === 'orders' ? ' is-active' : '') + '" data-r-tab="orders">Quà của tôi</button>' +
@@ -179,14 +179,14 @@
         var out = it.stock !== null && it.stock <= 0;
         var notEnough = !out && balance !== null && balance < Number(it.cost);
         var disabled = out || notEnough;
-        var btnLabel = out ? 'Hết hàng' : (notEnough ? 'Không đủ xu' : 'Đổi quà');
+        var btnLabel = out ? 'Hết hàng' : (notEnough ? 'Không đủ Coin' : 'Đổi quà');
         var btnClass = disabled ? 'hub-btn hub-btn-sm hrw-btn-muted' : 'hub-btn hub-btn-sm hub-btn-pri';
         var imgSrc = it.anh_url || it.img_url;
         return '<div class="hrw-card hub-stack" style="gap:10px">' +
           (imgSrc ? '<img class="hrw-item-img" src="' + esc(imgSrc) + '" loading="lazy" alt="' + esc(it.ten) + '">' : '') +
           '<div class="hub-row-between" style="align-items:flex-start">' +
             '<strong style="font-size:15px;color:var(--mtx,#1E1B18);flex:1;min-width:0">' + esc(it.ten) + '</strong>' +
-            '<span class="hub-badge hub-badge-new">' + esc(it.cost) + ' Xu</span>' +
+            '<span class="hub-badge hub-badge-new">' + esc(it.cost) + ' Coin</span>' +
           '</div>' +
           (it.mo_ta ? '<div class="hub-sub">' + esc(it.mo_ta) + '</div>' : '') +
           '<div class="hub-row-between" style="margin-top:auto;padding-top:4px">' +
@@ -207,7 +207,7 @@
 
       body.querySelectorAll('[data-redeem]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var note = window.prompt('Ghi chú nhận quà cho "' + b.dataset.name + '" (' + b.dataset.cost + ' Xu) — có thể để trống:', '');
+          var note = window.prompt('Ghi chú nhận quà cho "' + b.dataset.name + '" (' + b.dataset.cost + ' Coin) — có thể để trống:', '');
           if (note === null) return;
           b.disabled = true;
           req('/api/hub/rewards/redeem', 'POST', { item_id: b.dataset.redeem, qty: 1, note: note.trim() })
@@ -241,7 +241,7 @@
         body.innerHTML = list.length ? '<div class="hub-stack">' + list.map(function (o) {
           var st = STATUS_LABEL[o.status] || { t: o.status, c: 'hub-badge-khac' };
           return '<div class="hrw-card hub-row-between"><div><strong style="color:var(--mtx,#1E1B18)">' + esc(o.item_ten || o.item_id) + '</strong> × ' + esc(o.qty || 1) +
-            '<div class="hub-sub">' + esc(o.total_cost || o.cost) + ' Xu · ' + esc(fmtTime(o.created_at)) + (o.note ? ' · ' + esc(o.note) : '') + '</div></div>' +
+            '<div class="hub-sub">' + esc(o.total_cost || o.cost) + ' Coin · ' + esc(fmtTime(o.created_at)) + (o.note ? ' · ' + esc(o.note) : '') + '</div></div>' +
             '<span class="hub-badge ' + st.c + '">' + st.t + '</span></div>';
         }).join('') + '</div>' : '<div class="hub-state"><strong>Bạn chưa có đơn đổi quà nào</strong></div>';
       }).catch(function () { body.innerHTML = '<div class="hub-state">Không tải được đơn đổi quà.</div>'; });
@@ -307,7 +307,7 @@
       req('/api/qt/hub/rewards/orders').then(function (d) {
         var list = d.list || [];
         body.innerHTML = '<div class="card card-pad">' + (list.length
-          ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Thời gian</th><th>Nhân viên</th><th>Quà tặng</th><th>Xu</th><th>Trạng thái</th><th>Xử lý</th></tr></thead><tbody>' +
+          ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Thời gian</th><th>Nhân viên</th><th>Quà tặng</th><th>Coin</th><th>Trạng thái</th><th>Xử lý</th></tr></thead><tbody>' +
             list.map(function (o) {
               var st = STATUS_LABEL[o.status] || { t: o.status, c: 'hub-badge-khac' };
               return '<tr><td><small>' + esc(fmtTime(o.created_at)) + '</small></td>' +
@@ -338,7 +338,7 @@
             '<div class="card-head"><div><h3>Thêm quà tặng mới</h3></div></div>' +
             '<div class="hub-row">' +
               '<div class="hub-field" style="flex:2;min-width:200px"><label class="hub-label">Tên quà tặng</label><input class="hub-input" name="ten" required placeholder="VD: Voucher sách Alpha Books 100K"></div>' +
-              '<div class="hub-field" style="width:140px"><label class="hub-label">Giá Xu</label><input class="hub-input" type="number" name="cost" required min="1" value="100"></div>' +
+              '<div class="hub-field" style="width:140px"><label class="hub-label">Giá Coin</label><input class="hub-input" type="number" name="cost" required min="1" value="100"></div>' +
               '<div class="hub-field" style="width:140px"><label class="hub-label">Tồn kho (trống = ∞)</label><input class="hub-input" type="number" name="stock" min="0" placeholder="Không giới hạn"></div>' +
             '</div>' +
             '<div class="hub-field"><label class="hub-label">Mô tả</label><input class="hub-input" name="mo_ta" placeholder="Điều kiện áp dụng / cách nhận quà"></div>' +
@@ -351,10 +351,10 @@
         req('/api/qt/hub/rewards/items').then(function (d) {
           var list = d.list || [];
           body.querySelector('#ra-items-list').innerHTML = list.length
-            ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Quà tặng</th><th>Giá Xu</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
+            ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Quà tặng</th><th>Giá Coin</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
               list.map(function (it) {
                 return '<tr><td><strong>' + esc(it.ten) + '</strong><br><small class="hub-sub">' + esc(it.mo_ta || '') + '</small></td>' +
-                  '<td><strong>' + esc(it.cost) + ' Xu</strong></td>' +
+                  '<td><strong>' + esc(it.cost) + ' Coin</strong></td>' +
                   '<td>' + (it.stock === null ? '∞' : esc(it.stock)) + '</td>' +
                   '<td><span class="hub-badge ' + (it.active ? 'hub-badge-lam' : 'hub-badge-khac') + '">' + (it.active ? 'Đang mở' : 'Đang ẩn') + '</span></td>' +
                   '<td><button type="button" class="btn sm" data-it-toggle="' + esc(it.id) + '" data-act="' + (it.active ? 0 : 1) + '">' + (it.active ? 'Tạm ẩn' : 'Mở bán') + '</button></td></tr>';

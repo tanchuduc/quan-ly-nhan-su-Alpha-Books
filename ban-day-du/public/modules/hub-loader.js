@@ -104,7 +104,7 @@
         '<p class="hub-sub">Ghi nhận đồng nghiệp bằng Alpha Coin, đổi quà tri thức và tham gia hoạt động nội bộ.</p>' +
       '</div></div>' +
       '<div class="hub-seg" role="tablist">' +
-        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="kudos">Ghi nhận</button>' +
+        '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="kudos">Kudos</button>' +
         '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="rewards">Đổi quà</button>' +
         '<button type="button" class="hub-seg-btn" role="tab" data-culture-tab="events">Sự kiện</button>' +
       '</div>' +
@@ -338,7 +338,7 @@
       { id: 'directory', label: 'Danh bạ nội bộ', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7.5" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19M16.5 5.5h4M16.5 9.5h4"/></svg>' },
       { id: 'milestones', label: 'Cột mốc & Chúc mừng', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>' },
       { id: 'survey', label: 'Khảo sát nhân sự', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
-      { id: 'kudos', label: 'Ghi nhận & Alpha Coin', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7-4.4-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10.5c0 5.6-7 10-7 10z"/></svg>' },
+      { id: 'kudos', label: 'Kudos & Alpha Coin', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7-4.4-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10.5c0 5.6-7 10-7 10z"/></svg>' },
       { id: 'rewards', label: 'Đổi quà & Huy hiệu', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M7.5 8a2.5 2.5 0 1 1 2.5-2.5V8M16.5 8a2.5 2.5 0 1 0-2.5-2.5V8"/></svg>' },
       { id: 'events', label: 'Sự kiện & Câu lạc bộ', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>' },
     ];

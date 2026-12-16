@@ -107,7 +107,7 @@
             (ev.anh_url ? '<img src="' + esc(ev.anh_url) + '" loading="lazy" alt="' + esc(ev.tieu_de) + '" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;background:var(--moff,var(--bg-surface-subtle,#FAF5EE))">' : '') +
             '<div class="hub-row-between" style="align-items:flex-start">' +
               '<strong style="font-size:15px;line-height:1.35;color:var(--mtx,var(--text-primary,#1C1917))">' + esc(ev.tieu_de) + '</strong>' +
-              (ev.bonus_coins ? '<span style="flex-shrink:0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--alpha-orange-soft,#FDECE1);color:var(--m,#D95F18);border:1px solid var(--mline,var(--border-subtle,#EADFD2))">+' + esc(ev.bonus_coins) + ' Xu</span>' : '') +
+              (ev.bonus_coins ? '<span style="flex-shrink:0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--alpha-orange-soft,#FDECE1);color:var(--m,#D95F18);border:1px solid var(--mline,var(--border-subtle,#EADFD2))">+' + esc(ev.bonus_coins) + ' Coin</span>' : '') +
             '</div>' +
             '<div class="hub-row" style="gap:6px">' +
               '<span style="' + metaBadgeCss + '">🕒 ' + esc(fmtTime(ev.start_at)) + '</span>' +
@@ -186,7 +186,7 @@
       '<div class="hub-head"><div class="hub-head-left">' +
         '<button type="button" class="hub-back hub-back-mobile-only" data-e-close>‹ Quay lại</button>' +
         '<h1 class="hub-title">Sự kiện &amp; Câu lạc bộ</h1>' +
-        '<p class="hub-sub">Đăng ký tham gia hoạt động nội bộ, check-in nhận Xu và kết nối các Câu lạc bộ.</p>' +
+        '<p class="hub-sub">Đăng ký tham gia hoạt động nội bộ, check-in nhận Coin và kết nối các Câu lạc bộ.</p>' +
       '</div></div>' +
       '<div id="hub-e-panel"><div class="hub-state">Đang tải…</div></div>';
     empRoot.querySelectorAll('[data-e-close]').forEach(function (b) {
@@ -222,7 +222,7 @@
             '<div class="hub-row">' +
               '<div class="hub-field" style="flex:1;min-width:190px"><label class="hub-label">Bắt đầu</label><input class="hub-input" type="datetime-local" name="start_at" required></div>' +
               '<div class="hub-field" style="flex:1;min-width:190px"><label class="hub-label">Kết thúc</label><input class="hub-input" type="datetime-local" name="end_at" required></div>' +
-              '<div class="hub-field" style="width:140px"><label class="hub-label">Thưởng Xu check-in</label><input class="hub-input" type="number" name="bonus_coins" min="0" value="10"></div>' +
+              '<div class="hub-field" style="width:140px"><label class="hub-label">Thưởng Coin check-in</label><input class="hub-input" type="number" name="bonus_coins" min="0" value="10"></div>' +
             '</div>' +
             '<div class="hub-field"><label class="hub-label">Mô tả sự kiện</label><textarea class="hub-textarea" name="mo_ta" placeholder="Nội dung chương trình…"></textarea></div>' +
             '<div class="hub-row"><button type="submit" class="btn btn-primary">Tạo sự kiện</button></div>' +
@@ -235,7 +235,7 @@
         req('/api/hub/events?all=1').then(function (d) {
           var list = d.list || [];
           body.querySelector('#ea-ev-list').innerHTML = list.length
-            ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Sự kiện</th><th>Thời gian</th><th>Địa điểm</th><th>Xu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
+            ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Sự kiện</th><th>Thời gian</th><th>Địa điểm</th><th>Coin</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
               list.map(function (ev) {
                 return '<tr><td><strong>' + esc(ev.tieu_de) + '</strong></td>' +
                   '<td><small>' + esc(fmtTime(ev.start_at)) + '</small></td>' +
