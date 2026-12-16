@@ -62,7 +62,7 @@
       '.hrw-tabs{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--mline,#EADFD2);margin-bottom:14px;padding-bottom:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}' +
       '.hrw-tabs::-webkit-scrollbar{display:none;}' +
       '.hrw-tabs .hub-tab{white-space:nowrap;flex:0 0 auto;}' +
-      '.hrw-chips{display:flex;overflow-x:auto;white-space:nowrap;gap:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-bottom:14px;padding-bottom:2px;}' +
+      '.hrw-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}' +
       '.hrw-chips::-webkit-scrollbar{display:none;}' +
       '.hrw-chip{flex:0 0 auto;padding:6px 13px;border-radius:999px;border:1px solid var(--mline,#EADFD2);background:var(--mcard,#fff);color:var(--mmut,#665E55);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s ease;}' +
       '.hrw-chip:hover{border-color:var(--m,#D95F18);color:var(--mtx,#1E1B18);}' +
@@ -147,7 +147,7 @@
             '<span class="hrw-sum-stat" id="hrw-badges">🏅 ' + esc(badgeCount) + ' huy hiệu</span>' +
           '</div>' +
         '</div>' +
-        '<p class="hub-sub" style="margin:-4px 0 12px">Dùng Alpha Coin tích lũy từ lời cảm ơn của đồng nghiệp và chuỗi ngày đi làm đúng giờ để đổi sách, đặc quyền nghỉ phép &amp; quà tặng nội bộ.</p>' +
+        '<p class="hub-sub" style="margin:-4px 0 12px">Dùng Alpha Xu tích lũy từ lời cảm ơn của đồng nghiệp và chuỗi ngày đi làm đúng giờ để đổi sách, đặc quyền nghỉ phép &amp; quà tặng nội bộ.</p>' +
         '<div class="hrw-tabs" role="tablist">' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'shop') + '" class="hub-tab' + (tab === 'shop' ? ' is-active' : '') + '" data-r-tab="shop">Cửa hàng</button>' +
           '<button type="button" role="tab" aria-selected="' + (tab === 'orders') + '" class="hub-tab' + (tab === 'orders' ? ' is-active' : '') + '" data-r-tab="orders">Quà của tôi</button>' +
@@ -181,8 +181,9 @@
         var disabled = out || notEnough;
         var btnLabel = out ? 'Hết hàng' : (notEnough ? 'Không đủ xu' : 'Đổi quà');
         var btnClass = disabled ? 'hub-btn hub-btn-sm hrw-btn-muted' : 'hub-btn hub-btn-sm hub-btn-pri';
+        var imgSrc = it.anh_url || it.img_url;
         return '<div class="hrw-card hub-stack" style="gap:10px">' +
-          (it.img_url ? '<img class="hrw-item-img" src="' + esc(it.img_url) + '" loading="lazy" alt="' + esc(it.ten) + '">' : '') +
+          (imgSrc ? '<img class="hrw-item-img" src="' + esc(imgSrc) + '" loading="lazy" alt="' + esc(it.ten) + '">' : '') +
           '<div class="hub-row-between" style="align-items:flex-start">' +
             '<strong style="font-size:15px;color:var(--mtx,#1E1B18);flex:1;min-width:0">' + esc(it.ten) + '</strong>' +
             '<span class="hub-badge hub-badge-new">' + esc(it.cost) + ' Xu</span>' +

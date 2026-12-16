@@ -59,7 +59,7 @@
         reward_refund: 'Hoàn Xu đơn đổi quà',
         monthly_grant: 'Cấp định mức hàng tháng'
       };
-      return map[tx.loai] || 'Giao dịch Alpha Coin';
+      return map[tx.loai] || 'Giao dịch Alpha Xu';
     }
 
     function syncPanels() {
@@ -71,7 +71,7 @@
       if (txWrap) txWrap.hidden = !txOpen;
       if (btnSend) {
         btnSend.setAttribute('aria-expanded', sendOpen ? 'true' : 'false');
-        btnSend.textContent = sendOpen ? '− Thu gọn' : '+ Tặng Kudos';
+        btnSend.textContent = sendOpen ? '− Thu gọn' : '+ Gửi lời cảm ơn';
       }
       if (btnTx) {
         btnTx.setAttribute('aria-expanded', txOpen ? 'true' : 'false');
@@ -95,7 +95,7 @@
             '</div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" data-k-toggle-send aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;border:none;background:var(--m,#D95F18);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">+ Tặng Kudos</button>' +
+            '<button type="button" data-k-toggle-send aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;border:none;background:var(--m,#D95F18);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">+ Gửi lời cảm ơn</button>' +
             '<button type="button" data-k-toggle-tx aria-expanded="false" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--mline,var(--border-subtle,#EADFD2));background:var(--mcard,var(--bg-surface,#fff));color:var(--mtx,var(--text-primary,#1C1917));font:inherit;font-size:13px;font-weight:600;cursor:pointer">Lịch sử giao dịch</button>' +
           '</div>' +
           '<div id="hub-k-send-wrap" hidden></div>' +
@@ -174,7 +174,7 @@
               return '<button type="button" class="hub-react' + (k.my_react === ic ? ' is-active' : '') + '" style="padding:4px 10px;font-size:12.5px" data-k-react="' + esc(k.id) + '" data-ic="' + ic + '">' + ic + ' <b>' + esc(cnt || 0) + '</b></button>';
             }).join('') + '</div>' +
           '</article>';
-        }).join('') : '<div class="hub-state"><strong>Chưa có bài Kudos nào</strong><p>Hãy là người đầu tiên gửi lời cảm ơn tới đồng nghiệp!</p></div>') + '</div>';
+        }).join('') : '<div class="hub-state"><strong>Chưa có lời cảm ơn nào</strong><p>Hãy là người đầu tiên gửi lời cảm ơn và tặng Alpha Xu cho đồng nghiệp!</p></div>') + '</div>';
 
         if (!wallBound) {
           wallBound = true;
@@ -197,14 +197,18 @@
       wrap.innerHTML =
         '<form class="hub-stack" id="hub-k-send-form" style="' + cardCss + 'gap:12px">' +
           '<div class="hub-row-between">' +
-            '<strong style="font-size:15px;color:var(--mtx,var(--text-primary,#1C1917))">Gửi lời cảm ơn &amp; Kudos</strong>' +
+            '<strong style="font-size:15px;color:var(--mtx,var(--text-primary,#1C1917))">Gửi lời cảm ơn &amp; Alpha Xu</strong>' +
             '<button type="button" class="hub-btn hub-btn-sm" style="border-radius:999px" data-k-close-send>Thu gọn</button>' +
           '</div>' +
-          '<div class="hub-field"><label class="hub-label">Tìm đồng nghiệp muốn tặng</label><input class="hub-input" id="k-peer-q" placeholder="Nhập tên hoặc mã nhân viên…"><div class="hub-chips" id="k-peer-results" style="margin-top:6px"></div></div>' +
+          '<div class="hub-field" style="position:relative">' +
+            '<label class="hub-label" for="k-peer-q">Tìm đồng nghiệp muốn tặng</label>' +
+            '<input class="hub-input" id="k-peer-q" placeholder="Gõ tên hoặc mã nhân viên để tìm…" autocomplete="off">' +
+            '<div id="k-peer-results" hidden style="margin-top:6px;max-height:200px;overflow-y:auto;border:1px solid var(--mline,#EADFD2);border-radius:12px;background:var(--mcard,#fff);box-shadow:var(--shadow,0 4px 12px rgba(0,0,0,0.08))"></div>' +
+          '</div>' +
           '<div class="hub-field"><label class="hub-label">Người nhận đã chọn</label><div class="hub-chips" id="k-peer-selected"><span class="hub-sub">Chưa chọn đồng nghiệp nào</span></div></div>' +
-          '<div class="hub-field"><label class="hub-label">Số Xu tặng mỗi người</label><div class="hub-row">' +
+          '<div class="hub-field"><label class="hub-label">Số Alpha Xu tặng mỗi người</label><div class="hub-row" style="align-items:center">' +
             amounts.map(function (n, i) { return '<button type="button" class="hub-chip' + (i === 0 ? ' is-active' : '') + '" data-k-amt="' + n + '">' + n + ' Xu</button>'; }).join('') +
-            '<input class="hub-input" type="number" id="k-coins" style="width:105px" value="' + amounts[0] + '" min="' + esc((cfg && cfg.min_per_send) || 5) + '" max="' + esc((cfg && cfg.max_per_send) || 50) + '">' +
+            '<div style="display:inline-flex;align-items:center;gap:6px"><input class="hub-input" type="number" id="k-coins" style="width:84px;text-align:center" value="' + amounts[0] + '" min="' + esc((cfg && cfg.min_per_send) || 5) + '" max="' + esc((cfg && cfg.max_per_send) || 50) + '"><span class="hub-sub">Xu</span></div>' +
           '</div></div>' +
           '<div class="hub-field"><label class="hub-label">Giá trị cốt lõi</label><div class="hub-chips">' +
             vals.map(function (v) { return '<button type="button" class="hub-chip' + (v.id === chosenVal ? ' is-active' : '') + '" data-k-val="' + esc(v.id) + '">' + esc(v.icon) + ' ' + esc(v.label) + '</button>'; }).join('') +
@@ -212,7 +216,7 @@
           '<div class="hub-field"><label class="hub-label">Lời cảm ơn (tối thiểu 10 ký tự)</label><textarea class="hub-textarea" name="msg" minlength="10" maxlength="400" required placeholder="Cảm ơn bạn đã hỗ trợ rất nhiệt tình trong dự án vừa rồi…"></textarea></div>' +
           '<div class="hub-row-between">' +
             '<button type="button" class="hub-btn" style="border-radius:999px" data-k-close-send>Thu gọn</button>' +
-            '<button type="submit" class="hub-btn hub-btn-pri" style="border-radius:999px;background:var(--m,#D95F18)">Gửi Kudos ngay</button>' +
+            '<button type="submit" class="hub-btn hub-btn-pri" style="border-radius:999px;background:var(--m,#D95F18)">Gửi lời cảm ơn</button>' +
           '</div>' +
         '</form>';
 
@@ -222,17 +226,28 @@
           return '<button type="button" class="hub-chip is-active" data-rm-peer="' + esc(p.ma) + '">' + esc(p.ten) + ' (' + esc(p.ma) + ') ×</button>';
         }).join('') : '<span class="hub-sub">Chưa chọn đồng nghiệp nào</span>';
       }
+      var resBox = wrap.querySelector('#k-peer-results');
+      var qInput = wrap.querySelector('#k-peer-q');
       function searchPeers(q) {
-        req('/api/hub/kudos/peers?q=' + encodeURIComponent(q || '')).then(function (d) {
+        var kw = String(q || '').trim();
+        if (!kw) { resBox.hidden = true; resBox.innerHTML = ''; return; }
+        req('/api/hub/kudos/peers?q=' + encodeURIComponent(kw)).then(function (d) {
           peers = d.list || [];
-          wrap.querySelector('#k-peer-results').innerHTML = peers.slice(0, 12).map(function (p) {
-            return '<button type="button" class="hub-chip" data-add-peer="' + esc(p.ma) + '">+ ' + esc(p.ten) + ' · ' + esc(p.pb || p.ma) + '</button>';
-          }).join('') || '<span class="hub-sub">Không tìm thấy đồng nghiệp.</span>';
+          resBox.hidden = false;
+          resBox.innerHTML = peers.slice(0, 15).map(function (p) {
+            return '<button type="button" data-add-peer="' + esc(p.ma) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--mline,#EADFD2);background:transparent;color:var(--mtx,#1C1917);font:inherit;font-size:13px;cursor:pointer">' +
+              '<span><strong>' + esc(p.ten) + '</strong> <small style="color:var(--mmut,#6E6259)">(' + esc(p.ma) + ')</small></span>' +
+              '<small style="color:var(--mmut,#6E6259);white-space:nowrap">' + esc(p.pb || '') + '</small>' +
+            '</button>';
+          }).join('') || '<div style="padding:10px 12px;font-size:13px;color:var(--mmut,#6E6259)">Không tìm thấy nhân sự phù hợp.</div>';
         }).catch(function () {});
       }
       var timer;
-      wrap.querySelector('#k-peer-q').addEventListener('input', function (e) {
-        clearTimeout(timer); timer = setTimeout(function () { searchPeers(e.target.value); }, 200);
+      qInput.addEventListener('input', function (e) {
+        clearTimeout(timer);
+        var val = e.target.value;
+        if (!val.trim()) { resBox.hidden = true; resBox.innerHTML = ''; return; }
+        timer = setTimeout(function () { searchPeers(val); }, 200);
       });
       wrap.addEventListener('click', function (e) {
         if (e.target.closest('[data-k-close-send]')) { sendOpen = false; syncPanels(); return; }
@@ -240,6 +255,9 @@
         if (add) {
           var p = peers.find(function (x) { return x.ma === add.dataset.addPeer; });
           if (p && !selectedPeers.some(function (x) { return x.ma === p.ma; })) { selectedPeers.push(p); drawSelected(); }
+          qInput.value = '';
+          resBox.hidden = true;
+          resBox.innerHTML = '';
           return;
         }
         var rm = e.target.closest('[data-rm-peer]');
@@ -267,15 +285,14 @@
           value_tag: chosenVal,
           message: e.currentTarget.msg.value.trim()
         }).then(function () {
-          toast('Đã gửi Kudos thành công!', 'success');
+          toast('Đã gửi lời cảm ơn thành công!', 'success');
           selectedPeers = [];
           sendOpen = false;
           wallBound = false;
           boot();
-        }).catch(function (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Gửi Kudos ngay'; });
+        }).catch(function (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Gửi lời cảm ơn'; });
       });
       drawSelected();
-      searchPeers('');
     }
 
     function loadBoard(body) {
