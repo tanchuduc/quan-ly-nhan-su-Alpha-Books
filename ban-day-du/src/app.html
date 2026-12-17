@@ -645,10 +645,16 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 :root[data-theme="dark"] .dtx-rank-me{background:linear-gradient(135deg,#2E1D14,#1E1B18);border-color:#5A331C}
 :root[data-theme="dark"] .dtx-rank-me b,:root[data-theme="dark"] .dtx-rki .pts{color:#F6A26B}
 :root[data-theme="dark"] .dtx-rki.me{background:#2A1B12;border-color:#F47830}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .dtx-rank-me{background:linear-gradient(135deg,#2E1D14,#1E1B18);border-color:#5A331C}
+  :root:not([data-theme="light"]) .dtx-rank-me b,:root:not([data-theme="light"]) .dtx-rki .pts{color:#F6A26B}
+  :root:not([data-theme="light"]) .dtx-rki.me{background:#2A1B12;border-color:#F47830}
+}
 .nvx-lstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--mline)}
 .nvx-lstats button{border:0;background:var(--mbg);border-radius:12px;padding:8px 10px;text-align:left;font:inherit;cursor:pointer;color:var(--mtx)}
 .nvx-lstats b{display:block;font-size:15px;color:#B84A0C}.nvx-lstats small{display:block;font-size:11px;color:var(--mmut);margin-top:1px}
 :root[data-theme="dark"] .nvx-lstats b{color:#F6A26B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nvx-lstats b{color:#F6A26B}}
 .dtx-lt-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .dtx-lt-card{border:1px solid #F3C4A4;border-radius:16px;padding:13px 15px;background:linear-gradient(135deg,#FFF8F3,#FFFFFF)}
 .dtx-lt-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
@@ -659,6 +665,10 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .dtx-lt-st.off{opacity:.65;cursor:default}
 :root[data-theme="dark"] .dtx-lt-card{background:#261A13;border-color:#5A331C}
 :root[data-theme="dark"] .dtx-lt-hd b{color:#F6A26B}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .dtx-lt-card{background:#261A13;border-color:#5A331C}
+  :root:not([data-theme="light"]) .dtx-lt-hd b{color:#F6A26B}
+}
 .dtx-qa{margin-top:18px;padding-top:14px;border-top:1px solid var(--mline)}
 .dtx-qa-form{display:flex;gap:8px;margin:8px 0 12px}
 .dtx-qa-form input{flex:1;min-width:0;border:1px solid var(--mline);border-radius:10px;padding:9px 12px;background:var(--mbg);color:var(--mtx);font:inherit;font-size:13.5px}
