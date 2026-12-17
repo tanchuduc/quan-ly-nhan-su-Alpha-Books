@@ -10,6 +10,11 @@ export const REWARDS_MIGRATE_V18 = [
   'CREATE TABLE IF NOT EXISTS nv_badge (ma TEXT NOT NULL, badge_id TEXT NOT NULL, granted_by TEXT, note TEXT, at INTEGER NOT NULL, PRIMARY KEY (ma, badge_id))'
 ];
 
+export const REWARDS_MIGRATE_V20 = [
+  'ALTER TABLE reward_item ADD COLUMN start_at INTEGER',
+  'ALTER TABLE reward_item ADD COLUMN end_at INTEGER'
+];
+
 const HOUR = 3600000;
 const DAY = 86400000;
 const VN_OFFSET = 7 * HOUR;
@@ -65,6 +70,12 @@ function text(v, max = 500, required = false, label = 'Nội dung') {
   const trimmed = v.trim();
   if (required && !trimmed) fail(`${label} không được để trống.`);
   return trimmed;
+}
+
+function parseOptionalTs(v, label = 'Thời gian') {
+  if (v === undefined || v === null || v === '') return null;
+  if (!Number.isSafeInteger(v) || v < 0) fail(`${label} không hợp lệ.`);
+  return v;
 }
 
 function decodeImage(value) {
@@ -286,8 +297,12 @@ async function handle(ctx) {
       const wallet = await ensureWallet(db, ma, cfg, now, ctx);
       spendBalance = Number(wallet?.spend_balance || 0);
     }
-    const list = await rows(db, 'SELECT * FROM reward_item WHERE active = 1 ORDER BY sort_order ASC, created_at DESC');
-    return json({ ok: true, spend_balance: spendBalance, list: list.map(mediaView) });
+    const list = await rows(
+      db,
+      'SELECT * FROM reward_item WHERE active = 1 AND (end_at IS NULL OR end_at >= ?) ORDER BY sort_order ASC, created_at DESC',
+      now
+    );
+    return json({ ok: true, spend_balance: spendBalance, server_now: now, list: list.map(mediaView) });
   }
 
   if (p === '/api/hub/rewards/redeem') {
@@ -300,6 +315,12 @@ async function handle(ctx) {
 
     const item = await first(db, 'SELECT * FROM reward_item WHERE id = ? AND active = 1', itemId);
     if (!item) fail('Không tìm thấy quà hoặc quà đã ngừng áp dụng.', 404);
+    if (item.start_at !== null && item.start_at !== undefined && now < Number(item.start_at)) {
+      fail('Quà tặng chưa đến thời gian mở đổi.', 409);
+    }
+    if (item.end_at !== null && item.end_at !== undefined && now > Number(item.end_at)) {
+      fail('Quà tặng đã hết thời gian áp dụng.', 409);
+    }
     if (!Number.isSafeInteger(item.cost) || item.cost <= 0) fail('Giá quà không hợp lệ.');
 
     if (Number(item.max_per_user) > 0) {
@@ -413,7 +434,7 @@ async function handle(ctx) {
   if (p === '/api/qt/hub/rewards/items') {
     if (req.method === 'GET') {
       const list = await rows(db, 'SELECT * FROM reward_item ORDER BY sort_order ASC, created_at DESC');
-      return json({ ok: true, list: list.map(mediaView) });
+      return json({ ok: true, server_now: now, list: list.map(mediaView) });
     }
 
     const old = body.id ? await first(db, 'SELECT * FROM reward_item WHERE id = ?', text(body.id, 100, true, 'Mã quà')) : null;
@@ -421,7 +442,7 @@ async function handle(ctx) {
 
     const ten = text(body.ten ?? old?.ten, 120, true, 'Tên quà');
     const mo_ta = Object.hasOwn(body, 'mo_ta') ? text(body.mo_ta, 1000, false, 'Mô tả') : (old?.mo_ta || '');
-    const loai = text(body.loai ?? old?.loai ?? 'other', 40, true, 'Loại quà');
+    const loai = text(body.loai ?? old?.loai ?? 'gift', 40, true, 'Loại quà');
     const cost = body.cost ?? old?.cost;
     if (!Number.isSafeInteger(cost) || cost <= 0) fail('Giá Xu phải là số nguyên dương.');
     const stock = Object.hasOwn(body, 'stock') ? body.stock : (old ? old.stock : null);
@@ -432,6 +453,11 @@ async function handle(ctx) {
     if (![0, 1].includes(active)) fail('Trạng thái kích hoạt không hợp lệ.');
     const sortOrder = body.sort_order ?? old?.sort_order ?? 0;
     if (!Number.isSafeInteger(sortOrder)) fail('Thứ tự sắp xếp không hợp lệ.');
+    const startAt = Object.hasOwn(body, 'start_at') ? parseOptionalTs(body.start_at, 'Thời gian bắt đầu') : (old?.start_at ?? null);
+    const endAt = Object.hasOwn(body, 'end_at') ? parseOptionalTs(body.end_at, 'Thời gian kết thúc') : (old?.end_at ?? null);
+    if (startAt !== null && endAt !== null && endAt <= startAt) {
+      fail('Thời gian kết thúc phải sau thời gian bắt đầu.');
+    }
 
     const item = {
       id: old ? old.id : genId('rw', ctx.randHex),
@@ -445,6 +471,8 @@ async function handle(ctx) {
       anh_b64: old?.anh_b64 || null,
       active,
       sort_order: sortOrder,
+      start_at: startAt,
+      end_at: endAt,
       created_at: old ? old.created_at : now
     };
 
@@ -481,10 +509,13 @@ async function handle(ctx) {
   if (p === '/api/qt/hub/rewards/orders') {
     const status = url.searchParams.get('status');
     if (status && !ORDER_STATUSES.includes(status)) fail('Trạng thái đơn không hợp lệ.');
-    const list = status
-      ? await rows(db, 'SELECT * FROM reward_order WHERE status = ? ORDER BY created_at DESC LIMIT 200', status)
-      : await rows(db, 'SELECT * FROM reward_order ORDER BY created_at DESC LIMIT 200');
-    return json({ ok: true, list });
+    const [list, itemRows] = await Promise.all([
+      status
+        ? rows(db, 'SELECT * FROM reward_order WHERE status = ? ORDER BY created_at DESC LIMIT 200', status)
+        : rows(db, 'SELECT * FROM reward_order ORDER BY created_at DESC LIMIT 200'),
+      rows(db, 'SELECT id, ten, stock, active, start_at, end_at FROM reward_item ORDER BY sort_order ASC, created_at DESC')
+    ]);
+    return json({ ok: true, server_now: now, list, items: itemRows });
   }
 
   if (p === '/api/qt/hub/rewards/orders/status') {

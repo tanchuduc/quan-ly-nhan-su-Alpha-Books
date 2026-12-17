@@ -11,7 +11,7 @@ import { FEED_MIGRATE_V14 } from './modules/feed.js';
 import { MILESTONES_MIGRATE_V15, milestoneCron } from './modules/milestones.js';
 import { SURVEY_MIGRATE_V16 } from './modules/survey.js';
 import { KUDOS_MIGRATE_V17, adjustCoin, kudosCron } from './modules/kudos.js';
-import { REWARDS_MIGRATE_V18 } from './modules/rewards.js';
+import { REWARDS_MIGRATE_V18, REWARDS_MIGRATE_V20 } from './modules/rewards.js';
 import { EVENTS_MIGRATE_V19, eventsCron } from './modules/events.js';
 import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
 import { DEMO, DEMO_PIN } from './demo-data.js';
@@ -50,6 +50,132 @@ const DEMO_LOCKED = (() => { let m = ''; for (const c of DEMO.cty) for (const e 
 function isDemo(env, url) { return env.DEMO === '1' || /^chamcong-thu\./i.test(url.hostname); }
 /* ----- 0.4.2: lịch xếp ca ----- */
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, MA_RE = /^[^\x00-\x1f<>"'`\\]{1,20}$/; // 18/11/2026 1.0.2: Mã NV linh hoạt (khớp phần mềm), chỉ chặn ký tự đặc biệt nguy hiểm
+function mccMetaCfg(cfg) { try { const o = JSON.parse((cfg && cfg.mcc_meta) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+
+function buildNvMatchMaps(nvs) {
+  const byMa = {}, byMaNz = {}, byMcc = {}, offByMa = {}, offByMaNz = {}, offByMcc = {};
+  for (const n of (nvs || [])) {
+    const maU = String(n.ma || '').trim().toUpperCase();
+    const mc = String(n.mcc || '').trim().toUpperCase();
+    if (n.active) {
+      if (maU) {
+        byMa[maU] = n.ma;
+        const nz = maU.replace(/^0+/, '');
+        if (nz) byMaNz[nz] = Object.prototype.hasOwnProperty.call(byMaNz, nz) ? null : n.ma;
+      }
+      if (mc) { byMcc[mc] = n.ma; const nz = mc.replace(/^0+/, ''); if (nz && !byMcc[nz]) byMcc[nz] = n.ma; }
+    } else {
+      if (maU) {
+        offByMa[maU] = n;
+        const nz = maU.replace(/^0+/, '');
+        if (nz && !offByMaNz[nz]) offByMaNz[nz] = n;
+      }
+      if (mc) { offByMcc[mc] = n; const nz = mc.replace(/^0+/, ''); if (nz && !offByMcc[nz]) offByMcc[nz] = n; }
+    }
+  }
+  return { byMa, byMaNz, byMcc, offByMa, offByMaNz, offByMcc };
+}
+
+function resolveNvMatch(maps, mccRaw, maRaw) {
+  const mccU = String(mccRaw || '').trim().toUpperCase(), mccNz = mccU.replace(/^0+/, '');
+  const maU = String(maRaw || '').trim().toUpperCase(), maNz = maU.replace(/^0+/, '');
+  const ma = (mccU && maps.byMcc[mccU]) || (mccNz && maps.byMcc[mccNz]) || (maU && maps.byMa[maU]) || (mccU && maps.byMa[mccU]) || (maNz && maps.byMaNz[maNz]) || (mccNz && maps.byMaNz[mccNz]) || null;
+  if (ma) return { ma, lyDo: '' };
+  const ambig = (maNz && maps.byMaNz[maNz] === null) || (mccNz && maps.byMaNz[mccNz] === null);
+  const off = (mccU && maps.offByMcc[mccU]) || (mccNz && maps.offByMcc[mccNz]) || (maU && maps.offByMa[maU]) || (mccU && maps.offByMa[mccU]) || (maNz && maps.offByMaNz[maNz]) || (mccNz && maps.offByMaNz[mccNz]) || null;
+  const lyDo = ambig
+    ? 'Máy chấm công: trùng nhiều mã khi bỏ số 0 đầu (mã máy ' + mccRaw + ') – điền cột Mã chấm công để phân biệt'
+    : off
+      ? 'Máy chấm công: nhân viên đã nghỉ / ngừng kích hoạt (' + off.ma + (off.ten ? ' – ' + off.ten : '') + ', mã máy ' + mccRaw + ')'
+      : 'Máy chấm công: chưa khớp Mã NV / Mã chấm công (mã máy ' + mccRaw + ')';
+  return { ma: null, lyDo };
+}
+
+async function insertMatchedPunches(db, items, now, ipDefault) {
+  if (!items || !items.length) return { them: 0, trung: 0, vaoToday: new Map() };
+  items.sort((a, b) => a.t - b.t);
+  let minT = Infinity, maxT = -Infinity;
+  for (const it of items) { if (it.t < minT) minT = it.t; if (it.t > maxT) maxT = it.t; }
+  const ex = (await db.prepare('SELECT id, ma, t, loai, cach, huy FROM cham WHERE t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
+  const byDay = {}, byMaTs = {}, cancelledMayTs = {};
+  for (const e of ex) {
+    if (e.huy) {
+      if (e.cach === 'may') (cancelledMayTs[e.ma] = cancelledMayTs[e.ma] || []).push(e.t);
+      continue;
+    }
+    const dk = e.ma + '|' + isoVN(e.t);
+    (byDay[dk] = byDay[dk] || []).push(e);
+    (byMaTs[e.ma] = byMaTs[e.ma] || []).push(e.t);
+  }
+  const st = [], todayIso = isoVN(now), vaoToday = new Map();
+  let them = 0, trung = 0;
+  for (const it of items) {
+    const ts = byMaTs[it.ma] || (byMaTs[it.ma] = []);
+    const cMay = cancelledMayTs[it.ma] || [];
+    if (ts.some(et => Math.abs(et - it.t) < CROSS_DUP_MS) || cMay.some(et => Math.abs(et - it.t) < 60000)) { trung++; continue; }
+    const dk = it.ma + '|' + isoVN(it.t), dl = byDay[dk] || (byDay[dk] = []);
+    const minDayT = dl.reduce((m, x) => x.t < m ? x.t : m, Infinity);
+    const finalLoai = it.loai === 'auto' ? (dl.length === 0 || it.t < minDayT ? 'vao' : 'ra') : it.loai;
+    if (finalLoai === 'vao' && dl.length > 0 && it.t < minDayT) {
+      for (const e of dl) {
+        if (e.id && e.loai === 'vao' && e.cach === 'may' && e.t > it.t) {
+          st.push(db.prepare("UPDATE cham SET loai = 'ra' WHERE id = ?").bind(e.id));
+          e.loai = 'ra';
+        }
+      }
+    }
+    const rowIp = it.ip !== undefined ? it.ip : ipDefault;
+    st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, rowIp, it.tb, 'Đồng bộ ' + it.tb));
+    ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai, cach: 'may' }); them++;
+    if (finalLoai === 'vao' && isoVN(it.t) === todayIso) {
+      const prevT = vaoToday.get(it.ma);
+      if (!prevT || it.t < prevT) vaoToday.set(it.ma, it.t);
+    }
+  }
+  for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
+  return { them, trung, vaoToday };
+}
+
+async function rematchRejectedMay(db, now, ids) {
+  let sql = "SELECT id, t, ma, ip, tb, ly_do FROM tu_choi WHERE ly_do LIKE 'Máy chấm công:%'";
+  const binds = [];
+  if (Array.isArray(ids) && ids.length) {
+    const clean = [...new Set(ids.map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500);
+    if (!clean.length) return { khop: 0, them: 0, trung: 0, con_lai: 0 };
+    sql += ' AND id IN (' + clean.map(() => '?').join(',') + ')';
+    binds.push(...clean);
+  }
+  sql += ' ORDER BY t ASC LIMIT 2000';
+  const rows = (await db.prepare(sql).bind(...binds).all()).results || [];
+  if (!rows.length) return { khop: 0, them: 0, trung: 0, con_lai: 0 };
+  const nvs = (await db.prepare('SELECT ma, ten, active, mcc FROM nv').all()).results || [];
+  const maps = buildNvMatchMaps(nvs);
+  const matched = [], matchedIds = [], updLyDo = [];
+  let conLai = 0;
+  for (const r of rows) {
+    const mccRaw = String(r.ma || '').trim();
+    const res = mccRaw ? resolveNvMatch(maps, mccRaw, '') : { ma: null, lyDo: '' };
+    if (res.ma) {
+      matched.push({ ma: res.ma, t: Number(r.t), loai: 'auto', tb: String(r.tb || 'ZKTeco').slice(0, 80), ip: String(r.ip || '') });
+      matchedIds.push(r.id);
+    } else {
+      conLai++;
+      if (res.lyDo && res.lyDo !== r.ly_do) updLyDo.push(db.prepare('UPDATE tu_choi SET ly_do = ? WHERE id = ?').bind(res.lyDo, r.id));
+    }
+  }
+  let them = 0, trung = 0;
+  if (matched.length) {
+    const ins = await insertMatchedPunches(db, matched, now, '');
+    them = ins.them; trung = ins.trung;
+    for (let i = 0; i < matchedIds.length; i += 80) {
+      const ch = matchedIds.slice(i, i + 80);
+      await db.prepare('DELETE FROM tu_choi WHERE id IN (' + ch.map(() => '?').join(',') + ')').bind(...ch).run();
+    }
+  }
+  for (let i = 0; i < updLyDo.length; i += 80) await db.batch(updLyDo.slice(i, i + 80));
+  return { khop: matched.length, them, trung, con_lai: conLai };
+}
+
 function lichCfg(cfg) { try { return JSON.parse(cfg.lich_cfg || 'null'); } catch (e) { return null; } }
 function lichClean(c) { // chỉ giữ trường cần cho trang nhân viên
   const s = (v, n) => String(v == null ? '' : v).slice(0, n), col = v => /^#[0-9a-fA-F]{3,8}$/.test(String(v || '')) ? v : '#64748b';
@@ -1207,6 +1333,10 @@ async function ensureSchema(db) {
     for (const sql of EVENTS_MIGRATE_V19) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '19') ON CONFLICT(k) DO UPDATE SET v = '19'").run();
   }
+  if (sv < 20) {
+    for (const sql of REWARDS_MIGRATE_V20) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '20') ON CONFLICT(k) DO UPDATE SET v = '20'").run();
+  }
   schemaOk = true;
 }
 
@@ -1763,6 +1893,7 @@ async function api(req, env, url) {
         }
       }
       if (st.length) await db.batch(st);
+      if (out.them > 0 || out.sua > 0) { try { const rm = await rematchRejectedMay(db, now); if (rm.them) out.khop_lai = rm.them; } catch (e) { } }
       return jc({ ok: true, ...out });
     }
     // 17/11/2026 (thử nghiệm hadu.vn, góp ý mục 4): ĐỔI MÃ NV – chuyển mọi dữ liệu trên máy chủ từ mã cũ sang mã mới.
@@ -1842,54 +1973,26 @@ async function api(req, env, url) {
       if (!list.length) return jc({ ok: true, them: 0, trung: 0, khong_khop: [] });
       const mayTen = String(body.may || 'ZKTeco').trim().slice(0, 80);
       const nvs = (await db.prepare('SELECT ma, ten, active, mcc FROM nv').all()).results || [];
-      const byMa = {}, byMaNz = {}, byMcc = {}, offByMa = {}, offByMaNz = {}, offByMcc = {};
-      for (const n of nvs) {
-        const maU = String(n.ma || '').trim().toUpperCase();
-        const mc = String(n.mcc || '').trim().toUpperCase();
-        if (n.active) {
-          if (maU) {
-            byMa[maU] = n.ma;
-            const nz = maU.replace(/^0+/, '');
-            if (nz) byMaNz[nz] = Object.prototype.hasOwnProperty.call(byMaNz, nz) ? null : n.ma;
-          }
-          if (mc) { byMcc[mc] = n.ma; const nz = mc.replace(/^0+/, ''); if (nz && !byMcc[nz]) byMcc[nz] = n.ma; }
-        } else {
-          if (maU) {
-            offByMa[maU] = n;
-            const nz = maU.replace(/^0+/, '');
-            if (nz && !offByMaNz[nz]) offByMaNz[nz] = n;
-          }
-          if (mc) { offByMcc[mc] = n; const nz = mc.replace(/^0+/, ''); if (nz && !offByMcc[nz]) offByMcc[nz] = n; }
-        }
-      }
+      const maps = buildNvMatchMaps(nvs);
       const items = [], unkItems = [], unkSet = new Set();
-      let minT = Infinity, maxT = -Infinity, minUnkT = Infinity, maxUnkT = -Infinity;
+      let minUnkT = Infinity, maxUnkT = -Infinity;
       for (const x of list) {
         const t = Number(x && x.t);
         if (!Number.isFinite(t) || t < 1577836800000 || t > now + 864e5) continue;
         const mccRaw = String((x && (x.mcc != null ? x.mcc : x.ma)) || '').trim();
         const maRaw = String((x && x.ma) || '').trim().toUpperCase();
-        const mccU = mccRaw.toUpperCase(), mccNz = mccU.replace(/^0+/, ''), maNz = maRaw.replace(/^0+/, '');
-        const ma = (mccU && byMcc[mccU]) || (mccNz && byMcc[mccNz]) || (maRaw && byMa[maRaw]) || (mccU && byMa[mccU]) || (maNz && byMaNz[maNz]) || (mccNz && byMaNz[mccNz]) || null;
+        const res = resolveNvMatch(maps, mccRaw, maRaw);
         const tbName = String((x && x.may) || mayTen).slice(0, 80);
-        if (!ma) {
+        if (!res.ma) {
           if (mccRaw) {
             if (unkSet.size < 50) unkSet.add(mccRaw);
-            const ambig = (maNz && byMaNz[maNz] === null) || (mccNz && byMaNz[mccNz] === null);
-            const off = (mccU && offByMcc[mccU]) || (mccNz && offByMcc[mccNz]) || (maRaw && offByMa[maRaw]) || (mccU && offByMa[mccU]) || (maNz && offByMaNz[maNz]) || (mccNz && offByMaNz[mccNz]) || null;
-            const lyDo = ambig
-              ? 'Máy chấm công: trùng nhiều mã khi bỏ số 0 đầu (mã máy ' + mccRaw + ') – điền cột Mã chấm công để phân biệt'
-              : off
-                ? 'Máy chấm công: nhân viên đã nghỉ / ngừng kích hoạt (' + off.ma + (off.ten ? ' – ' + off.ten : '') + ', mã máy ' + mccRaw + ')'
-                : 'Máy chấm công: chưa khớp Mã NV / Mã chấm công (mã máy ' + mccRaw + ')';
-            unkItems.push({ ma: mccRaw.slice(0, 30), t, tb: tbName, lyDo });
+            unkItems.push({ ma: mccRaw.slice(0, 30), t, tb: tbName, lyDo: res.lyDo });
             if (t < minUnkT) minUnkT = t; if (t > maxUnkT) maxUnkT = t;
           }
           continue;
         }
         const loai = x.loai === 'vao' || x.loai === 'ra' ? x.loai : 'auto';
-        items.push({ ma, t, loai, tb: tbName });
-        if (t < minT) minT = t; if (t > maxT) maxT = t;
+        items.push({ ma: res.ma, t, loai, tb: tbName });
       }
       if (unkItems.length) {
         const exTc = (await db.prepare("SELECT ma, t FROM tu_choi WHERE t >= ? AND t <= ? AND ly_do LIKE 'Máy chấm công:%'").bind(minUnkT - 120000, maxUnkT + 120000).all()).results || [];
@@ -1904,54 +2007,15 @@ async function api(req, env, url) {
         }
         for (let i = 0; i < tcSt.length; i += 80) await db.batch(tcSt.slice(i, i + 80));
       }
-      let them = 0, trung = 0;
-      const vaoToday = new Map();
-      if (items.length) {
-        items.sort((a, b) => a.t - b.t);
-        const ex = (await db.prepare('SELECT id, ma, t, loai, cach, huy FROM cham WHERE t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
-        const byDay = {}, byMaTs = {}, cancelledMayTs = {};
-        for (const e of ex) {
-          if (e.huy) {
-            if (e.cach === 'may') (cancelledMayTs[e.ma] = cancelledMayTs[e.ma] || []).push(e.t);
-            continue;
+      const { them, trung, vaoToday } = await insertMatchedPunches(db, items, now, ip);
+      if (vaoToday.size) {
+        const origin = cfg.origin || url.origin, todayIso = isoVN(now);
+        later(req, (async () => {
+          for (const [ma, tVao] of vaoToday.entries()) {
+            const w = await checkLateWarning(db, cfg, ma, tVao, now, demo);
+            if (w) await pushTo(db, cfg, origin, [ma], { t: (w.level === 'red' ? '🔴 ' : '⏱️ ') + w.title, b: w.message, u: '/?tab=cong', tag: 'late-' + todayIso });
           }
-          const dk = e.ma + '|' + isoVN(e.t);
-          (byDay[dk] = byDay[dk] || []).push(e);
-          (byMaTs[e.ma] = byMaTs[e.ma] || []).push(e.t);
-        }
-        const st = [], todayIso = isoVN(now);
-        for (const it of items) {
-          const ts = byMaTs[it.ma] || (byMaTs[it.ma] = []);
-          const cMay = cancelledMayTs[it.ma] || [];
-          if (ts.some(et => Math.abs(et - it.t) < CROSS_DUP_MS) || cMay.some(et => Math.abs(et - it.t) < 60000)) { trung++; continue; }
-          const dk = it.ma + '|' + isoVN(it.t), dl = byDay[dk] || (byDay[dk] = []);
-          const minDayT = dl.reduce((m, x) => x.t < m ? x.t : m, Infinity);
-          const finalLoai = it.loai === 'auto' ? (dl.length === 0 || it.t < minDayT ? 'vao' : 'ra') : it.loai;
-          if (finalLoai === 'vao' && dl.length > 0 && it.t < minDayT) {
-            for (const e of dl) {
-              if (e.id && e.loai === 'vao' && e.cach === 'may' && e.t > it.t) {
-                st.push(db.prepare("UPDATE cham SET loai = 'ra' WHERE id = ?").bind(e.id));
-                e.loai = 'ra';
-              }
-            }
-          }
-          st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, ip, it.tb, 'Đồng bộ ' + it.tb));
-          ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai, cach: 'may' }); them++;
-          if (finalLoai === 'vao' && isoVN(it.t) === todayIso) {
-            const prevT = vaoToday.get(it.ma);
-            if (!prevT || it.t < prevT) vaoToday.set(it.ma, it.t);
-          }
-        }
-        for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
-        if (vaoToday.size) {
-          const origin = cfg.origin || url.origin;
-          later(req, (async () => {
-            for (const [ma, tVao] of vaoToday.entries()) {
-              const w = await checkLateWarning(db, cfg, ma, tVao, now, demo);
-              if (w) await pushTo(db, cfg, origin, [ma], { t: (w.level === 'red' ? '🔴 ' : '⏱️ ') + w.title, b: w.message, u: '/?tab=cong', tag: 'late-' + todayIso });
-            }
-          })());
-        }
+        })());
       }
       return jc({ ok: true, them, trung, khong_khop: [...unkSet] });
     }
@@ -2771,12 +2835,24 @@ async function api(req, env, url) {
     else if (cfg.che_do === 'chi_qr') ok = qrOk;
     else ok = wifi || qrOk;
     if (!ok) {
-      if (cfg.che_do === 'chi_may') lyDo = 'Đơn vị đang dùng chế độ chỉ chấm qua Máy chấm công (vân tay / khuôn mặt).';
-      else if (hasQR && !qrOk) lyDo = 'Lượt quét QR không còn hiệu lực (quá 2 phút hoặc mã không đúng). Hãy quét lại mã đang hiện ở trang Mã QR chấm công.';
-      else if (cfg.che_do === 'chi_qr') lyDo = 'Đơn vị đang dùng chế độ chỉ chấm bằng QR. Hãy quét mã ở trang Mã QR chấm công.';
-      else if (!offices.some(r => r.hieu_luc)) lyDo = 'Chưa có IP văn phòng. Hãy nhờ quản lý/kế toán thêm IP văn phòng rồi thử lại.';
-      else lyDo = 'Không nhận ra mạng Wi-Fi văn phòng (' + ipKind(ip) + '). Hãy bắt Wi-Fi văn phòng' + (cfg.che_do === 'chi_wifi' ? '' : ' hoặc quét Mã QR chấm công đặt ở văn phòng') + '.';
-      await logReject(db, s.nv.ma, ip, (hasQR ? (qrOk ? 'QR hợp lệ' : 'QR quá 2 phút') : 'Không có QR') + ' · ' + (wifi ? 'IP khớp' : 'IP không khớp') + ' · chế độ ' + cfg.che_do, req);
+      let logLyDo = '';
+      if (cfg.che_do === 'chi_may') {
+        lyDo = 'Đơn vị đang dùng chế độ chỉ chấm qua Máy chấm công (vân tay / khuôn mặt).';
+        logLyDo = 'Chấm qua App bị chặn: đơn vị chỉ cho chấm qua Máy chấm công';
+      } else if (hasQR && !qrOk) {
+        lyDo = 'Lượt quét QR không còn hiệu lực (quá 2 phút hoặc mã không đúng). Hãy quét lại mã đang hiện ở trang Mã QR chấm công.';
+        logLyDo = 'Mã QR không hợp lệ hoặc đã hết hạn (quá 2 phút)';
+      } else if (cfg.che_do === 'chi_qr') {
+        lyDo = 'Đơn vị đang dùng chế độ chỉ chấm bằng QR. Hãy quét mã ở trang Mã QR chấm công.';
+        logLyDo = 'Chấm Wi-Fi bị chặn: đơn vị đang bật chế độ chỉ quét QR';
+      } else if (!offices.some(r => r.hieu_luc)) {
+        lyDo = 'Chưa có IP văn phòng. Hãy nhờ quản lý/kế toán thêm IP văn phòng rồi thử lại.';
+        logLyDo = 'Chưa khai báo IP Wi-Fi văn phòng hiệu lực (' + ipKind(ip) + ')';
+      } else {
+        lyDo = 'Không nhận ra mạng Wi-Fi văn phòng (' + ipKind(ip) + '). Hãy bắt Wi-Fi văn phòng' + (cfg.che_do === 'chi_wifi' ? '' : ' hoặc quét Mã QR chấm công đặt ở văn phòng') + '.';
+        logLyDo = 'IP Wi-Fi không khớp danh sách văn phòng (' + ipKind(ip) + ')';
+      }
+      await logReject(db, s.nv.ma, ip, logLyDo, req);
       return json({ ok: false, loi: lyDo, ip: cfg.hien_ip === '1' ? ip : null }, 403);
     }
     const last = await db.prepare('SELECT t, loai FROM cham WHERE ma = ? AND huy = 0 AND t <= ? ORDER BY t DESC LIMIT 1').bind(s.nv.ma, now).first();
@@ -3158,7 +3234,7 @@ async function api(req, env, url) {
   if (p.startsWith('/api/ql/')) {
     if (!await sess('ql')) return bad('Cần đăng nhập quản lý.', 401);
     const r = p.slice(8);
-    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
+    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || r === 'mcc-khop-lai' || r === 'mcc-ten' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
     if (r === 'tong-quan') {
       const ngay = String(url.searchParams.get('ngay') || '');
       const tu = String(url.searchParams.get('tu') || ''), den = String(url.searchParams.get('den') || '');
@@ -3172,17 +3248,25 @@ async function api(req, env, url) {
         d0 = d1 = pNgay;
       }
       const td0 = vnDayStart(now);
-      const [nv, cham, tc, ph, mayCham] = await Promise.all([
+      const [nv, cham, tc, ph, mayCham, mayLoi] = await Promise.all([
         db.prepare('SELECT ma, ten, active, lock_until, pb, ncc, nguon, cty, mcc, (pin IS NOT NULL) AS co_pin FROM nv ORDER BY cty, ma').all(),
         punchesBetween(db, d0, d1 + 864e5),
         db.prepare('SELECT * FROM tu_choi ORDER BY t DESC LIMIT 500').all(),
         db.prepare("SELECT ma, tb, last FROM phien WHERE vai = 'nv'").all(),
-        db.prepare("SELECT COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') AS ten, MAX(t) AS last_t, COUNT(*) AS tong, SUM(CASE WHEN t >= ? AND t < ? THEN 1 ELSE 0 END) AS hom_nay FROM cham WHERE cach = 'may' AND huy = 0 GROUP BY COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') ORDER BY last_t DESC").bind(td0, td0 + 864e5).all()
+        db.prepare("SELECT COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') AS ten, MAX(t) AS last_t, COUNT(*) AS tong, SUM(CASE WHEN t >= ? AND t < ? THEN 1 ELSE 0 END) AS hom_nay FROM cham WHERE cach = 'may' AND huy = 0 GROUP BY COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công')").bind(td0, td0 + 864e5).all(),
+        db.prepare("SELECT COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') AS ten, MAX(t) AS loi_last_t, COUNT(*) AS loi_tong, SUM(CASE WHEN t >= ? AND t < ? THEN 1 ELSE 0 END) AS loi_hom_nay FROM tu_choi WHERE ly_do LIKE 'Máy chấm công:%' GROUP BY COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công')").bind(td0, td0 + 864e5).all()
       ]);
+      const mayMap = {};
+      (mayCham.results || []).forEach(m => { mayMap[m.ten] = { ten: m.ten, last_t: m.last_t || 0, tong: m.tong || 0, hom_nay: m.hom_nay || 0, loi_tong: 0, loi_hom_nay: 0, loi_last_t: 0 }; });
+      (mayLoi.results || []).forEach(m => {
+        const cur = mayMap[m.ten] || (mayMap[m.ten] = { ten: m.ten, last_t: 0, tong: 0, hom_nay: 0, loi_tong: 0, loi_hom_nay: 0, loi_last_t: 0 });
+        cur.loi_tong = m.loi_tong || 0; cur.loi_hom_nay = m.loi_hom_nay || 0; cur.loi_last_t = m.loi_last_t || 0;
+      });
+      const mayMerged = Object.values(mayMap).sort((a, b) => Math.max(b.last_t || 0, b.loi_last_t || 0) - Math.max(a.last_t || 0, a.loi_last_t || 0));
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -3242,7 +3326,7 @@ async function api(req, env, url) {
           }
         });
       }
-      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayCham.results || [], may_toi: req.may });
+      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayMerged, may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
@@ -3367,6 +3451,21 @@ async function api(req, env, url) {
       if (body.bat_lai) await db.prepare('DELETE FROM may_bo_qua WHERE may = ?').bind(may).run();
       else await db.prepare('INSERT INTO may_bo_qua (may, ghi, t) VALUES (?, ?, ?) ON CONFLICT(may) DO UPDATE SET ghi = excluded.ghi, t = excluded.t').bind(may, String(body.ghi || '').trim().slice(0, 200) || 'Đã kiểm tra', now).run();
       return json({ ok: true });
+    }
+    if (r === 'mcc-khop-lai' && req.method === 'POST') {
+      const rs = await rematchRejectedMay(db, now, Array.isArray(body.ids) ? body.ids : null);
+      return json({ ok: true, ...rs });
+    }
+    if (r === 'mcc-ten' && req.method === 'POST') {
+      const goc = String(body.goc || '').trim().slice(0, 80);
+      if (!goc) return bad('Thiếu tên máy gốc.');
+      const ten = String(body.ten || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const kv = String(body.kv || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      const next = { ...mccMetaCfg(cfg) };
+      if (!ten && !kv) delete next[goc];
+      else next[goc] = { ten: ten || goc, kv };
+      await setCfg(db, { mcc_meta: JSON.stringify(next) });
+      return json({ ok: true, mcc_meta: next });
     }
     if (r === 'tu-choi-xoa' && req.method === 'POST') {
       if (Array.isArray(body.ids)) {
