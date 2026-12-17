@@ -15138,12 +15138,13 @@ if (f.view === 'cv') {
   }
   function wfIso(t) { var d = new Date(t + 7 * 3600e3); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
   function wfHM(t) { var d = new Date(t + 7 * 3600e3); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); }
-  // lượt chấm 1 tháng → giờ vào đầu tiên, giờ ra cuối cùng mỗi người mỗi ngày
+  // lượt chấm 1 tháng → giờ vào đầu tiên, giờ ra cuối cùng mỗi người mỗi ngày (First-in / Last-out)
   function wfMap(u, ym) {
     var list = (u.wf && u.wf.punches && u.wf.punches[ym]) || [], o = {};
     list.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (x) {
       var k = x.ma + '|' + wfIso(x.t), r = o[k] || (o[k] = { tin: '', tout: '', n: 0, cach: {}, iso: wfIso(x.t) }); r.n++; r.cach[x.cach] = 1;
-      if (x.loai === 'vao') { if (!r.tin) r.tin = wfHM(x.t); } else r.tout = wfHM(x.t);
+      if (r._firstT == null) { r._firstT = x.t; r.tin = wfHM(x.t); }
+      else if (x.t - r._firstT >= 15 * 60e3) r.tout = wfHM(x.t);
       (r.ps = r.ps || []).push({ h: wfHM(x.t), l: x.loai }); // 1.0.12: đủ các lượt trong ngày cho chấm 2 buổi
     });
     return o;
