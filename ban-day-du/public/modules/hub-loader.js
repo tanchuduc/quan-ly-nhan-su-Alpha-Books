@@ -242,7 +242,7 @@
     anchor.parentNode.appendChild(makeItem('directory', 'Danh bạ nội bộ', 'Tìm đồng nghiệp & trạng thái làm việc', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19M16.5 5.5h4M16.5 9.5h4"/></svg>', 'background:var(--alpha-orange-soft,#FDECE1);color:var(--alpha-orange,#D95F18)'));
     anchor.parentNode.appendChild(makeItem('feed', 'Bảng tin nội bộ', 'Tin tức, bình chọn & trao đổi', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>', 'background:var(--info-soft,#E5EEF8);color:var(--info,#2C5E96)'));
     anchor.parentNode.appendChild(makeItem('survey', 'Khảo sát nhanh', 'Đóng góp ý kiến & điểm eNPS', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>', 'background:var(--success-soft,#E3F1EB);color:var(--success,#1D6A50)'));
-    var cultureItem = makeItem('culture', 'Gắn kết Alpha Books', 'Kudos, Đổi quà, Sự kiện & CLB', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.4-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10.5c0 5.6-7 10-7 10z"/></svg>', 'background:rgba(217,83,30,0.14);color:#D9531E');
+    var cultureItem = makeItem('culture', 'Gắn kết Alpha Books', 'Kudos, Đổi quà, Sự kiện & CLB', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7-4.4-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10.5c0 5.6-7 10-7 10z"/></svg>', 'background:var(--alpha-orange-soft,rgba(217,83,30,0.14));color:var(--alpha-orange,#D9531E)');
     cultureItem.onclick = function (e) { e.stopImmediatePropagation(); hub.openCultureHub('kudos'); };
     anchor.parentNode.appendChild(cultureItem);
   }
@@ -380,6 +380,8 @@
     }
   }
 
+  hub.syncNow = syncEmployeeNav;
+
   function start() {
     var path = location.pathname.replace(/\/$/, '');
     if (path === '/quan-tri') {
@@ -395,10 +397,21 @@
       }, true);
     } else if (path === '' || path === '/index.html') {
       syncEmployeeNav();
-      var navTimer;
-      new MutationObserver(function () {
-        clearTimeout(navTimer);
-        navTimer = setTimeout(syncEmployeeNav, 60);
+      var navRaf = 0;
+      new MutationObserver(function (mutations) {
+        var hasEl = false;
+        for (var i = 0; i < mutations.length; i++) {
+          var added = mutations[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            if (added[j].nodeType === 1) { hasEl = true; break; }
+          }
+          if (hasEl) break;
+        }
+        if (!hasEl || navRaf) return;
+        navRaf = requestAnimationFrame(function () {
+          navRaf = 0;
+          syncEmployeeNav();
+        });
       }).observe(document.body, { childList: true, subtree: true });
       document.addEventListener('click', function (e) {
         if (e.target.closest('.nvx-nav [data-tab], .nvx-nav [data-qt], .nvx-nav [data-view]')) {

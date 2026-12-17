@@ -125,7 +125,7 @@
 
     var btnOkStyle = isDestructive
       ? 'background: #F43F5E; color: #fff; border: none;'
-      : 'background: #F47830; color: #fff; border: none;';
+      : 'background: var(--accent, #F47830); color: #fff; border: none;';
 
     modal.innerHTML =
       '<div style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 8px;">' + title + '</div>' +

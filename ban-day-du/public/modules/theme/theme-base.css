@@ -1,0 +1,202 @@
+/* Alpha Books HRM — Seasonal Theme Base Layer (Zero Layout Disruption) */
+/* Keeps original .nvx-hero, #clk, .nvx-main.up, and .nvx-hd structure 100% intact. */
+
+.ab-global-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 900;
+  opacity: 0.52;
+}
+
+.ab-season-snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+/* Twinkling string lights — smooth ease-in-out glow, strictly absolute at top edge */
+.ab-string-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 30px;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+.ab-light-phase {
+  opacity: 1;
+  animation: ab-light-twinkle 2.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes ab-light-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
+/* Holiday wish inside Hero:
+   - Mobile: frameless (no box), larger books illustration, clean balanced text
+   - Desktop: spacious balanced festive ribbon with larger typography & books */
+.ab-hero-wish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0 2px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 232, 168, 0.24);
+  background: transparent;
+  border-radius: 0;
+  color: #FFFDF8;
+  box-sizing: border-box;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
+.ab-hero-wish-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ab-hero-wish-tx b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #FFE8A8;
+  line-height: 1.25;
+}
+
+.ab-hero-wish-tx .ab-wish-ico {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+.ab-hero-wish-tx p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.96);
+  line-height: 1.42;
+}
+
+.ab-hero-wish-art {
+  flex: 0 0 auto;
+  width: 112px;
+  height: 84px;
+  margin-right: -4px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(68, 8, 16, 0.42));
+}
+
+.nvx-wrap.dk .ab-hero-wish {
+  margin-top: 6px;
+  padding: 14px 22px;
+  gap: 20px;
+  border: 1px solid rgba(255, 232, 168, 0.36);
+  border-radius: 18px;
+  background: linear-gradient(95deg, rgba(88, 10, 22, 0.44) 0%, rgba(126, 18, 34, 0.26) 100%);
+}
+
+.nvx-wrap.dk .ab-hero-wish-tx {
+  gap: 5px;
+}
+
+.nvx-wrap.dk .ab-hero-wish-tx b {
+  font-size: 20px;
+  gap: 8px;
+}
+
+.nvx-wrap.dk .ab-hero-wish-tx .ab-wish-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.nvx-wrap.dk .ab-hero-wish-tx p {
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.nvx-wrap.dk .ab-hero-wish-art {
+  width: 136px;
+  height: 102px;
+  margin-right: 0;
+}
+
+/* Profile Santa Hat on outer .nvx-avup button (never inside .nvx-avi) & Snowman on Band */
+.ab-santa-hat {
+  position: absolute;
+  top: -18px;
+  left: -10px;
+  width: 52px;
+  height: 39px;
+  transform: rotate(-16deg);
+  transform-origin: 50% 85%;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.24));
+}
+
+.ab-band-snowman {
+  position: absolute;
+  right: 12px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+
+/* Hub Header (.hub-head) festive snowman/pine accent on right */
+.ab-hub-art {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  width: 58px;
+  height: auto;
+  opacity: 0.95;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 4px 8px rgba(68, 8, 16, 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-global-snow,
+  .ab-season-snow-canvas {
+    display: none !important;
+  }
+  .ab-light-phase {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
+@media print {
+  .ab-global-snow,
+  .ab-string-lights,
+  .ab-hero-wish,
+  .ab-santa-hat,
+  .ab-band-snowman,
+  .ab-hub-art {
+    display: none !important;
+  }
+}

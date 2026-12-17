@@ -22,6 +22,7 @@ import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Fa
 import HRM_HTML from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân sự toàn diện bản xem trước (build/index.html chép sang khi node build.js)
 import HUONG_DAN_HTML from './huong-dan.html';
 import { ALPHA_THEME_CSS, ALPHA_UX_JS } from './alpha-assets.js'; // Alpha Books Enterprise Design Tokens & UX Polish
+import { getThemeAdminConfig, getPublicThemeConfig, parseThemeConfig, validateThemeInput } from './theme-config.js';
 
 const VER = '1.0.12';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
@@ -2255,8 +2256,25 @@ async function api(req, env, url) {
 
       return json({ ok: true });
     }
-    const QS = /^(du-lieu|kv|kv-xoa|nhat-ky)$/.test(r) ? await qtScope(db, U) : null; // 20/11/2026 1.0.3
+    const QS = /^(du-lieu|kv|kv-xoa|nhat-ky|theme)$/.test(r) ? await qtScope(db, U) : null; // 20/11/2026 1.0.3
     if (QS && QS.none) return bad('Tài khoản chưa được gán vai trò trong Phân quyền tài khoản – nhờ Quản trị hệ thống gán vai trò.', 403);
+    if (r === 'theme') {
+      if (!QS || !QS.sys) return bad('Chỉ Quản trị hệ thống mới có quyền cấu hình giao diện theo mùa.', 403);
+      if (req.method === 'GET') return json({ ok: true, ...getThemeAdminConfig(cfg, now) });
+      if (req.method === 'POST') {
+        const curCfg = parseThemeConfig(cfg.theme_config);
+        const expRev = body && body.expectedRevision;
+        if (expRev !== undefined && expRev !== null && Number(expRev) !== curCfg.revision) {
+          return json({ ok: false, loi: 'Cấu hình giao diện vừa được quản trị viên khác cập nhật. Vui lòng tải lại.', ...getThemeAdminConfig(cfg, now) }, 409);
+        }
+        const v = validateThemeInput(body && body.config ? body.config : body, curCfg);
+        if (!v.ok) return bad(v.error);
+        await setCfg(db, { theme_config: JSON.stringify(v.config) });
+        await qtLog(db, U, 'Cấu hình theme App Nhân viên', v.config.preset + ' (' + v.config.mode + ')', 'ok');
+        const updatedCfg = { ...cfg, theme_config: JSON.stringify(v.config) };
+        return json({ ok: true, ...getThemeAdminConfig(updatedCfg, now) });
+      }
+    }
     if (r === 'doi-mk' && req.method === 'POST') {
       const cu = String(body.cu || ''), moi = String(body.moi || ''), e = pwBad(moi); if (e) return bad(e);
       if (!U.ma) { if (!await checkPw(cu, cfg.ql_salt, cfg.ql_pin)) return bad('Mật khẩu hiện tại chưa đúng.'); const salt = randHex(16); await setCfg(db, { ql_pin: await hashPw(moi, salt), ql_salt: salt }); return json({ ok: true }); }
@@ -2680,7 +2698,7 @@ async function api(req, env, url) {
   if (p === '/api/trang-thai') {
     const s = await session(db, req, 'nv');
     const offices = await officeIPs(db, cfg, now);
-    const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, app_an: String(cfg.app_an || '').split(',').filter(Boolean), che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), now };
+    const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, app_an: String(cfg.app_an || '').split(',').filter(Boolean), che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), theme: getPublicThemeConfig(cfg, now), now };
     if (s) {
       o.me = { ma: s.nv.ma, ten: s.nv.ten };
       { const q = demo ? demoQtOf(s.nv.ma) : (s.nv.co_mk ? qtOf(s.nv) : null); if (q) o.me.qt = { r: q.r, t: q.t }; if (s.nv.co_mk) o.me.mk = 1; if (s.nv.mk_doi) o.me.doi_mk = 1; if (!demo && !s.nv.co_mk && !s.nv.pin_doi) o.me.doi_pin = 1; } // 13/11: một tài khoản – quyền quản trị, mật khẩu; 11/12: ép đổi PIN tạm lần đầu
@@ -3266,7 +3284,7 @@ async function api(req, env, url) {
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -3585,7 +3603,19 @@ export default {
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       let html = APP_HTML.replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
       html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-6">\n<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</head>');
-      if (route === 'nv') html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-4">\n<script defer src="/modules/hub-loader.js?v=' + VER + '-4"></script>\n</head>');
+      if (route === 'nv') {
+        const tc = isDemo(env, url) ? {} : await brCfg(env);
+        const pubTheme = getPublicThemeConfig(tc, Date.now());
+        const bootJs = JSON.stringify(pubTheme).replace(/</g, '\\u003c');
+        // Employee bootstrap must precede the saved color-mode script to avoid a dark first paint.
+        html = html.replace(/<head([^>]*)>/i, m => m + '<script>window.ALPHA_THEME_BOOT=' + bootJs + ';</script>');
+        const seasonAttr = pubTheme.active && pubTheme.preset !== 'default' ? ' data-season="' + htmlEsc(pubTheme.preset) + '"' : '';
+        if (seasonAttr) html = html.replace(/<html([^>]*)>/i, '<html$1' + seasonAttr + '>');
+        const presetCss = pubTheme.active && pubTheme.preset !== 'default'
+          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-7">\n'
+          : '';
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-5">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-7">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-7"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-5"></script>\n</head>');
+      }
       if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {

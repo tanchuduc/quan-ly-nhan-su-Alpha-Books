@@ -6048,7 +6048,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<dl class="kv"><dt>Tính số liệu đến</dt><dd><b>' + HR.vnDate(refDate()) + '</b> ' + (st.refMode === 'today' ? '(hôm nay)' : '(ngày cố định)') + ' <button class="btn btn-sm" id="refEdit" style="margin-left:6px">Đổi</button></dd>' +
       '<dt>Màu giao diện</dt><dd><div class="pal-row">' + palOpts() + '</div>' + palWhoHtml() + palAutoHtml() + '</dd></dl></div>';
     h += brCardHtml() + stCardHtml() + mailCardHtml(); // 17/11 đợt 2: gửi email tự động (Resend)
-    h += '</div>' + navSetHtml() + appHideHtml() + '<h3 class="sec-h set-sec">Ngưỡng cảnh báo</h3>' + settingsRulesHtml();
+    h += '</div>' + navSetHtml() + appHideHtml() + '<div id="seasonThemeMount"></div>' + '<h3 class="sec-h set-sec">Ngưỡng cảnh báo</h3>' + settingsRulesHtml();
     // 12/11 góp ý: nhật ký, sao lưu, xóa dữ liệu thu gọn thành nút nhỏ ở cuối trang
     h += '<div class="set-foot"><div class="set-meta"><span>Phiên bản <b>' + APP_VER + '</b>' + (updOn() ? ' <button class="btn btn-sm" data-act="upd-check" style="margin-left:4px">' + (UPD ? 'Có bản ' + esc(UPD.ver) + ' – xem' : 'Kiểm tra bản mới') + '</button>' : '') + '</span><span>Lưu trên trình duyệt: <b>' + (DB_OK ? 'Có' : 'Không dùng được') + '</b></span><span>Ghi nhớ thư mục: <b>' + (CAN_PICK ? 'Có' : 'Không (dùng Chrome hoặc Edge)') + '</b></span></div>' +
       '<div class="set-btns"><button class="btn btn-sm" data-act="set-log">' + ic('xuat', 14) + 'Nhật ký <span class="faint">' + LOG.length + '</span></button><button class="btn btn-sm" data-act="set-backup">Sao lưu dữ liệu</button><button class="btn btn-sm" data-act="set-restore">Khôi phục từ bản sao lưu</button><button class="btn btn-sm btn-danger-soft" data-act="reset-all">Xóa toàn bộ dữ liệu…</button></div></div>';
@@ -6088,6 +6088,15 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
   function bindCaidat() {
     bindNavSet(); bindAppHide();
+    if (window.AlphaThemeAdmin && window.AlphaThemeAdmin.mount) {
+      window.AlphaThemeAdmin.mount('#seasonThemeMount');
+    } else if (!document.querySelector('script[data-ab-theme-admin]')) {
+      var ts = document.createElement('script');
+      ts.src = '/modules/theme/theme-admin.js?v=1';
+      ts.setAttribute('data-ab-theme-admin', '1');
+      ts.onload = function () { if (window.AlphaThemeAdmin) window.AlphaThemeAdmin.mount('#seasonThemeMount'); };
+      document.head.appendChild(ts);
+    }
     $$('[data-rename]').forEach(function (inp) {
       inp.addEventListener('change', function () {
         var u = S.units.filter(function (x) { return x.id === inp.getAttribute('data-rename'); })[0]; var v = inp.value.trim();

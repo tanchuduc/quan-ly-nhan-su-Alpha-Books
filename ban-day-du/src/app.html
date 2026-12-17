@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" id="meta-cs">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="theme-color" content="#F47830">
-<script>try{var _t=localStorage.getItem('qtt-theme'),_m=document.getElementById('meta-cs');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t);if(_m)_m.content=_t==='light'?'light only':(_t==='dark'||(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light dark';}catch(e){}</script>
+<script>try{var _de=document.documentElement,_m=document.getElementById('meta-cs'),_tc=document.querySelector('meta[name=theme-color]');if(_de.getAttribute('data-season')==='xmas-2026'){_de.setAttribute('data-theme','light');if(_m)_m.content='light only';if(_tc)_tc.content='#FAF7F7';}else{var _t=localStorage.getItem('qtt-theme');if(_t==='light'||_t==='dark')_de.setAttribute('data-theme',_t);if(_m)_m.content=_t==='light'?'light only':(_t==='dark'||(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light dark';}}catch(e){}</script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chấm công">
@@ -317,7 +317,7 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
   .nvx-hero,.nvx-hd{padding-top:44px!important}
 }
 /* lời chào */
-.nvx-hero{position:relative;overflow:hidden;background:linear-gradient(165deg,#8F360A 0%,#C84E14 55%,#F47830 100%);color:#fff;padding:20px 20px 64px;padding-top:calc(20px + var(--sat))}
+.nvx-hero{position:relative;overflow:hidden;background:var(--employee-hero-gradient,linear-gradient(165deg,#8F360A 0%,#C84E14 55%,#F47830 100%));color:var(--employee-hero-fg,#fff);padding:20px 20px 64px;padding-top:calc(20px + var(--sat))}
 .nvx-hero.night{background:linear-gradient(165deg,#3A1A0A 0%,#5C2810 60%,#7D3716 100%)}
 .nvx-scene{position:absolute;inset:0;width:100%;height:100%}
 .nvx-hero .in{position:relative;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -1592,8 +1592,8 @@ function xmRule(X) { return [X.han === 'truoc' ? 'Gửi trước khi phát sinh'
 NI.toi = '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>';
 NI.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
 function themeGet() { try { var t = localStorage.getItem('qtt-theme'); return (t === 'light' || t === 'dark') ? t : ''; } catch (e) { return ''; } }
-function themeSet(t) { var de = document.documentElement, m = document.getElementById('meta-cs'); if (t === 'light' || t === 'dark') de.setAttribute('data-theme', t); else de.removeAttribute('data-theme'); if (m) m.content = t === 'light' ? 'light only' : (t === 'dark' || (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches)) ? 'dark' : 'light dark'; try { if (t) localStorage.setItem('qtt-theme', t); else localStorage.removeItem('qtt-theme'); } catch (e) { } }
-function themeLbl() { var t = themeGet(); return 'Đang chọn: ' + (t === 'dark' ? 'Tối' : t === 'light' ? 'Sáng' : 'Theo máy') + ' · chạm để đổi'; }
+function themeSet(t) { if (document.documentElement.getAttribute("data-season") === "xmas-2026") return; var de = document.documentElement, m = document.getElementById('meta-cs'); if (t === 'light' || t === 'dark') de.setAttribute('data-theme', t); else de.removeAttribute('data-theme'); if (m) m.content = t === 'light' ? 'light only' : (t === 'dark' || (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches)) ? 'dark' : 'light dark'; try { if (t) localStorage.setItem('qtt-theme', t); else localStorage.removeItem('qtt-theme'); } catch (e) { } }
+function themeLbl() { if (document.documentElement.getAttribute("data-season") === "xmas-2026") return "Giáng sinh · Chế độ sáng đang áp dụng"; var t = themeGet(); return 'Đang chọn: ' + (t === 'dark' ? 'Tối' : t === 'light' ? 'Sáng' : 'Theo máy') + ' · chạm để đổi'; }
 var _punchCtx = null;
 function punchSndOn() { try { return localStorage.getItem('nv-punch-snd') !== '0'; } catch (e) { return true; } }
 function ensurePunchAudio() {
@@ -2104,7 +2104,8 @@ function nvView(st) {
     coStyle.id = 'co-brand-css';
     document.head.appendChild(coStyle);
   }
-  coStyle.textContent = '.nvx{--m:' + brd.m + '!important;--m2:' + brd.m2 + '!important;} .nvx-hero:not(.sang):not(.chieu):not(.night){background:' + brd.grad + '!important;}';
+  var nextCoCss = '.nvx{--m:' + brd.m + '!important;--m2:' + brd.m2 + '!important;} .nvx-hero:not(.sang):not(.chieu):not(.night){background:' + brd.grad + '!important;}';
+  if (coStyle.textContent !== nextCoCss) coStyle.textContent = nextCoCss;
   var today0 = Math.floor((st.now + VN) / 864e5) * 864e5 - VN, q = vp(st.now), tIso = q.y + '-' + q.m + '-' + q.d;
   var mine = (st.thang || []).slice().sort(function (a, b) { return a.t - b.t; }), todayList = mine.filter(function (r) { return r.t >= today0; }), pastToday = todayList.filter(function (r) { return r.t <= st.now; });
   var firstP = todayList[0] || null, lastP = (todayList.length > 1 && (todayList[todayList.length - 1].t - todayList[0].t) >= 15 * 60e3) ? todayList[todayList.length - 1] : null;
@@ -2375,10 +2376,12 @@ function nvView(st) {
   var dkTabs = [['home', 'Home'], ['hoc', 'Học tập'], ['cong', 'Công'], ['lich', 'Lịch'], ['don', 'Đơn'], ['luong', 'Lương']];
   var navTabs = DK ? dkTabs : mbTabs;
   var dtTodoN = st.dt ? (st.dt.kh || []).filter(function (k) { return dtEv(st, k).st !== 'dat'; }).length : 0;
-  h += '<nav class="nvx-nav" aria-label="Các mục chính">' + (DK ? '<div class="dk-brand"><img src="' + esc(brd.logo) + '" alt="' + esc(brd.name) + '"><span><b>' + esc(brd.name) + '</b><small>' + esc(cleanBrandSub) + '</small></span></div>' : '') + navTabs.map(function (x) { var dot = (x[0] === 'cong' && (need || (!DK && L && L.mo && L.mo.length))) || (x[0] === 'lich' && L && L.mo && L.mo.length) || (x[0] === 'luong' && phNew.length) || (x[0] === 'don' && DU.length) || (!DK && x[0] === 'hoc' && dtTodoN > 0) || (x[0] === 'toi' && !DK && phNew.length > 0); var cls = (x[0] === T ? 'on' : '') + (DK && x[0] === 'hoc' ? ' dk-hoc-nav' : ''); return '<button type="button" data-tab="' + x[0] + '" class="' + cls.trim() + '"' + (x[0] === T ? ' aria-current="page"' : '') + '>' + ni(x[0], 21) + '<span>' + x[1] + '</span>' + (DK && x[0] === 'hoc' && dtTodoN ? '<em class="dk-hoc-badge">' + dtTodoN + '</em>' : '') + (dot ? '<i class="dot" aria-label="có việc mới"></i>' : '') + '</button>'; }).join('') +
+  h += '<nav class="nvx-nav" aria-label="Các mục chính">' + (DK ? '<div class="dk-brand"><img src="' + esc(brd.logo) + '" alt="' + esc(brd.name) + '" onerror="this.onerror=null;this.src=\'/icon.svg\'"><span><b>' + esc(brd.name) + '</b><small>' + esc(cleanBrandSub) + '</small></span></div>' : '') + navTabs.map(function (x) { var dot = (x[0] === 'cong' && (need || (!DK && L && L.mo && L.mo.length))) || (x[0] === 'lich' && L && L.mo && L.mo.length) || (x[0] === 'luong' && phNew.length) || (x[0] === 'don' && DU.length) || (!DK && x[0] === 'hoc' && dtTodoN > 0) || (x[0] === 'toi' && !DK && phNew.length > 0); var cls = (x[0] === T ? 'on' : '') + (DK && x[0] === 'hoc' ? ' dk-hoc-nav' : ''); return '<button type="button" data-tab="' + x[0] + '" class="' + cls.trim() + '"' + (x[0] === T ? ' aria-current="page"' : '') + '>' + ni(x[0], 21) + '<span>' + x[1] + '</span>' + (DK && x[0] === 'hoc' && dtTodoN ? '<em class="dk-hoc-badge">' + dtTodoN + '</em>' : '') + (dot ? '<i class="dot" aria-label="có việc mới"></i>' : '') + '</button>'; }).join('') +
     (DK ? ('<span class="dk-sp"></span><button type="button" class="dk-me' + (T === 'toi' ? ' on' : '') + '" data-tab="toi" title="Xem hồ sơ cá nhân">' + avHtml(av, ten, 'sm') + '<span><b>' + esc(ten) + '</b><small>Mã NV: ' + esc(st.me.ma) + '</small></span>' + ni('go', 16) + '</button>' + (st.me.qt ? '<button type="button" class="dk-qt" data-qt>' + ni('qt', 21) + '<span>Quản trị</span></button>' : '') + '<button type="button" class="dk-v" data-view="mb">' + ni('mb', 18) + '<span>Xem dạng điện thoại</span></button>') : '') + '</nav>';
   h += '<div class="nvx-sheet" id="sheet" hidden><div class="bd" data-close></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="hd"><b id="sh-t"></b><button type="button" class="nvx-ib" data-close aria-label="Đóng">' + ni('x', 18) + '</button></div><div class="bdy" id="sh-b"></div></div></div>';
   app.innerHTML = h + '</div></div>';
+  if (window.AlphaTheme && typeof window.AlphaTheme.syncNow === 'function') window.AlphaTheme.syncNow();
+  if (window.AlphaHub && typeof window.AlphaHub.syncNow === 'function') window.AlphaHub.syncNow();
   nvBind(st, { HS: HS, HSo: HSo, K: K, L: L, need: need, next: next, last: last, MS: MS, tIso: tIso, ten: ten });
 }
 function monthGrid(ym, fn) {
@@ -2419,6 +2422,7 @@ function toiHtml(st, HS, HSo, ten, cty, av) {
       '<div class="nvx-grp">Tài khoản</div><section class="nvx-card nvx-list nvx-menu nvx-menu2">' +
       '<button type="button" class="it" id="push-it"><span class="ic c4">' + ni('bell', 18) + '</span><span class="tx"><b>Thông báo trên máy này</b><small id="push-st">Đang kiểm tra…</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it" id="theme-btn"><span class="ic c3">' + ni('sun', 18) + '</span><span class="tx"><b>Giao diện Sáng / Tối</b><small id="theme-lbl">' + themeLbl() + '</small></span>' + ni('go', 16) + '</button>' +
+      (window.AlphaTheme && window.AlphaTheme.getState().boot.active && window.AlphaTheme.getState().boot.allowEmployeeOverride ? '<button type="button" class="it" id="season-btn"><span class="ic c2">' + ni('star', 18) + '</span><span class="tx"><b>Giao diện mùa lễ hội</b><small id="season-lbl">' + (window.AlphaTheme.getState().pref.preference === 'default' ? 'Đang dùng giao diện mặc định' : 'Đang bật theo công ty') + '</small></span>' + ni('go', 16) + '</button>' : '') +
       '<button type="button" class="it" id="snd-btn"><span class="ic c1">' + ni('bell', 18) + '</span><span class="tx"><b>Âm thanh khi chấm công</b><small id="snd-lbl">' + (punchSndOn() ? 'Đang bật · chạm để tắt' : 'Đang tắt · chạm để bật') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it" data-sub="pin"><span class="ic c6">' + ni('lock', 18) + '</span><span class="tx"><b>' + (st.me.mk ? 'Đổi mật khẩu' : 'Đổi mã PIN') + '</b><small>' + (st.me.mk ? 'Dùng chung cho app và trang quản trị' : 'Mã đăng nhập trang nhân viên') + '</small></span>' + ni('go', 16) + '</button>' +
       '<button type="button" class="it out" id="out-btn"><span class="ic bad">' + ni('out', 18) + '</span><span class="tx"><b>' + (DEMO ? 'Đổi người khác' : 'Đăng xuất') + '</b></span></button></section>';
@@ -3997,6 +4001,14 @@ function nvBind(st, X) {
   });
   if ($('#out-btn')) $('#out-btn').onclick = function () { if (DEMO || confirmBox('Đăng xuất khỏi điện thoại này?')) api('/api/dang-xuat', { vai: 'nv' }).then(function () { NVT.tab = 'home'; NVT.sub = ''; ORG = null; try { sessionStorage.removeItem('nv-tab'); } catch (e) { } boot(); }); };
   if ($('#theme-btn')) $('#theme-btn').onclick = function () { var cur = themeGet(), nxt = cur === '' ? 'light' : cur === 'light' ? 'dark' : ''; themeSet(nxt); var l = $('#theme-lbl'); if (l) l.textContent = themeLbl(); };
+  if ($('#season-btn')) $('#season-btn').onclick = function () {
+    if (!window.AlphaTheme) return;
+    var s = window.AlphaTheme.getState();
+    window.AlphaTheme.setPreference(s.pref.preference === 'default' ? 'inherit' : 'default');
+    var ns = window.AlphaTheme.getState();
+    var sl = $('#season-lbl');
+    if (sl) sl.textContent = ns.pref.preference === 'default' ? 'Đang dùng giao diện mặc định' : 'Đang bật theo công ty';
+  };
   if ($('#snd-btn')) $('#snd-btn').onclick = function () {
     var on = punchSndOn();
     try { localStorage.setItem('nv-punch-snd', on ? '0' : '1'); } catch (e) {}
@@ -4228,7 +4240,9 @@ document.addEventListener('click', function (e) {
   a.textContent = 'Đang xóa…'; api('/api/an-don', { so: so }).then(function (j) { if (j.ok) { BP = null; boot('<div class="msg ok">Đã xóa đơn ' + esc(so) + ' khỏi danh sách của bạn' + (j.huy ? ' (đơn đã được hủy)' : '') + '.</div>'); } else { a.textContent = 'Xóa'; alert(j.loi || 'Chưa xóa được'); } });
 }, true);
 var pendingMsg = '';
+var lastBootAt = 0;
 function boot(msg) {
+  lastBootAt = Date.now();
   if (msg) pendingMsg = msg;
   try {
     var qs = new URLSearchParams(location.search);
@@ -4256,6 +4270,7 @@ function boot(msg) {
     if (!st.ok) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><div class="msg err">' + esc(st.loi) + '</div><button class="btn" style="margin-top:12px" onclick="boot()">Thử lại</button></div></div>'; return; }
     if (!st.setup) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><h2 style="font-size:19px">Chưa cài đặt</h2><p class="muted">Người quản lý mở <b>/quan-ly</b> để cài đặt lần đầu.</p><a class="btn pri" href="/quan-ly">Mở trang quản lý</a></div></div>'; return; }
     document.title = 'Chấm công' + (st.ten_cty ? ' · ' + st.ten_cty : '');
+    if (window.AlphaTheme && st.theme) window.AlphaTheme.updateFromServer(st.theme, st.me && st.me.ma);
     if (!st.me) return loginView(st, hasPass() ? 'Đăng nhập để chấm công bằng mã QR vừa quét (trong vòng 2 phút).' : NVT.dtK ? 'Đăng nhập để mở khóa học / bài học được chia sẻ.' : '');
     if (st.me.doi_mk) return mkDoiView(st); // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
     if (st.me.doi_pin) return pinDoiView(st); // 11/12: mã PIN tạm do HR cấp → bắt buộc đổi trước khi dùng
@@ -4274,7 +4289,7 @@ function boot(msg) {
   });
 }
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible' && (ROUTE === 'nv' || ROUTE === 'q') && $('#b-main') && !$('#b-main').disabled && !document.getElementById('alpha-hub-inline')) boot();
+  if (document.visibilityState === 'visible' && (Date.now() - lastBootAt > 60000) && (ROUTE === 'nv' || ROUTE === 'q') && $('#b-main') && !$('#b-main').disabled && !document.getElementById('alpha-hub-inline')) boot();
 });
 
 /* ================= MÀN HÌNH CHUNG (/tram) ================= */
