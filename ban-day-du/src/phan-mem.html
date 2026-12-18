@@ -12878,7 +12878,7 @@ if (f.view === 'cv') {
   var CC_TYPE_CLS = { work: 'c-x', paid: 'c-p', hol: 'c-l', bh: 'c-o', unpaid: 'c-kl', other: '' };
   var CC_HOLK = { le: 'Nghỉ lễ, tết', bu: 'Nghỉ bù', doi: 'Nghỉ hoán đổi', lb: 'Đi làm bù' };
   var CC_CODES = [
-    ['X', 'Đi làm', 'work', 1, 0], ['X/2', 'Đi làm nửa ngày', 'work', 0.5, 0], ['CT', 'Đi công tác', 'work', 1, 0], ['TB', 'Teambuilding, sự kiện công ty', 'work', 1, 0],
+    ['X', 'Đi làm', 'work', 1, 0], ['X/2', 'Đi làm nửa ngày', 'work', 0.5, 0], ['CT', 'Đi công tác', 'work', 1, 0], ['ONL', 'Làm việc Online', 'work', 1, 0], ['TB', 'Teambuilding, sự kiện công ty', 'work', 1, 0],
     ['P', 'Nghỉ phép năm', 'paid', 1, 1], ['R', 'Nghỉ việc riêng có lương (kết hôn, tang – Điều 115)', 'paid', 1, 1], ['L', 'Nghỉ lễ, tết', 'hol', 1, 0],
     ['Ô', 'Nghỉ ốm (hưởng BHXH)', 'bh', 1, 1], ['TS', 'Nghỉ thai sản', 'bh', 1, 1], ['KL', 'Nghỉ không lương (có đơn)', 'unpaid', 0, 1], ['KP', 'Nghỉ không phép', 'unpaid', 0, 0]
   ];
@@ -13515,11 +13515,11 @@ if (f.view === 'cv') {
   /* 16/11/2026 11:04 (anh): tab ĐƠN XIN riêng (cạnh Quy định tính công, dùng chung 2 khối) – thời hạn gửi đơn xin nghỉ từng loại + đơn xin đi muộn, về sớm
        s.donHan = { 'Nghỉ phép năm': { k: 'tudo'|'truoc'|'bu', v: số, u: 'gio'|'ngay' } } – gửi lên app (ccAppExtra.dh), máy chủ kiểm khi nhân viên gửi đơn.
        'truoc': gửi trước giờ vào ca ngày bắt đầu nghỉ tối thiểu v · 'bu': cho gửi muộn nhất v sau giờ vào ca ngày bắt đầu nghỉ · 'tudo': như cũ (2 tháng trước đến 1 năm tới) */
-  var DON_LOAI = [['Nghỉ phép năm', 'Có phép, hưởng lương'], ['Nghỉ việc riêng có lương', 'Kết hôn, tang… – hưởng lương'], ['Nghỉ ốm', 'Hưởng BHXH'], ['Nghỉ thai sản', 'Hưởng BHXH'], ['Nghỉ không lương', 'Không hưởng lương']];
+  var DON_LOAI = [['Nghỉ phép năm', 'Có phép, hưởng lương'], ['Nghỉ việc riêng có lương', 'Kết hôn, tang… – hưởng lương'], ['Nghỉ ốm', 'Hưởng BHXH'], ['Nghỉ thai sản', 'Hưởng BHXH'], ['Nghỉ không lương', 'Không hưởng lương'], ['Làm việc Online', 'Đi làm từ xa – tối đa 1 ngày/tháng']];
   /* 25/11/2026 (1.0.5, anh chốt 18:49): admin THÊM LOẠI NGÀY NGHỈ ở Ký hiệu công và tích "Nhân viên gửi đơn" để nhân viên tạo đơn loại đó trên app.
        5 loại nghỉ có sẵn (P, R, Ô, TS, KL): tích = không tắt ở Đơn xin (s.donHan[tên].off). Ký hiệu khác: x.app = 1 / 0; chưa đặt thì mặc định tích với ký hiệu nghỉ
        (nhóm nghỉ có lương, BHXH, không lương – trừ nghỉ không xin phép), không tích với nhóm đi làm (CT, WFH… tự tích nếu muốn). Tên loại đơn = Ý nghĩa của ký hiệu. */
-  var DON_ROLE = { P: 'Nghỉ phép năm', R: 'Nghỉ việc riêng có lương', 'Ô': 'Nghỉ ốm', TS: 'Nghỉ thai sản', KL: 'Nghỉ không lương' };
+  var DON_ROLE = { P: 'Nghỉ phép năm', R: 'Nghỉ việc riêng có lương', 'Ô': 'Nghỉ ốm', TS: 'Nghỉ thai sản', KL: 'Nghỉ không lương', ONL: 'Làm việc Online' };
   function ccRole(x) { return x ? String(x.r || (CC_ROLES.indexOf(String(x.k)) >= 0 ? x.k : '')) : ''; }
   function ccAppOk(x) { var r = ccRole(x); return !!x && !x.kp && x.type !== 'hol' && r !== 'X' && r !== 'X/2' && r !== 'KP' && !DON_ROLE[r] && !!String(x.t || '').trim(); } // ký hiệu được làm loại đơn tự tạo
   function ccAppCell(s, x) { var rl = DON_ROLE[ccRole(x)], on = rl ? !(s.donHan && s.donHan[rl] && s.donHan[rl].off) : ccAppOn(x); if (!rl && !ccAppOk(x)) return '<span class="faint">–</span>'; return '<input type="checkbox" data-cf="app"' + (on ? ' checked' : '') + ' aria-label="Nhân viên gửi đơn ' + esc(x.k) + '">'; }
@@ -13824,7 +13824,7 @@ if (f.view === 'cv') {
        + lịch lễ tết, ngày nghỉ tuần, ca theo phòng ban, ngoại lệ (miễn chấm công / không tính tăng ca), tăng ca chờ xác nhận
        Lưu trong đơn vị: u.ccx = { m: {ym: {'ID|dd': ô sửa tay}}, ok: {ym: {'ID|dd': xác nhận tăng ca}}, lock: {ym: chốt công}, log: [nhật ký sửa], v }
      ===================================================================== */
-  var BC_LEAVE = [[/thai sản/i, 'TS'], [/ốm|bệnh/i, 'Ô'], [/không lương/i, 'KL'], [/việc riêng|kết hôn|cưới|tang|hiếu|hỷ/i, 'R'], [/phép/i, 'P']];
+  var BC_LEAVE = [[/làm việc online|online|wfh/i, 'ONL'], [/thai sản/i, 'TS'], [/ốm|bệnh/i, 'Ô'], [/không lương/i, 'KL'], [/việc riêng|kết hôn|cưới|tang|hiếu|hỷ/i, 'R'], [/phép/i, 'P']];
   var BC_ISSUE = { 'don-cho': 'Có đơn nghỉ chờ duyệt', vang: 'Vắng chưa rõ lý do', 'thieu-cham': 'Thiếu lượt chấm', 'thieu-don': 'Thiếu đơn nghỉ', 'ky-hieu-la': 'Ký hiệu chưa khai báo', 'khong-du': 'Không đủ giờ tính công' };
   var BC_DAYK = { work: 'Ngày làm việc', half: 'Làm buổi sáng', rest: 'Nghỉ hằng tuần', hol: 'Nghỉ lễ, tết' };
   function bcX(u) { var x = u.ccx || (u.ccx = {}); x.m = x.m || {}; x.ok = x.ok || {}; x.lock = x.lock || {}; x.log = x.log || []; x.v = x.v || 0; return x; }
@@ -14777,7 +14777,8 @@ if (f.view === 'cv') {
      ===================================================================== */
   EKEY.DON = 'Số đơn'; ETYPE_T.DON = 'Đơn nghỉ'; STD_FILE.DON = '04_Nghi_phep/Don_nghi_phep_2026.xlsx';
   var NP_TYPES = [['Nghỉ phép năm', 'P', 'Trừ vào quỹ phép năm (Điều 113)'], ['Nghỉ việc riêng có lương', 'R', 'Kết hôn 3 ngày; con kết hôn 1 ngày; cha mẹ (cả bên vợ/chồng), vợ/chồng, con chết 3 ngày (Điều 115)'],
-    ['Nghỉ ốm', 'Ô', 'Hưởng chế độ BHXH – cần giấy chứng nhận nghỉ việc hưởng BHXH'], ['Nghỉ thai sản', 'TS', 'Hưởng chế độ BHXH'], ['Nghỉ không lương', 'KL', 'Thỏa thuận với người sử dụng lao động (Điều 115 khoản 3)']];
+    ['Nghỉ ốm', 'Ô', 'Hưởng chế độ BHXH – cần giấy chứng nhận nghỉ việc hưởng BHXH'], ['Nghỉ thai sản', 'TS', 'Hưởng chế độ BHXH'], ['Nghỉ không lương', 'KL', 'Thỏa thuận với người sử dụng lao động (Điều 115 khoản 3)'],
+    ['Làm việc Online', 'ONL', 'Đi làm từ xa – tối đa 1 ngày/tháng (tối đa 2 buổi/tháng), bắt buộc có kế hoạch công việc']];
   function npRule(s) { var L = s.leave || (s.leave = {}); if (L.base == null) L.base = 12; L.emp = L.emp || {}; return L; }
   /* 08/12/2026 1.0.10 (góp ý anh Trung, anh chốt): người KHÔNG tính phép năm
      L.tinhPT (mặc định true – bán thời gian bình đẳng quyền, khoản 3 Điều 32 BLLĐ 2019) · L.tinhCTV (mặc định false) ·
@@ -15066,7 +15067,7 @@ if (f.view === 'cv') {
     var dd = function (x) { return HR.vnDate(x); }, same = a === b;
     var h = '<div class="npc"><div class="npc-h"><span class="npc-av">' + (src ? '<img src="' + src + '" alt="">' : esc(String(givenName(ten) || '?').charAt(0))) + '</span><div class="npc-who"><b>' + esc(ten) + '</b><small>' + esc([d['Mã NV'], d['Phòng ban'] || (e && e['Phòng ban']), e && (e['Chức danh công việc'] || e['Chức vụ'])].filter(Boolean).join(' · ')) + '</small></div><span class="tag ' + stc + '">' + esc(d['Trạng thái'] || '') + '</span></div>' +
       '<div class="npc-t"><div class="npc-d"><span>' + (same ? 'Ngày nghỉ' : 'Từ ngày') + '</span><b>' + dd(a) + '</b></div>' + (same ? '' : '<span class="npc-ar">→</span><div class="npc-d"><span>Đến ngày</span><b>' + dd(b) + '</b></div>') + '<div class="npc-n"><b>' + nfmt(+d['Số ngày']) + '</b><span>' + (donBuoi(d) ? 'buổi ' + (donBuoi(d) === 'S' ? 'sáng' : 'chiều') : 'ngày làm việc') + '</span></div></div>' +
-      '<div class="npc-l"><span class="tag">' + esc(d['Loại nghỉ'] || '') + '</span>' + (d['Lý do'] ? '<p>“' + esc(d['Lý do']) + '”</p>' : '<p class="faint">Không ghi lý do</p>') + '</div>' +
+      '<div class="npc-l"><span class="tag">' + esc(d['Loại nghỉ'] || '') + '</span>' + (d['Kế hoạch công việc'] ? '<p><b>Kế hoạch công việc:</b> ' + esc(d['Kế hoạch công việc']) + '</p>' : '') + (d['Lý do'] ? '<p>“' + esc(d['Lý do']) + '”</p>' : (!d['Kế hoạch công việc'] ? '<p class="faint">Không ghi lý do</p>' : '')) + (d['Tiếp nhận thông tin'] ? '<p class="faint" style="margin-top:4px">Tiếp nhận thông tin: <b>' + esc(d['Tiếp nhận thông tin']) + '</b></p>' : '') + '</div>' +
       '<div class="npc-m">Đơn <span class="mono">' + esc(d['Số đơn']) + '</span>' + (d['Ngày tạo đơn'] ? ' · tạo ' + dd(d['Ngày tạo đơn']) : '') + (d['Nguồn'] ? ' · ' + esc(d['Nguồn']) : '') + (d['Người duyệt'] ? ' · ' + (d['Trạng thái'] === 'Từ chối' ? 'từ chối' : 'người duyệt') + ': ' + esc(d['Người duyệt']) + (d['Ngày duyệt'] ? ' (' + dd(d['Ngày duyệt']) + ')' : '') : '') + (d['Lý do từ chối'] ? '<br>Lý do từ chối: ' + esc(d['Lý do từ chối']) : '') + '</div></div>';
     if (q) { var after = q.left - (d['Trạng thái'] === 'Chờ duyệt' ? +d['Số ngày'] : 0); h += '<div class="npq' + (after < 0 ? ' bad' : '') + '"><div><span>Phép năm ' + refDate().slice(0, 4) + '</span><b>' + nfmt(q.total) + '</b></div><div><span>Đã nghỉ</span><b>' + nfmt(q.used) + '</b></div><div><span>Đã duyệt sắp nghỉ</span><b>' + nfmt(q.plan) + '</b></div><div class="hl"><span>' + (d['Trạng thái'] === 'Chờ duyệt' ? 'Còn sau khi duyệt' : 'Còn lại') + '</span><b>' + nfmt(after) + '</b></div></div>' + (after < 0 ? '<p class="npq-w">Vượt quỹ phép – phần vượt nên chuyển sang nghỉ không lương.</p>' : ''); }
     { // 10/12/2026 (1.0.11 – góp ý "Kế toán"): đã nghỉ năm nay theo loại + 3 đơn gần nhất của người này (đơn đã duyệt)
@@ -15323,7 +15324,7 @@ if (f.view === 'cv') {
         var local = {}, up = [], nv = nvIndex(u), edited = false; (u.data.DON || []).forEach(function (d) { local[String(d['Số đơn'])] = d; });
         j.list.forEach(function (x) {
           var d = local[x.so]; if (npXoa(u, x.so)) return; // 07/12/2026: đơn quản trị đã xóa hẳn
-          if (!d) { if (x.trang_thai === 'Đã hủy' || !nv[x.ma]) return; var e = nv[x.ma] || {}; editRow(u, 'DON', x.so, { 'Số đơn': x.so, 'Ngày tạo đơn': wfIso(x.tao), 'Mã NV': x.ma, 'Họ và tên': e['Họ và tên'] || x.ma, 'Phòng ban': e['Phòng ban'] || '', 'Loại nghỉ': x.loai, 'Từ ngày': x.tu, 'Đến ngày': x.den, 'Số ngày': x.buoi && x.tu === x.den ? 0.5 : npWorkDays(u, e, x.tu, x.den), 'Buổi': x.buoi === 'S' ? 'Sáng' : x.buoi === 'C' ? 'Chiều' : '', 'Lý do': (x.ly_do || '') + (x.ban_giao ? (x.ly_do ? ' · ' : '') + 'Bàn giao: ' + String(x.ban_giao).split('|').reverse().join(' – ') : ''), 'Người duyệt': x.nguoi_duyet || '', 'Trạng thái': x.trang_thai, 'Ngày duyệt': x.ngay_duyet || '', 'Nguồn': 'Điện thoại' }, 'nhận đơn ' + x.so + ' gửi trên điện thoại'); res.don++; edited = true; return; }
+          if (!d) { if (x.trang_thai === 'Đã hủy' || !nv[x.ma]) return; var e = nv[x.ma] || {}; var ccStr = String(x.ban_giao || '').split(',').map(function (p) { var a = p.trim().split('|'); return a.length > 1 ? (a[1] + ' (' + a[0] + ')') : a[0]; }).filter(Boolean).join(', '); editRow(u, 'DON', x.so, { 'Số đơn': x.so, 'Ngày tạo đơn': wfIso(x.tao), 'Mã NV': x.ma, 'Họ và tên': e['Họ và tên'] || x.ma, 'Phòng ban': e['Phòng ban'] || '', 'Loại nghỉ': x.loai, 'Từ ngày': x.tu, 'Đến ngày': x.den, 'Số ngày': x.buoi && x.tu === x.den ? 0.5 : npWorkDays(u, e, x.tu, x.den), 'Buổi': x.buoi === 'S' ? 'Sáng' : x.buoi === 'C' ? 'Chiều' : '', 'Kế hoạch công việc': x.ke_hoach || '', 'Lý do': x.ly_do || '', 'Tiếp nhận thông tin': ccStr, 'Người duyệt': x.nguoi_duyet || '', 'Trạng thái': x.trang_thai, 'Ngày duyệt': x.ngay_duyet || '', 'Nguồn': 'Điện thoại' }, 'nhận đơn ' + x.so + ' gửi trên điện thoại'); res.don++; edited = true; return; }
           if (d['Trạng thái'] === 'Chờ duyệt' && (x.trang_thai === 'Đã duyệt' || x.trang_thai === 'Từ chối')) { editRow(u, 'DON', x.so, { 'Trạng thái': x.trang_thai, 'Người duyệt': x.nguoi_duyet || '', 'Ngày duyệt': x.ngay_duyet || '', 'Lý do từ chối': x.ly_do_tc || '' }, 'quản lý trực tiếp ' + (x.trang_thai === 'Đã duyệt' ? 'duyệt' : 'từ chối') + ' đơn ' + x.so + ' trên điện thoại'); edited = true; return; }
           if (x.trang_thai === 'Đã hủy' && d['Trạng thái'] === 'Chờ duyệt') { editRow(u, 'DON', x.so, { 'Trạng thái': 'Đã hủy' }, 'nhân viên hủy đơn ' + x.so + ' trên điện thoại'); edited = true; return; }
           if ((d['Trạng thái'] === 'Đã duyệt' || d['Trạng thái'] === 'Từ chối') && x.trang_thai !== d['Trạng thái']) up.push({ so: x.so, trang_thai: d['Trạng thái'], nguoi_duyet: d['Người duyệt'] || '', ngay_duyet: d['Ngày duyệt'] || '', ly_do_tc: d['Lý do từ chối'] || '', so_ngay: +d['Số ngày'] || null });

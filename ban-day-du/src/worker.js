@@ -362,7 +362,7 @@ async function anSet(db, ma) { try { return new Set((await db.prepare('SELECT so
 function anLoc(set, o, keys) { if (!set.size) return; keys.forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !(x && set.has(x.so))); }); }
 function duocDuyet(by, me, d) { return d.ma !== me && (upMa(d.duyet_ma) === me || nguoiDuyet(by, d.ma).includes(me)); } // 05/12/2026: đơn cũ lưu duyet_ma chữ thường
 async function donChoDuyet(db, by, me) {
-  const pend = (await db.prepare("SELECT d.so, d.ma, n.ten, n.pb, d.loai, d.tu, d.den, d.so_ngay, d.buoi, d.ly_do, d.ban_giao, d.tao, d.duyet_ma FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai = 'Chờ duyệt' AND d.ma != ? ORDER BY d.tu LIMIT 400").bind(me).all()).results;
+  const pend = (await db.prepare("SELECT d.so, d.ma, n.ten, n.pb, d.loai, d.tu, d.den, d.so_ngay, d.buoi, d.ly_do, d.ke_hoach, d.ban_giao, d.tao, d.duyet_ma FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai = 'Chờ duyệt' AND d.ma != ? ORDER BY d.tu LIMIT 400").bind(me).all()).results;
   return pend.filter(d => duocDuyet(by, me, d)).slice(0, 40).map(d => { const cung = nguoiDuyet(by, d.ma).filter(x => x !== me).map(x => by[x].ten); const { duyet_ma, ...o } = d; return { ...o, cung }; });
 }
 /* 10/12/2026 (1.0.11 – góp ý "Kế toán", Bảng ghim 08/12): đơn chờ duyệt kèm quỹ phép năm (qp: con, cho, da, tong, nam) của người gửi,
@@ -1272,6 +1272,11 @@ const MIGRATE_V10 = ['ALTER TABLE don ADD COLUMN buoi TEXT']; // 01/12/2026 (1.0
 const MIGRATE_V11 = ['ALTER TABLE nv ADD COLUMN pin_cap_at INTEGER']; // 11/12/2026: thời điểm cấp mã PIN tạm (hết hạn sau 48h nếu chưa đổi)
 const MIGRATE_V12 = ['ALTER TABLE dk_ca ADD COLUMN cn TEXT', 'ALTER TABLE lich ADD COLUMN cn TEXT']; // 02/12/2026 (upstream 1.0.7): ca theo chi nhánh – đăng ký nhiều chi nhánh {ca: [cn]}, đã chỉ định {ca: cn}
 const MIGRATE_V13 = ['ALTER TABLE nv ADD COLUMN mcc TEXT']; // 15/12/2026: Mã chấm công (User ID trên máy chấm công vân tay/khuôn mặt ZKTeco)
+const MIGRATE_V21 = [
+  'ALTER TABLE don ADD COLUMN ke_hoach TEXT',
+  'CREATE TABLE IF NOT EXISTS don_cc (so TEXT NOT NULL, ma TEXT NOT NULL, PRIMARY KEY (so, ma))',
+  'CREATE INDEX IF NOT EXISTS don_cc_ma ON don_cc(ma)'
+];
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1337,6 +1342,10 @@ async function ensureSchema(db) {
   if (sv < 20) {
     for (const sql of REWARDS_MIGRATE_V20) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '20') ON CONFLICT(k) DO UPDATE SET v = '20'").run();
+  }
+  if (sv < 21) {
+    for (const sql of MIGRATE_V21) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '21') ON CONFLICT(k) DO UPDATE SET v = '21'").run();
   }
   schemaOk = true;
 }
@@ -1778,11 +1787,21 @@ async function api(req, env, url) {
         if (!['Đã duyệt', 'Từ chối', 'Chờ duyệt'].includes(x.trang_thai)) continue;
         const o = await db.prepare('SELECT ma, loai, tu, den, trang_thai FROM don WHERE so = ?').bind(String(x.so)).first(); if (!o) continue;
         st.push(db.prepare("UPDATE don SET trang_thai = ?, nguoi_duyet = ?, ngay_duyet = ?, ly_do_tc = ?, so_ngay = COALESCE(?, so_ngay), cap_nhat = ? WHERE so = ? AND nguon = 'Điện thoại'").bind(x.trang_thai, String(x.nguoi_duyet || '').slice(0, 80), String(x.ngay_duyet || ''), String(x.ly_do_tc || '').slice(0, 300), x.so_ngay == null ? null : Number(x.so_ngay) || null, now, String(x.so)));
-        if (o.trang_thai !== x.trang_thai && x.trang_thai !== 'Chờ duyệt')
-          bao.push({ ma: o.ma, m: { t: 'Đơn ' + String(o.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (x.trang_thai === 'Đã duyệt' ? 'đã được duyệt' : 'bị từ chối'), b: String(o.tu || '').slice(8) + '/' + String(o.tu || '').slice(5, 7) + ' · ' + String(x.nguoi_duyet || '') + (x.ly_do_tc ? ': ' + x.ly_do_tc : ''), u: '/?tab=don', tag: String(x.so) } });
+        if (o.trang_thai !== x.trang_thai && x.trang_thai !== 'Chờ duyệt') {
+          const ttl = 'Đơn ' + String(o.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (x.trang_thai === 'Đã duyệt' ? 'đã được duyệt' : 'bị từ chối');
+          const msgBody = String(o.tu || '').slice(8) + '/' + String(o.tu || '').slice(5, 7) + ' · ' + String(x.nguoi_duyet || '') + (x.ly_do_tc ? ': ' + x.ly_do_tc : '');
+          bao.push({ ma: o.ma, m: { t: ttl, b: msgBody, u: '/?tab=don', tag: String(x.so) } });
+          const ccRows = (await db.prepare('SELECT ma FROM don_cc WHERE so = ?').bind(String(x.so)).all()).results || [];
+          if (ccRows.length) {
+            const nvRow = await db.prepare('SELECT ten FROM nv WHERE ma = ?').bind(o.ma).first();
+            const tenGui = (nvRow && nvRow.ten) || o.ma;
+            const ccMas = ccRows.map(c => c.ma).filter(m => m && m !== o.ma);
+            if (ccMas.length) bao.push({ ma: ccMas, m: { t: ttl + ' (' + tenGui + ')', b: msgBody, u: '/?tab=don', tag: String(x.so) + '-cc' } });
+          }
+        }
       }
       if (st.length) await db.batch(st);
-      if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, [b.ma], b.m))));
+      if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, Array.isArray(b.ma) ? b.ma : [b.ma], b.m))));
       return jc({ ok: true, n: st.length });
     }
     if (r === 'xin-muon') return jc({ ok: true, list: (await db.prepare('SELECT * FROM xin_muon WHERE trang_thai != \'Đã hủy\' ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 16/11
@@ -2064,11 +2083,21 @@ async function api(req, env, url) {
         if (!['Đã duyệt', 'Từ chối', 'Chờ duyệt'].includes(x.trang_thai)) continue;
         const o = await db.prepare('SELECT ma, loai, tu, den, trang_thai FROM don WHERE so = ?').bind(String(x.so)).first(); if (!o) continue;
         st.push(db.prepare('UPDATE don SET trang_thai = ?, nguoi_duyet = ?, ngay_duyet = ?, ly_do_tc = ?, so_ngay = COALESCE(?, so_ngay), cap_nhat = ? WHERE so = ?').bind(x.trang_thai, String(x.nguoi_duyet || '').slice(0, 80), String(x.ngay_duyet || ''), String(x.ly_do_tc || '').slice(0, 300), x.so_ngay == null ? null : Number(x.so_ngay), now, String(x.so)));
-        if (o.trang_thai !== x.trang_thai && x.trang_thai !== 'Chờ duyệt')
-          bao.push({ ma: o.ma, m: { t: 'Đơn ' + String(o.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (x.trang_thai === 'Đã duyệt' ? 'đã được duyệt' : 'bị từ chối'), b: String(o.tu || '').slice(8) + '/' + String(o.tu || '').slice(5, 7) + ' · ' + String(x.nguoi_duyet || '') + (x.ly_do_tc ? ': ' + x.ly_do_tc : ''), u: '/?tab=don', tag: String(x.so) } });
+        if (o.trang_thai !== x.trang_thai && x.trang_thai !== 'Chờ duyệt') {
+          const ttl = 'Đơn ' + String(o.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (x.trang_thai === 'Đã duyệt' ? 'đã được duyệt' : 'bị từ chối');
+          const msgBody = String(o.tu || '').slice(8) + '/' + String(o.tu || '').slice(5, 7) + ' · ' + String(x.nguoi_duyet || '') + (x.ly_do_tc ? ': ' + x.ly_do_tc : '');
+          bao.push({ ma: o.ma, m: { t: ttl, b: msgBody, u: '/?tab=don', tag: String(x.so) } });
+          const ccRows = (await db.prepare('SELECT ma FROM don_cc WHERE so = ?').bind(String(x.so)).all()).results || [];
+          if (ccRows.length) {
+            const nvRow = await db.prepare('SELECT ten FROM nv WHERE ma = ?').bind(o.ma).first();
+            const tenGui = (nvRow && nvRow.ten) || o.ma;
+            const ccMas = ccRows.map(c => c.ma).filter(m => m && m !== o.ma);
+            if (ccMas.length) bao.push({ ma: ccMas, m: { t: ttl + ' (' + tenGui + ')', b: msgBody, u: '/?tab=don', tag: String(x.so) + '-cc' } });
+          }
+        }
       }
       if (st.length) await db.batch(st);
-      if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, [b.ma], b.m))));
+      if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, Array.isArray(b.ma) ? b.ma : [b.ma], b.m))));
       return jc({ ok: true, n: st.length });
     }
     if (r === 'cong' && req.method === 'POST') {
@@ -2706,7 +2735,14 @@ async function api(req, env, url) {
       const mStart = Date.UTC(m.y, Number(m.m) - 1, 1) - VN;
       o.thang = (await punchesBetween(db, mStart, d0 + 864e5, s.nv.ma)).filter(r => !r.huy).map(r => ({ t: r.t, loai: r.loai, cach: r.cach }));
       o.me.ncc = !!s.nv.ncc; o.ket_noi = !!cfg.sync_key;
-      o.don = (await db.prepare('SELECT so, loai, tu, den, so_ngay, buoi, ly_do, trang_thai, ly_do_tc, nguoi_duyet, ngay_duyet, ban_giao FROM don WHERE ma = ? ORDER BY tu DESC LIMIT 15').bind(s.nv.ma).all()).results;
+      o.don = (await db.prepare('SELECT so, loai, tu, den, so_ngay, buoi, ly_do, ke_hoach, trang_thai, ly_do_tc, nguoi_duyet, ngay_duyet, ban_giao FROM don WHERE ma = ? ORDER BY tu DESC LIMIT 15').bind(s.nv.ma).all()).results;
+      {
+        const ymNow = isoVN(now).slice(0, 7);
+        const onlRows = (await db.prepare("SELECT so_ngay, buoi, tu, den FROM don WHERE ma = ? AND loai = 'Làm việc Online' AND trang_thai IN ('Chờ duyệt','Đã duyệt') AND substr(tu, 1, 7) = ?").bind(s.nv.ma, ymNow).all()).results || [];
+        o.online_used = Math.round(onlRows.reduce((sum, r) => sum + (+r.so_ngay || (r.buoi ? 0.5 : 1)), 0) * 100) / 100;
+        const ccRows = (await db.prepare("SELECT d.so, d.ma, n.ten, n.pb, d.loai, d.tu, d.den, d.so_ngay, d.buoi, d.ly_do, d.ke_hoach, d.trang_thai, d.ly_do_tc, d.nguoi_duyet, d.ngay_duyet, d.ban_giao, d.tao FROM don_cc c JOIN don d ON d.so = c.so LEFT JOIN nv n ON n.ma = d.ma WHERE c.ma = ? AND d.ma != ? AND d.trang_thai != 'Đã hủy' ORDER BY d.tu DESC, d.tao DESC LIMIT 40").bind(s.nv.ma, s.nv.ma).all()).results || [];
+        o.don_cc = ccRows;
+      }
       o.bao_sai = (await db.prepare('SELECT ngay, noi_dung, tao FROM bao_sai WHERE ma = ? AND ngay >= ?').bind(s.nv.ma, isoVN(now - 100 * 864e5)).all()).results;
       { const BY = await hsLite(db, demo); o.duyet = (await donThem(db, await donChoDuyet(db, BY, s.nv.ma), demo)).concat(await xmChoDuyet(db, BY, s.nv.ma), await gtChoDuyet(db, BY, s.nv.ma), await dkChoDuyet(db, BY, s.nv.ma)); // 25/11/2026: + giải trình quên chấm // 13/11: mọi người có quyền duyệt đều thấy đơn · 16/11: kèm đơn xin đi muộn / về sớm
         o.nguoi_duyet = nguoiDuyet(BY, s.nv.ma).map(x => BY[x].ten);
@@ -2887,8 +2923,8 @@ async function api(req, env, url) {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (body.huy) { const r = await db.prepare("UPDATE don SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ? AND ma = ? AND trang_thai = 'Chờ duyệt'").bind(now, String(body.huy), s.nv.ma).run(); return r.meta.changes ? json({ ok: true }) : bad('Chỉ hủy được đơn đang chờ duyệt.'); }
     const HS0 = await hsOf(db, s.nv.ma, demo), DHX = (HS0 && HS0.dh) || {}; // 25/11/2026 (1.0.5): thêm loại đơn công ty tự tạo (dh[tên].c = 1)
-    const LOAI = ['Nghỉ phép năm', 'Nghỉ việc riêng có lương', 'Nghỉ ốm', 'Nghỉ thai sản', 'Nghỉ không lương'].concat(Object.keys(DHX).filter(k => DHX[k] && DHX[k].c));
-    const loai = LOAI.includes(body.loai) ? body.loai : null, tu = String(body.tu || ''), den = String(body.den || body.tu || ''), ly = String(body.ly_do || '').trim().slice(0, 300);
+    const LOAI = ['Nghỉ phép năm', 'Nghỉ việc riêng có lương', 'Nghỉ ốm', 'Nghỉ thai sản', 'Nghỉ không lương', 'Làm việc Online'].concat(Object.keys(DHX).filter(k => DHX[k] && DHX[k].c));
+    const loai = LOAI.includes(body.loai) ? body.loai : null, tu = String(body.tu || ''), den = String(body.den || body.tu || ''), ly = String(body.ly_do || '').trim().slice(0, 300), keHoach = String(body.ke_hoach || '').trim().slice(0, 1000);
     if (!loai) return bad('Chọn loại đơn.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tu) || !/^\d{4}-\d{2}-\d{2}$/.test(den) || den < tu) return bad('Chọn ngày nghỉ (đến ngày không trước từ ngày).');
     const buoi = body.buoi === 'S' || body.buoi === 'C' ? body.buoi : ''; if (buoi && den !== tu) return bad('Nghỉ nửa ngày chỉ chọn được khi Từ ngày = Đến ngày.'); // 01/12/2026 1.0.6
@@ -2897,14 +2933,44 @@ async function api(req, env, url) {
     if (trung) return bad('Đã có đơn ' + trung.so + ' trùng ngày.');
     const so = 'DT-' + isoVN(now).replace(/-/g, '').slice(2) + '-' + randHex(2).toUpperCase(), HS = HS0;
     if (HS && HS.dh && HS.dh[loai] && HS.dh[loai].off) return bad('Công ty không áp dụng loại ' + (HS.dh[loai].c ? 'đơn' : 'nghỉ') + ' "' + loai + '". Báo quản lý trực tiếp nếu cần.'); // 20/11/2026: loại nghỉ đã tắt
+    let soNgayOnline = null;
+    if (loai === 'Làm việc Online') {
+      if (!keHoach) return bad('Vui lòng nhập Kế hoạch công việc khi làm Online.');
+      if (tu.slice(0, 7) !== den.slice(0, 7)) return bad('Đơn Làm việc Online chỉ xin trong phạm vi 1 tháng.');
+      if (tu === den) soNgayOnline = buoi ? 0.5 : 1;
+      else {
+        const L = HS && HS.lich, T = L && Array.isArray(L.tuan) && L.tuan.length ? L.tuan : [1, 2, 3, 4, 5];
+        let cnt = 0; for (let d = tu; d <= den; d = addDaysIso(d, 1)) if ((L && L.sx) || T.includes(isoDowW(d))) cnt++;
+        soNgayOnline = cnt || 1;
+      }
+      if (soNgayOnline > 1) return bad('Mỗi nhân sự chỉ được làm việc Online tối đa 1 ngày trong tháng (tối đa 2 buổi/tháng).');
+      const ymOnl = tu.slice(0, 7);
+      const daOnl = (await db.prepare("SELECT so_ngay, buoi FROM don WHERE ma = ? AND loai = 'Làm việc Online' AND trang_thai IN ('Chờ duyệt','Đã duyệt') AND substr(tu, 1, 7) = ?").bind(s.nv.ma, ymOnl).all()).results || [];
+      const usedOnl = Math.round(daOnl.reduce((sum, r) => sum + (+r.so_ngay || (r.buoi ? 0.5 : 1)), 0) * 100) / 100;
+      if (usedOnl + soNgayOnline > 1) return bad('Tháng ' + ymOnl.slice(5) + '/' + ymOnl.slice(0, 4) + ' bạn đã dùng ' + usedOnl + '/1 ngày làm việc Online (tối đa 2 buổi/tháng).');
+    }
     { const DH = HS && HS.dh && HS.dh[loai]; // 16/11 11:04 anh: thời hạn gửi đơn nghỉ theo từng loại (Thiết lập chấm công → Đơn xin)
       if (DH && (DH.k === 'truoc' || DH.k === 'bu')) { const ca = await caNgay(db, cfg, HS, s.nv.ma, tu), st0 = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN + (ca ? hm2min(ca.vao) : 480) * 60e3, m = Math.max(0, +DH.m || 0), tt = m % 1440 ? (m >= 1440 ? Math.floor(m / 1440) + ' ngày ' : '') + (m % 1440 % 60 ? Math.round(m % 1440 / 6) / 10 + ' giờ' : (m % 1440) / 60 + ' giờ') : m / 1440 + ' ngày';
         if (DH.k === 'truoc' && now > st0 - m * 60e3) return bad('Công ty quy định đơn ' + loai.toLowerCase() + ' phải gửi trước tối thiểu ' + tt + ' (tính đến giờ vào ca ngày bắt đầu nghỉ). Nghỉ đột xuất: báo quản lý trực tiếp để kế toán nhập đơn.');
         if (DH.k === 'bu' && now > st0 + m * 60e3) return bad('Công ty cho gửi bù đơn ' + loai.toLowerCase() + ' muộn nhất ' + tt + ' sau khi bắt đầu nghỉ. Đơn này đã quá hạn – báo quản lý trực tiếp để kế toán nhập đơn.'); } }
-    let bg = ''; const bgm = String(body.ban_giao || '').trim().toUpperCase(); if (bgm) { if (bgm === s.nv.ma) return bad('Người nhận bàn giao phải là người khác.'); const x = await db.prepare('SELECT ma, ten FROM nv WHERE ma = ? AND active = 1').bind(bgm).first(); if (!x) return bad('Không tìm thấy người nhận bàn giao.'); bg = x.ma + '|' + x.ten; }
+    const rawCc = Array.isArray(body.cc) ? body.cc : String(body.ban_giao || '').split(/[,;]/);
+    const ccMas = [...new Set(rawCc.map(x => String(x || '').trim().toUpperCase()).filter(x => x && x !== s.nv.ma))].slice(0, 20);
+    const ccRows = [];
+    if (ccMas.length) {
+      const phCc = ccMas.map(() => '?').join(',');
+      const foundCc = (await db.prepare(`SELECT ma, ten FROM nv WHERE ma IN (${phCc}) AND active = 1`).bind(...ccMas).all()).results || [];
+      const byCc = Object.fromEntries(foundCc.map(r => [r.ma, r]));
+      for (const m of ccMas) { if (!byCc[m]) return bad('Không tìm thấy người tiếp nhận thông tin: ' + m); ccRows.push(byCc[m]); }
+    }
+    const bg = ccRows.map(x => x.ma + '|' + x.ten).join(', ');
     const BYd = await hsLite(db, demo), NDD = nguoiDuyet(BYd, s.nv.ma); // 13/11: ghi tên những người được duyệt lúc đơn còn chờ; duyệt xong ghi đè bằng tên người đã duyệt
-    await db.prepare("INSERT INTO don (so, ma, loai, tu, den, ly_do, tao, trang_thai, nguoi_duyet, duyet_ma, ban_giao, nguon, cap_nhat, buoi, so_ngay) VALUES (?, ?, ?, ?, ?, ?, ?, 'Chờ duyệt', ?, ?, ?, 'Điện thoại', ?, ?, ?)").bind(so, s.nv.ma, loai, tu, den, ly, now, NDD.length ? NDD.map(x => BYd[x].ten).join(', ') : (HS && HS.ql_ten) || '', NDD[0] || (HS && HS.ql) || null, bg, now, buoi || null, buoi ? 0.5 : null).run();
-    later(req, pushTo(db, cfg, url.origin, NDD.length ? NDD : [HS && HS.ql], { t: s.nv.ten + ' gửi đơn ' + loai.replace(/^đơn\s+/i, '').toLowerCase(), b: tu.slice(8) + '/' + tu.slice(5, 7) + (den !== tu ? ' – ' + den.slice(8) + '/' + den.slice(5, 7) : '') + (buoi ? ' (buổi ' + (buoi === 'S' ? 'sáng' : 'chiều') + ')' : '') + (ly ? ' · ' + ly : ''), u: '/?tab=don', tag: so })); // 16/11: thông báo đẩy
+    await db.prepare("INSERT INTO don (so, ma, loai, tu, den, ly_do, ke_hoach, tao, trang_thai, nguoi_duyet, duyet_ma, ban_giao, nguon, cap_nhat, buoi, so_ngay) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Chờ duyệt', ?, ?, ?, 'Điện thoại', ?, ?, ?)").bind(so, s.nv.ma, loai, tu, den, ly, keHoach || null, now, NDD.length ? NDD.map(x => BYd[x].ten).join(', ') : (HS && HS.ql_ten) || '', NDD[0] || (HS && HS.ql) || null, bg, now, buoi || null, soNgayOnline != null ? soNgayOnline : (buoi ? 0.5 : null)).run();
+    if (ccRows.length) await db.batch(ccRows.map(x => db.prepare('INSERT OR IGNORE INTO don_cc (so, ma) VALUES (?, ?)').bind(so, x.ma)));
+    const pushDesc = tu.slice(8) + '/' + tu.slice(5, 7) + (den !== tu ? ' – ' + den.slice(8) + '/' + den.slice(5, 7) : '') + (buoi ? ' (buổi ' + (buoi === 'S' ? 'sáng' : 'chiều') + ')' : '') + (keHoach ? ' · KH: ' + keHoach.slice(0, 80) : ly ? ' · ' + ly : '');
+    const nddMas = NDD.length ? NDD : (HS && HS.ql ? [HS.ql] : []);
+    later(req, pushTo(db, cfg, url.origin, nddMas, { t: s.nv.ten + ' gửi đơn ' + loai.replace(/^đơn\s+/i, '').toLowerCase(), b: pushDesc, u: '/?tab=don', tag: so })); // 16/11: thông báo đẩy
+    const ccNotify = ccRows.map(x => x.ma).filter(m => !nddMas.includes(m));
+    if (ccNotify.length) later(req, pushTo(db, cfg, url.origin, ccNotify, { t: s.nv.ten + ' gửi đơn ' + loai.replace(/^đơn\s+/i, '').toLowerCase() + ' (cần bạn nắm thông tin)', b: pushDesc, u: '/?tab=don', tag: so + '-cc' }));
     return json({ ok: true, so });
   }
   /* ----- 11/11 15:32: quản lý trực tiếp duyệt đơn trên app · sơ đồ tổ chức · ảnh đại diện · đổi mã PIN ----- */
@@ -3025,13 +3091,17 @@ async function api(req, env, url) {
       later(req, pushTo(db, cfg, url.origin, [x0.ma], { t: 'Đơn xin ' + (x0.kieu === 'muon' ? 'đi muộn' : 'về sớm') + ' ' + (ok ? 'đã được duyệt' : 'bị từ chối'), b: x0.ngay.slice(8) + '/' + x0.ngay.slice(5, 7) + ' · ' + s.nv.ten + (ok ? '' : ': ' + ly), u: '/?tab=don', tag: so }));
       return { ok: true };
     }
-    const d0 = await db.prepare('SELECT so, ma, duyet_ma, trang_thai, nguoi_duyet, loai, tu FROM don WHERE so = ?').bind(so).first();
+    const d0 = await db.prepare('SELECT d.so, d.ma, d.duyet_ma, d.trang_thai, d.nguoi_duyet, d.loai, d.tu, d.den, d.buoi, n.ten AS gui_ten FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.so = ?').bind(so).first();
     if (!d0) return { ok: false, loi: 'Không tìm thấy đơn này.' };
     if (d0.trang_thai !== 'Chờ duyệt') return { ok: false, loi: 'Đơn này đã được ' + (d0.nguoi_duyet || 'người khác') + ' xử lý: ' + String(d0.trang_thai).toLowerCase() + '.' };
     if (!duocDuyet(BY, s.nv.ma, d0)) return { ok: false, loi: 'Đơn này không thuộc quyền duyệt của anh/chị.' };
     const r = await db.prepare("UPDATE don SET trang_thai = ?, nguoi_duyet = ?, ngay_duyet = ?, ly_do_tc = ?, cap_nhat = ? WHERE so = ? AND trang_thai = 'Chờ duyệt'").bind(ok ? 'Đã duyệt' : 'Từ chối', s.nv.ten, isoVN(now), ok ? null : ly, now, so).run();
     if (!r.meta.changes) return { ok: false, loi: 'Đơn này vừa được người khác xử lý.' };
-    later(req, pushTo(db, cfg, url.origin, [d0.ma], { t: 'Đơn ' + String(d0.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (ok ? 'đã được duyệt' : 'bị từ chối'), b: String(d0.tu || '').slice(8) + '/' + String(d0.tu || '').slice(5, 7) + ' · ' + s.nv.ten + (ok ? '' : ': ' + ly), u: '/?tab=don', tag: so }));
+    const ttlD = 'Đơn ' + String(d0.loai || 'nghỉ').replace(/^đơn\s+/i, '').toLowerCase() + ' ' + (ok ? 'đã được duyệt' : 'bị từ chối');
+    const bodyD = String(d0.tu || '').slice(8) + '/' + String(d0.tu || '').slice(5, 7) + (d0.den && d0.den !== d0.tu ? ' – ' + String(d0.den).slice(8) + '/' + String(d0.den).slice(5, 7) : '') + (d0.buoi ? ' (buổi ' + (d0.buoi === 'S' ? 'sáng' : 'chiều') + ')' : '') + ' · ' + s.nv.ten + (ok ? '' : ': ' + ly);
+    later(req, pushTo(db, cfg, url.origin, [d0.ma], { t: ttlD, b: bodyD, u: '/?tab=don', tag: so }));
+    const ccList = ((await db.prepare('SELECT ma FROM don_cc WHERE so = ?').bind(so).all()).results || []).map(x => x.ma).filter(m => m && m !== d0.ma && m !== s.nv.ma);
+    if (ccList.length) later(req, pushTo(db, cfg, url.origin, ccList, { t: ttlD + ' (' + (d0.gui_ten || d0.ma) + ')', b: bodyD, u: '/?tab=don', tag: so + '-cc' }));
     return { ok: true };
   }
   if (p === '/api/duyet-don' && req.method === 'POST') {
@@ -3102,7 +3172,9 @@ async function api(req, env, url) {
     const duyetVal = isYm ? don_ym : isoVN(now - 30 * 864e5);
     const duyetCond = a => isYm ? `substr(${a}.ngay_duyet, 1, 7) = ?` : `${a}.ngay_duyet >= ?`;
     const ccStart = ccYm + '-01', ccEnd = ccYm + '-31';
-    const [rDon, rXm, rGt, rDk, cDon, cXm, cGt, cDk] = await Promise.all([
+    const ccFrom = Date.UTC(+ccYm.slice(0, 4), +ccYm.slice(5, 7) - 1, 1) - VN;
+    const ccTo = Date.UTC(+ccYm.slice(0, 4), +ccYm.slice(5, 7), 1) - VN;
+    const [rDon, rXm, rGt, rDk, cDon, cXm, cGt, cDk, cCong, cCham, cHs, cLich] = await Promise.all([
       db.prepare(`SELECT d.so, d.ma, n.ten, d.loai, d.tu, d.den, d.buoi, d.so_ngay, d.ly_do, d.trang_thai, d.nguoi_duyet, d.ngay_duyet, d.ly_do_tc, d.cap_nhat FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai IN ('Đã duyệt','Từ chối') AND ${duyetCond('d')} AND d.ma IN (${ph}) ORDER BY d.cap_nhat DESC LIMIT 200`).bind(duyetVal, ...tv).all(),
       db.prepare(`SELECT x.so, x.ma, n.ten, x.ngay, x.kieu, x.gio, x.phut, x.ly_do, x.trang_thai, x.nguoi_duyet, x.ngay_duyet, x.ly_do_tc, x.cap_nhat FROM xin_muon x LEFT JOIN nv n ON n.ma = x.ma WHERE x.trang_thai IN ('Đã duyệt','Từ chối') AND ${duyetCond('x')} AND x.ma IN (${ph}) ORDER BY x.cap_nhat DESC LIMIT 200`).bind(duyetVal, ...tv).all(),
       db.prepare(`SELECT g.so, g.ma, n.ten, g.ngay, g.vao, g.ra, g.ly_do, g.trang_thai, g.nguoi_duyet, g.ngay_duyet, g.ly_do_tc, g.cap_nhat FROM giai_trinh g LEFT JOIN nv n ON n.ma = g.ma WHERE g.trang_thai IN ('Đã duyệt','Từ chối') AND ${duyetCond('g')} AND g.ma IN (${ph}) ORDER BY g.cap_nhat DESC LIMIT 200`).bind(duyetVal, ...tv).all(),
@@ -3110,7 +3182,11 @@ async function api(req, env, url) {
       db.prepare(`SELECT ma, tu, den, buoi, so_ngay, trang_thai FROM don WHERE trang_thai IN ('Đã duyệt','Từ chối') AND tu <= ? AND den >= ? AND ma IN (${ph})`).bind(ccEnd, ccStart, ...tv).all(),
       db.prepare(`SELECT ma, trang_thai FROM xin_muon WHERE trang_thai IN ('Đã duyệt','Từ chối') AND substr(ngay, 1, 7) = ? AND ma IN (${ph})`).bind(ccYm, ...tv).all(),
       db.prepare(`SELECT ma, trang_thai FROM giai_trinh WHERE trang_thai IN ('Đã duyệt','Từ chối') AND substr(ngay, 1, 7) = ? AND ma IN (${ph})`).bind(ccYm, ...tv).all(),
-      db.prepare(`SELECT ma, trang_thai FROM don_khac WHERE trang_thai IN ('Đã duyệt','Từ chối') AND substr(ngay, 1, 7) = ? AND ma IN (${ph})`).bind(ccYm, ...tv).all()
+      db.prepare(`SELECT ma, trang_thai FROM don_khac WHERE trang_thai IN ('Đã duyệt','Từ chối') AND substr(ngay, 1, 7) = ? AND ma IN (${ph})`).bind(ccYm, ...tv).all(),
+      db.prepare(`SELECT ma, du_lieu FROM cong WHERE ym = ? AND ma IN (${ph})`).bind(ccYm, ...tv).all(),
+      db.prepare(`SELECT ma, t FROM cham WHERE (huy IS NULL OR huy = 0) AND t >= ? AND t < ? AND ma IN (${ph}) ORDER BY t`).bind(ccFrom, ccTo, ...tv).all(),
+      db.prepare(`SELECT ma, du_lieu FROM ho_so WHERE ma IN (${ph})`).bind(...tv).all(),
+      db.prepare(`SELECT ma, ngay, ca FROM lich WHERE ngay >= ? AND ngay <= ? AND ma IN (${ph})`).bind(ccStart, ccEnd, ...tv).all()
     ]);
     const xongAll = [
       ...rDon.results.map(d => ({ kind: 'nghi', so: d.so, ma: d.ma, ten: d.ten || (BY[d.ma] || {}).ten || '', loai: d.loai || '', tu: d.tu || '', den: d.den || '', ngay: d.tu || '', buoi: d.buoi || '', so_ngay: d.so_ngay != null ? d.so_ngay : null, kieu: '', gio: null, phut: null, vao: '', ra: '', ca_cu: '', ca_moi: '', ly_do: d.ly_do || '', trang_thai: d.trang_thai, nguoi_duyet: d.nguoi_duyet || '', ngay_duyet: d.ngay_duyet || '', ly_do_tc: d.ly_do_tc || '', cap_nhat: d.cap_nhat || 0 })),
@@ -3118,11 +3194,52 @@ async function api(req, env, url) {
       ...rGt.results.map(g => ({ kind: 'gt', so: g.so, ma: g.ma, ten: g.ten || (BY[g.ma] || {}).ten || '', loai: 'Giải trình quên chấm', tu: g.ngay || '', den: g.ngay || '', ngay: g.ngay || '', buoi: '', so_ngay: null, kieu: '', gio: null, phut: null, vao: g.vao || '', ra: g.ra || '', ca_cu: '', ca_moi: '', ly_do: g.ly_do || '', trang_thai: g.trang_thai, nguoi_duyet: g.nguoi_duyet || '', ngay_duyet: g.ngay_duyet || '', ly_do_tc: g.ly_do_tc || '', cap_nhat: g.cap_nhat || 0 })),
       ...rDk.results.map(k => ({ kind: 'dk', so: k.so, ma: k.ma, ten: k.ten || (BY[k.ma] || {}).ten || '', loai: dkTen(k.kieu), tu: k.tu || k.ngay || '', den: k.den || k.ngay || '', ngay: k.ngay || '', buoi: '', so_ngay: null, kieu: k.kieu || '', gio: k.gio != null ? k.gio : null, phut: null, vao: '', ra: '', ca_cu: k.ca_cu || '', ca_moi: k.ca_moi || '', ly_do: k.ly_do || '', trang_thai: k.trang_thai, nguoi_duyet: k.nguoi_duyet || '', ngay_duyet: k.ngay_duyet || '', ly_do_tc: k.ly_do_tc || '', cap_nhat: k.cap_nhat || 0 }))
     ].sort((a, b) => (b.cap_nhat || 0) - (a.cap_nhat || 0));
-    const ccMap = {}; tv.forEach(ma => { ccMap[ma] = { ma, ten: BY[ma].ten, pb: BY[ma].pb || '', nghi_ngay: 0, nghi_don: 0, xm_duyet: 0, gt_duyet: 0, dk_duyet: 0, tu_choi: 0 }; });
+    const ccMap = {}; tv.forEach(ma => { ccMap[ma] = { ma, ten: BY[ma].ten, pb: BY[ma].pb || '', nghi_ngay: 0, nghi_don: 0, xm_duyet: 0, gt_duyet: 0, dk_duyet: 0, tu_choi: 0, di_muon: 0, di_muon_phut: 0 }; });
     cDon.results.forEach(r => { const c = ccMap[r.ma]; if (!c) return; if (r.trang_thai === 'Từ chối') { c.tu_choi++; return; } c.nghi_don++; const sn = +r.so_ngay > 0 ? +r.so_ngay : (r.buoi ? 0.5 : Math.max(1, Math.round((dayT(r.den || r.tu, 0) - dayT(r.tu, 0)) / 864e5) + 1)); c.nghi_ngay = Math.round((c.nghi_ngay + sn) * 100) / 100; });
     cXm.results.forEach(r => { const c = ccMap[r.ma]; if (!c) return; if (r.trang_thai === 'Từ chối') c.tu_choi++; else c.xm_duyet++; });
     cGt.results.forEach(r => { const c = ccMap[r.ma]; if (!c) return; if (r.trang_thai === 'Từ chối') c.tu_choi++; else c.gt_duyet++; });
     cDk.results.forEach(r => { const c = ccMap[r.ma]; if (!c) return; if (r.trang_thai === 'Từ chối') c.tu_choi++; else c.dk_duyet++; });
+    // Thống kê số lần đi muộn & phút muộn thực tế trong tháng ccYm (ưu tiên bảng công ct; nếu chưa đồng bộ bảng công thì tính từ dữ liệu chấm công)
+    const congCtByMa = {};
+    cCong.results.forEach(r => { try { const d = JSON.parse(r.du_lieu || '{}'); if (d && d.ct && Object.keys(d.ct).length) congCtByMa[r.ma] = d.ct; } catch (e) {} });
+    const hsByMa = {}; cHs.results.forEach(r => { try { hsByMa[r.ma] = JSON.parse(r.du_lieu || '{}'); } catch (e) {} });
+    const lichByMa = {}; cLich.results.forEach(r => { (lichByMa[r.ma] = lichByMa[r.ma] || {})[r.ngay] = r.ca; });
+    const firstByMaDay = {};
+    cCham.results.forEach(r => { const d = isoVN(r.t); const m = firstByMaDay[r.ma] = firstByMaDay[r.ma] || {}; if (!m[d] || r.t < m[d]) m[d] = r.t; });
+    const LC0 = lichCfg(cfg), tol0 = Math.max(0, Number(larkGetCfg(cfg).tol) || 0);
+    const donLeaveByMa = {};
+    cDon.results.forEach(r => { if (r.trang_thai === 'Đã duyệt' && (!r.buoi || r.buoi === 'S')) (donLeaveByMa[r.ma] = donLeaveByMa[r.ma] || []).push(r); });
+    tv.forEach(ma => {
+      const c = ccMap[ma], ct = congCtByMa[ma];
+      if (ct) {
+        Object.keys(ct).forEach(dd => { const v = ct[dd]; if (v && +v[2] > 0) { c.di_muon++; c.di_muon_phut += Math.round(+v[2] || 0); } });
+        return;
+      }
+      const punD = firstByMaDay[ma]; if (!punD) return;
+      const HS = hsByMa[ma], le = new Set(((HS && HS.le) || []).map(x => x.d)), lvs = donLeaveByMa[ma] || [];
+      const isSx = LC0 && (LC0.sx || []).includes(ma), lMap = lichByMa[ma] || {};
+      Object.keys(punD).forEach(d => {
+        if (d > today || le.has(d) || lvs.some(x => x.tu <= d && d <= x.den)) return;
+        let vaoStr = null;
+        if (isSx) {
+          const caId = lMap[d]; if (!caId || caId === 'N') return;
+          const ps = String(caId).split('+').map(k => (LC0.ca || []).find(x => x.id === k)).filter(Boolean);
+          if (ps.length && ps[0].vao) vaoStr = ps[0].vao;
+        } else {
+          const L = HS && HS.lich, ca = L && L.ca;
+          if (ca && ca.vao) {
+            const dw = isoDowW(d);
+            if ((!Array.isArray(L.tuan) || !L.tuan.length || L.tuan.includes(dw)) && (!Array.isArray(L.ct) || !L.ct.includes(dw) || !L.moc || (((Math.round((isoMonW(d) - isoMonW(L.moc)) / 604800000) % 2) + 2) % 2 === 0))) {
+              vaoStr = (ca.ngay && ca.ngay[dw]) ? ca.ngay[dw].vao : ca.vao;
+            }
+          }
+        }
+        const vi = vaoStr ? hm2min(vaoStr) : null;
+        if (vi === null) return;
+        const q = vnParts(punD[d]), late = (+q.h * 60 + +q.mi) - vi;
+        if (late > tol0) { c.di_muon++; c.di_muon_phut += late; }
+      });
+    });
     const chuyen_can = tv.map(ma => ccMap[ma]);
     const yms = (await db.prepare(`SELECT DISTINCT ym FROM cong WHERE ma IN (${ph}) ORDER BY ym DESC LIMIT 6`).bind(...tv).all()).results.map(x => x.ym), ymq = String(url.searchParams.get('ym') || ''), ym = yms.includes(ymq) ? ymq : yms[0] || '';
     let cong = null;
