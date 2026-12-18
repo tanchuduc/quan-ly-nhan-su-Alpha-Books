@@ -2,7 +2,7 @@
   "hrm_url": "https://hr.alphabooks.vn",
   "sync_key": "QTT-8DCCFB23D7A6A1A090A09B4C",
   "interval_seconds": 300,
-  "initial_days_back": 7,
+  "initial_days_back": 25,
   "machines": [
     {
       "name": "May MCC Kho HN",

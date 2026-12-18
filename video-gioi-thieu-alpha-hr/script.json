@@ -1,0 +1,68 @@
+{
+  "voice": "vi-VN-NamMinhNeural",
+  "rate": "+2%",
+  "leadSec": 0.25,
+  "tailSec": 0.60,
+  "lines": [
+    {
+      "shot": 1,
+      "text": "Hồ sơ một nơi, máy chấm công một nẻo, tính lương bằng hàng chục file Excel, còn duyệt đơn thì trôi trong tin nhắn nhóm. Đã đến lúc Alpha Books thay đổi hoàn toàn cách vận hành nhân sự.",
+      "caption": "Đã đến lúc thay đổi cách vận hành nhân sự."
+    },
+    {
+      "shot": 2,
+      "text": "Giới thiệu Hệ thống Quản trị Nhân sự Alpha Books, nền tảng tập trung kết nối liền mạch giữa Trang Quản trị cho Lãnh đạo, HCNS, Kế toán và App Nhân viên trên điện thoại cho toàn thể cán bộ nhân viên.",
+      "caption": "Kết nối liền mạch Trang Quản trị và App Nhân viên."
+    },
+    {
+      "shot": 3,
+      "text": "Mọi thông tin từ cơ cấu tổ chức, hồ sơ giấy tờ đến hợp đồng lao động đều được số hóa. Hệ thống tự động nhắc hạn tái ký và gửi phiếu đánh giá thử việc đến đúng nhân viên, trưởng bộ phận trước khi chốt chính thức.",
+      "caption": "Số hóa hồ sơ, hợp đồng và đánh giá thử việc."
+    },
+    {
+      "shot": 4,
+      "text": "Dữ liệu chấm công kết nối trực tiếp từ máy vân tay ZKTeco tại văn phòng, kho bãi lẫn chấm Wi-Fi, quét mã QR trên điện thoại. Quy tắc tính công tách bạch giữa khối Văn phòng và khối Kho, Vận hành xoay ca cùng quỹ phép năm tự động.",
+      "caption": "Chấm công đa điểm, xếp ca và tính phép tự động."
+    },
+    {
+      "shot": 5,
+      "text": "Trên App Nhân viên, chỉ vài chạm để gửi đủ tám loại đơn: nghỉ phép nửa ngày, làm việc Online, đi muộn về sớm, quên chấm công, tăng ca, đổi ca cho đồng nghiệp, tạm ứng lương và đề xuất mua sắm. Trưởng bộ phận duyệt ngay một chạm và theo dõi quân số phòng mình mọi lúc.",
+      "caption": "Gửi 8 loại đơn và duyệt một chạm trên điện thoại."
+    },
+    {
+      "shot": 6,
+      "text": "Cuối tháng, bảng công đã chốt tự động đổ sang Bảng lương với công thức linh hoạt, tích hợp Tạm ứng lương, Phúc lợi đãi ngộ tách thuế thu nhập cá nhân và Bảo hiểm xã hội. Phiếu lương bảo mật gửi thẳng về App, kèm file chi lương ngân hàng chuẩn xác.",
+      "caption": "Tính lương tự động, tạm ứng, phúc lợi và BHXH."
+    },
+    {
+      "shot": 7,
+      "text": "Từ nhu cầu tuyển dụng, ngân hàng ứng viên, lịch phỏng vấn đến lộ trình Hội nhập cho nhân sự mới đều có người phụ trách rõ ràng. Nhân viên học các khóa đào tạo nội bộ, làm bài kiểm tra và nhận chứng nhận ngay trên điện thoại.",
+      "caption": "Tuyển dụng, hội nhập và đào tạo nội bộ khép kín."
+    },
+    {
+      "shot": 8,
+      "text": "Thiết bị vật lý và tài khoản phần mềm được quản lý theo từng người, có phiếu bàn giao và thu hồi minh bạch khi nghỉ việc. Chi phí hành chính kiểm soát sát ngân sách, còn nội quy, quy chế và thông báo nội bộ được phát hành đích danh tới từng bộ phận.",
+      "caption": "Quản lý tài sản, chi phí và văn bản nội bộ."
+    },
+    {
+      "shot": 9,
+      "text": "Ban Lãnh đạo nắm bắt tức thì biến động quân số mười hai tháng, tỷ lệ nghỉ việc, cơ cấu độ tuổi, thâm niên. Đồng thời quản lý chặt Khám sức khỏe định kỳ, Kỷ luật lao động đúng luật, Sổ quản lý lao động và Báo cáo cơ quan nhà nước.",
+      "caption": "Phân tích nhân sự và tuân thủ pháp lý lao động."
+    },
+    {
+      "shot": 10,
+      "text": "Không chỉ là công việc, Alpha Hub tạo nên không gian văn hóa nội bộ sống động: Bảng tin bình chọn, Danh bạ đồng nghiệp, Chúc mừng sinh nhật thâm niên, Khảo sát ẩn danh, Câu lạc bộ sự kiện và tặng Kudos, Alpha Coin đổi quà tri thức mỗi ngày.",
+      "caption": "Alpha Hub: văn hóa, Kudos và gắn kết mỗi ngày."
+    },
+    {
+      "shot": 11,
+      "text": "Toàn hệ thống được bảo vệ bởi cơ chế phân quyền chặt chẽ theo từng vai trò, đơn vị và phòng ban, kết hợp Sổ tay quy trình chu kỳ, báo cáo định kỳ tự động và tính năng tự khóa màn hình bảo vệ dữ liệu lương.",
+      "caption": "Phân quyền đa lớp, SOP và bảo mật dữ liệu."
+    },
+    {
+      "shot": 12,
+      "text": "Minh bạch cho nhân viên, nhàn cho HCNS và Kế toán, rõ số liệu cho Lãnh đạo. Trải nghiệm ngay Hệ thống Quản trị Nhân sự Alpha Books tại hr.alphabooks.vn.",
+      "caption": "Trải nghiệm ngay tại hr.alphabooks.vn."
+    }
+  ]
+}

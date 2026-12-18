@@ -1,0 +1,3 @@
+file 'F:\1. Vibe Coding\Quản lý nhân sự Alpha Books\video-gioi-thieu-alpha-hr\audio\tts_lines\lead.wav'
+file 'F:\1. Vibe Coding\Quản lý nhân sự Alpha Books\video-gioi-thieu-alpha-hr\audio\tts_lines\continuous_trimmed.wav'
+file 'F:\1. Vibe Coding\Quản lý nhân sự Alpha Books\video-gioi-thieu-alpha-hr\audio\tts_lines\tail.wav'

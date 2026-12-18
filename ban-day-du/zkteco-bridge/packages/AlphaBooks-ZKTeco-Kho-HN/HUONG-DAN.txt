@@ -1,0 +1,23 @@
+HUONG DAN CAI DAT DONG BO MAY CHAM CONG KHO HN
+==============================================
+
+1. Giai nen toan bo thu muc nay vao mot noi co dinh tren may tinh Kho HN
+   (vi du: C:\AlphaBooks-ZKTeco-Kho-HN). Khong xoa hay doi ten thu muc sau khi cai.
+
+2. Mo thu muc vua giai nen, bam dup chuot (double-click) vao file:
+   cai-dat-tu-dong.cmd
+
+   File nay se tu dong lam 2 viec:
+   - Cai lich chay an hang ngay tren Windows Task Scheduler (khong hien cua so den):
+     + Sang:  08:00, 08:10, 08:15, 08:30
+     + Trua:  10:30, 12:30, 14:30 (moi 2 tieng 1 lan)
+     + Chieu: 16:30, 16:45, 17:00, 17:15
+   - Keo ngay du lieu cham cong tu 01/12/2026 den hien tai day len https://hr.alphabooks.vn
+
+3. Khi thay man hinh bao "HOAN TAT!" va dong "Xong! Them moi ..., bo qua trung ..."
+   la da thanh cong. Nhan Enter de dong cua so.
+
+Luu y:
+- Neu can kiem tra lich su chay, mo file zk_bridge.log trong cung thu muc.
+- Neu may Kho HN dung IP khac 192.168.1.201, mo config.json sua lai dung IP may cham cong roi chay lai cai-dat-tu-dong.cmd.
+- Neu muon tat lich chay tu dong, chay file go-cai-dat.cmd.

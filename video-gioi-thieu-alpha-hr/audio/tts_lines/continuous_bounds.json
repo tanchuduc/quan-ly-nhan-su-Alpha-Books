@@ -1,0 +1,2877 @@
+[
+  {
+    "word": "Hồ",
+    "offsetSec": 0.1,
+    "durSec": 0.2451
+  },
+  {
+    "word": "sơ",
+    "offsetSec": 0.3451,
+    "durSec": 0.2083
+  },
+  {
+    "word": "một",
+    "offsetSec": 0.5534,
+    "durSec": 0.1961
+  },
+  {
+    "word": "nơi",
+    "offsetSec": 0.7495,
+    "durSec": 0.3309
+  },
+  {
+    "word": "máy",
+    "offsetSec": 1.252,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chấm",
+    "offsetSec": 1.4603,
+    "durSec": 0.2451
+  },
+  {
+    "word": "công",
+    "offsetSec": 1.7054,
+    "durSec": 0.1716
+  },
+  {
+    "word": "một",
+    "offsetSec": 1.877,
+    "durSec": 0.1593
+  },
+  {
+    "word": "nẻo",
+    "offsetSec": 2.0363,
+    "durSec": 0.3799
+  },
+  {
+    "word": "tính",
+    "offsetSec": 2.5755,
+    "durSec": 0.1838
+  },
+  {
+    "word": "lương",
+    "offsetSec": 2.7593,
+    "durSec": 0.2083
+  },
+  {
+    "word": "bằng",
+    "offsetSec": 2.9677,
+    "durSec": 0.1838
+  },
+  {
+    "word": "hàng",
+    "offsetSec": 3.1515,
+    "durSec": 0.1961
+  },
+  {
+    "word": "chục",
+    "offsetSec": 3.3475,
+    "durSec": 0.1838
+  },
+  {
+    "word": "file",
+    "offsetSec": 3.5314,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Excel",
+    "offsetSec": 3.7397,
+    "durSec": 0.527
+  },
+  {
+    "word": "còn",
+    "offsetSec": 4.4383,
+    "durSec": 0.2328
+  },
+  {
+    "word": "duyệt",
+    "offsetSec": 4.6711,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đơn",
+    "offsetSec": 4.8794,
+    "durSec": 0.2451
+  },
+  {
+    "word": "thì",
+    "offsetSec": 5.1245,
+    "durSec": 0.1961
+  },
+  {
+    "word": "trôi",
+    "offsetSec": 5.3206,
+    "durSec": 0.2206
+  },
+  {
+    "word": "trong",
+    "offsetSec": 5.5412,
+    "durSec": 0.2083
+  },
+  {
+    "word": "tin",
+    "offsetSec": 5.7495,
+    "durSec": 0.1961
+  },
+  {
+    "word": "nhắn",
+    "offsetSec": 5.9456,
+    "durSec": 0.2328
+  },
+  {
+    "word": "nhóm",
+    "offsetSec": 6.1784,
+    "durSec": 0.3431
+  },
+  {
+    "word": "Đã",
+    "offsetSec": 7.3417,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đến",
+    "offsetSec": 7.55,
+    "durSec": 0.2206
+  },
+  {
+    "word": "lúc",
+    "offsetSec": 7.7706,
+    "durSec": 0.2206
+  },
+  {
+    "word": "Alpha",
+    "offsetSec": 7.9912,
+    "durSec": 0.3309
+  },
+  {
+    "word": "Books",
+    "offsetSec": 8.322,
+    "durSec": 0.4289
+  },
+  {
+    "word": "thay",
+    "offsetSec": 8.751,
+    "durSec": 0.1838
+  },
+  {
+    "word": "đổi",
+    "offsetSec": 8.9348,
+    "durSec": 0.1593
+  },
+  {
+    "word": "hoàn",
+    "offsetSec": 9.0941,
+    "durSec": 0.2206
+  },
+  {
+    "word": "toàn",
+    "offsetSec": 9.3147,
+    "durSec": 0.2451
+  },
+  {
+    "word": "cách",
+    "offsetSec": 9.5598,
+    "durSec": 0.1961
+  },
+  {
+    "word": "vận",
+    "offsetSec": 9.7559,
+    "durSec": 0.2328
+  },
+  {
+    "word": "hành",
+    "offsetSec": 9.9887,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 10.1725,
+    "durSec": 0.1961
+  },
+  {
+    "word": "sự",
+    "offsetSec": 10.3686,
+    "durSec": 0.3309
+  },
+  {
+    "word": "Giới",
+    "offsetSec": 11.5206,
+    "durSec": 0.2819
+  },
+  {
+    "word": "thiệu",
+    "offsetSec": 11.8025,
+    "durSec": 0.1961
+  },
+  {
+    "word": "Hệ",
+    "offsetSec": 11.9985,
+    "durSec": 0.147
+  },
+  {
+    "word": "thống",
+    "offsetSec": 12.1456,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Quản",
+    "offsetSec": 12.3539,
+    "durSec": 0.2206
+  },
+  {
+    "word": "trị",
+    "offsetSec": 12.5745,
+    "durSec": 0.1716
+  },
+  {
+    "word": "Nhân",
+    "offsetSec": 12.7461,
+    "durSec": 0.2083
+  },
+  {
+    "word": "sự",
+    "offsetSec": 12.9544,
+    "durSec": 0.2573
+  },
+  {
+    "word": "Alpha",
+    "offsetSec": 13.2118,
+    "durSec": 0.3677
+  },
+  {
+    "word": "Books",
+    "offsetSec": 13.5794,
+    "durSec": 0.3677
+  },
+  {
+    "word": "nền",
+    "offsetSec": 14.1064,
+    "durSec": 0.2573
+  },
+  {
+    "word": "tảng",
+    "offsetSec": 14.3637,
+    "durSec": 0.2451
+  },
+  {
+    "word": "tập",
+    "offsetSec": 14.6088,
+    "durSec": 0.1961
+  },
+  {
+    "word": "trung",
+    "offsetSec": 14.8049,
+    "durSec": 0.1838
+  },
+  {
+    "word": "kết",
+    "offsetSec": 14.9887,
+    "durSec": 0.2328
+  },
+  {
+    "word": "nối",
+    "offsetSec": 15.2216,
+    "durSec": 0.1715
+  },
+  {
+    "word": "liền",
+    "offsetSec": 15.3931,
+    "durSec": 0.147
+  },
+  {
+    "word": "mạch",
+    "offsetSec": 15.5402,
+    "durSec": 0.1593
+  },
+  {
+    "word": "giữa",
+    "offsetSec": 15.6995,
+    "durSec": 0.1961
+  },
+  {
+    "word": "Trang",
+    "offsetSec": 15.8956,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Quản",
+    "offsetSec": 16.1039,
+    "durSec": 0.2083
+  },
+  {
+    "word": "trị",
+    "offsetSec": 16.3122,
+    "durSec": 0.2083
+  },
+  {
+    "word": "cho",
+    "offsetSec": 16.5206,
+    "durSec": 0.1225
+  },
+  {
+    "word": "Lãnh",
+    "offsetSec": 16.6431,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đạo",
+    "offsetSec": 16.8515,
+    "durSec": 0.3309
+  },
+  {
+    "word": "HCNS",
+    "offsetSec": 17.3539,
+    "durSec": 0.8456
+  },
+  {
+    "word": "Kế",
+    "offsetSec": 18.3956,
+    "durSec": 0.1838
+  },
+  {
+    "word": "toán",
+    "offsetSec": 18.5794,
+    "durSec": 0.3431
+  },
+  {
+    "word": "và",
+    "offsetSec": 18.9225,
+    "durSec": 0.2206
+  },
+  {
+    "word": "App",
+    "offsetSec": 19.1431,
+    "durSec": 0.1716
+  },
+  {
+    "word": "Nhân",
+    "offsetSec": 19.3147,
+    "durSec": 0.2206
+  },
+  {
+    "word": "viên",
+    "offsetSec": 19.5353,
+    "durSec": 0.2206
+  },
+  {
+    "word": "trên",
+    "offsetSec": 19.7559,
+    "durSec": 0.1593
+  },
+  {
+    "word": "điện",
+    "offsetSec": 19.9152,
+    "durSec": 0.1593
+  },
+  {
+    "word": "thoại",
+    "offsetSec": 20.0745,
+    "durSec": 0.2206
+  },
+  {
+    "word": "cho",
+    "offsetSec": 20.2951,
+    "durSec": 0.1348
+  },
+  {
+    "word": "toàn",
+    "offsetSec": 20.4299,
+    "durSec": 0.2328
+  },
+  {
+    "word": "thể",
+    "offsetSec": 20.6627,
+    "durSec": 0.147
+  },
+  {
+    "word": "cán",
+    "offsetSec": 20.8098,
+    "durSec": 0.2451
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 21.0549,
+    "durSec": 0.1593
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 21.2142,
+    "durSec": 0.2083
+  },
+  {
+    "word": "viên",
+    "offsetSec": 21.4225,
+    "durSec": 0.2941
+  },
+  {
+    "word": "Mọi",
+    "offsetSec": 22.5377,
+    "durSec": 0.3676
+  },
+  {
+    "word": "thông",
+    "offsetSec": 22.9054,
+    "durSec": 0.2206
+  },
+  {
+    "word": "tin",
+    "offsetSec": 23.126,
+    "durSec": 0.2328
+  },
+  {
+    "word": "từ",
+    "offsetSec": 23.3588,
+    "durSec": 0.1961
+  },
+  {
+    "word": "cơ",
+    "offsetSec": 23.5549,
+    "durSec": 0.1715
+  },
+  {
+    "word": "cấu",
+    "offsetSec": 23.7265,
+    "durSec": 0.2328
+  },
+  {
+    "word": "tổ",
+    "offsetSec": 23.9593,
+    "durSec": 0.1838
+  },
+  {
+    "word": "chức",
+    "offsetSec": 24.1431,
+    "durSec": 0.2451
+  },
+  {
+    "word": "hồ",
+    "offsetSec": 24.5843,
+    "durSec": 0.2206
+  },
+  {
+    "word": "sơ",
+    "offsetSec": 24.8049,
+    "durSec": 0.2083
+  },
+  {
+    "word": "giấy",
+    "offsetSec": 25.0132,
+    "durSec": 0.1715
+  },
+  {
+    "word": "tờ",
+    "offsetSec": 25.1848,
+    "durSec": 0.2696
+  },
+  {
+    "word": "đến",
+    "offsetSec": 25.4544,
+    "durSec": 0.1716
+  },
+  {
+    "word": "hợp",
+    "offsetSec": 25.626,
+    "durSec": 0.1838
+  },
+  {
+    "word": "đồng",
+    "offsetSec": 25.8098,
+    "durSec": 0.2206
+  },
+  {
+    "word": "lao",
+    "offsetSec": 26.0304,
+    "durSec": 0.1961
+  },
+  {
+    "word": "động",
+    "offsetSec": 26.2265,
+    "durSec": 0.2696
+  },
+  {
+    "word": "đều",
+    "offsetSec": 26.4961,
+    "durSec": 0.1961
+  },
+  {
+    "word": "được",
+    "offsetSec": 26.6922,
+    "durSec": 0.1715
+  },
+  {
+    "word": "số",
+    "offsetSec": 26.8637,
+    "durSec": 0.2206
+  },
+  {
+    "word": "hóa",
+    "offsetSec": 27.0843,
+    "durSec": 0.4289
+  },
+  {
+    "word": "Hệ",
+    "offsetSec": 28.3343,
+    "durSec": 0.2206
+  },
+  {
+    "word": "thống",
+    "offsetSec": 28.5549,
+    "durSec": 0.2328
+  },
+  {
+    "word": "tự",
+    "offsetSec": 28.7877,
+    "durSec": 0.1593
+  },
+  {
+    "word": "động",
+    "offsetSec": 28.947,
+    "durSec": 0.2206
+  },
+  {
+    "word": "nhắc",
+    "offsetSec": 29.1677,
+    "durSec": 0.1838
+  },
+  {
+    "word": "hạn",
+    "offsetSec": 29.3515,
+    "durSec": 0.2451
+  },
+  {
+    "word": "tái",
+    "offsetSec": 29.5966,
+    "durSec": 0.1838
+  },
+  {
+    "word": "ký",
+    "offsetSec": 29.7804,
+    "durSec": 0.3309
+  },
+  {
+    "word": "và",
+    "offsetSec": 30.1113,
+    "durSec": 0.1348
+  },
+  {
+    "word": "gửi",
+    "offsetSec": 30.2461,
+    "durSec": 0.1961
+  },
+  {
+    "word": "phiếu",
+    "offsetSec": 30.4422,
+    "durSec": 0.2573
+  },
+  {
+    "word": "đánh",
+    "offsetSec": 30.6995,
+    "durSec": 0.1838
+  },
+  {
+    "word": "giá",
+    "offsetSec": 30.8833,
+    "durSec": 0.1593
+  },
+  {
+    "word": "thử",
+    "offsetSec": 31.0427,
+    "durSec": 0.196
+  },
+  {
+    "word": "việc",
+    "offsetSec": 31.2387,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đến",
+    "offsetSec": 31.447,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đúng",
+    "offsetSec": 31.6554,
+    "durSec": 0.1961
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 31.8515,
+    "durSec": 0.1716
+  },
+  {
+    "word": "viên",
+    "offsetSec": 32.023,
+    "durSec": 0.3309
+  },
+  {
+    "word": "trưởng",
+    "offsetSec": 32.5132,
+    "durSec": 0.2328
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 32.7461,
+    "durSec": 0.147
+  },
+  {
+    "word": "phận",
+    "offsetSec": 32.8931,
+    "durSec": 0.2696
+  },
+  {
+    "word": "trước",
+    "offsetSec": 33.1628,
+    "durSec": 0.1716
+  },
+  {
+    "word": "khi",
+    "offsetSec": 33.3343,
+    "durSec": 0.1838
+  },
+  {
+    "word": "chốt",
+    "offsetSec": 33.5181,
+    "durSec": 0.2328
+  },
+  {
+    "word": "chính",
+    "offsetSec": 33.751,
+    "durSec": 0.196
+  },
+  {
+    "word": "thức",
+    "offsetSec": 33.947,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Dữ",
+    "offsetSec": 34.9765,
+    "durSec": 0.2573
+  },
+  {
+    "word": "liệu",
+    "offsetSec": 35.2338,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chấm",
+    "offsetSec": 35.4422,
+    "durSec": 0.2696
+  },
+  {
+    "word": "công",
+    "offsetSec": 35.7118,
+    "durSec": 0.1838
+  },
+  {
+    "word": "kết",
+    "offsetSec": 35.8956,
+    "durSec": 0.2083
+  },
+  {
+    "word": "nối",
+    "offsetSec": 36.1039,
+    "durSec": 0.1961
+  },
+  {
+    "word": "trực",
+    "offsetSec": 36.3,
+    "durSec": 0.2083
+  },
+  {
+    "word": "tiếp",
+    "offsetSec": 36.5083,
+    "durSec": 0.2328
+  },
+  {
+    "word": "từ",
+    "offsetSec": 36.7412,
+    "durSec": 0.1716
+  },
+  {
+    "word": "máy",
+    "offsetSec": 36.9128,
+    "durSec": 0.1838
+  },
+  {
+    "word": "vân",
+    "offsetSec": 37.0966,
+    "durSec": 0.1838
+  },
+  {
+    "word": "tay",
+    "offsetSec": 37.2804,
+    "durSec": 0.1838
+  },
+  {
+    "word": "ZKTeco",
+    "offsetSec": 37.4642,
+    "durSec": 0.5515
+  },
+  {
+    "word": "tại",
+    "offsetSec": 38.0157,
+    "durSec": 0.2451
+  },
+  {
+    "word": "văn",
+    "offsetSec": 38.2608,
+    "durSec": 0.1838
+  },
+  {
+    "word": "phòng",
+    "offsetSec": 38.4446,
+    "durSec": 0.2941
+  },
+  {
+    "word": "kho",
+    "offsetSec": 38.9103,
+    "durSec": 0.2573
+  },
+  {
+    "word": "bãi",
+    "offsetSec": 39.1677,
+    "durSec": 0.1593
+  },
+  {
+    "word": "lẫn",
+    "offsetSec": 39.327,
+    "durSec": 0.2206
+  },
+  {
+    "word": "chấm",
+    "offsetSec": 39.5475,
+    "durSec": 0.2573
+  },
+  {
+    "word": "Wi-Fi",
+    "offsetSec": 39.8049,
+    "durSec": 0.527
+  },
+  {
+    "word": "quét",
+    "offsetSec": 40.5034,
+    "durSec": 0.2206
+  },
+  {
+    "word": "mã",
+    "offsetSec": 40.724,
+    "durSec": 0.1593
+  },
+  {
+    "word": "QR",
+    "offsetSec": 40.8833,
+    "durSec": 0.4167
+  },
+  {
+    "word": "trên",
+    "offsetSec": 41.3,
+    "durSec": 0.2083
+  },
+  {
+    "word": "điện",
+    "offsetSec": 41.5083,
+    "durSec": 0.1716
+  },
+  {
+    "word": "thoại",
+    "offsetSec": 41.6799,
+    "durSec": 0.3431
+  },
+  {
+    "word": "Quy",
+    "offsetSec": 42.8441,
+    "durSec": 0.1961
+  },
+  {
+    "word": "tắc",
+    "offsetSec": 43.0402,
+    "durSec": 0.2083
+  },
+  {
+    "word": "tính",
+    "offsetSec": 43.2485,
+    "durSec": 0.2696
+  },
+  {
+    "word": "công",
+    "offsetSec": 43.5181,
+    "durSec": 0.1961
+  },
+  {
+    "word": "tách",
+    "offsetSec": 43.7142,
+    "durSec": 0.1838
+  },
+  {
+    "word": "bạch",
+    "offsetSec": 43.898,
+    "durSec": 0.1838
+  },
+  {
+    "word": "giữa",
+    "offsetSec": 44.0819,
+    "durSec": 0.1961
+  },
+  {
+    "word": "khối",
+    "offsetSec": 44.278,
+    "durSec": 0.2451
+  },
+  {
+    "word": "Văn",
+    "offsetSec": 44.523,
+    "durSec": 0.1838
+  },
+  {
+    "word": "phòng",
+    "offsetSec": 44.7069,
+    "durSec": 0.2696
+  },
+  {
+    "word": "và",
+    "offsetSec": 44.9765,
+    "durSec": 0.1225
+  },
+  {
+    "word": "khối",
+    "offsetSec": 45.099,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Kho",
+    "offsetSec": 45.3073,
+    "durSec": 0.3922
+  },
+  {
+    "word": "Vận",
+    "offsetSec": 45.8588,
+    "durSec": 0.2328
+  },
+  {
+    "word": "hành",
+    "offsetSec": 46.0917,
+    "durSec": 0.2083
+  },
+  {
+    "word": "xoay",
+    "offsetSec": 46.3,
+    "durSec": 0.1961
+  },
+  {
+    "word": "ca",
+    "offsetSec": 46.4961,
+    "durSec": 0.2083
+  },
+  {
+    "word": "cùng",
+    "offsetSec": 46.7044,
+    "durSec": 0.2328
+  },
+  {
+    "word": "quỹ",
+    "offsetSec": 46.9372,
+    "durSec": 0.1838
+  },
+  {
+    "word": "phép",
+    "offsetSec": 47.1211,
+    "durSec": 0.2451
+  },
+  {
+    "word": "năm",
+    "offsetSec": 47.3662,
+    "durSec": 0.2206
+  },
+  {
+    "word": "tự",
+    "offsetSec": 47.5868,
+    "durSec": 0.1838
+  },
+  {
+    "word": "động",
+    "offsetSec": 47.7706,
+    "durSec": 0.3064
+  },
+  {
+    "word": "Trên",
+    "offsetSec": 48.898,
+    "durSec": 0.4167
+  },
+  {
+    "word": "App",
+    "offsetSec": 49.3147,
+    "durSec": 0.1716
+  },
+  {
+    "word": "Nhân",
+    "offsetSec": 49.4863,
+    "durSec": 0.2206
+  },
+  {
+    "word": "viên",
+    "offsetSec": 49.7069,
+    "durSec": 0.3186
+  },
+  {
+    "word": "chỉ",
+    "offsetSec": 50.099,
+    "durSec": 0.1961
+  },
+  {
+    "word": "vài",
+    "offsetSec": 50.2951,
+    "durSec": 0.1348
+  },
+  {
+    "word": "chạm",
+    "offsetSec": 50.4299,
+    "durSec": 0.3064
+  },
+  {
+    "word": "để",
+    "offsetSec": 50.7363,
+    "durSec": 0.098
+  },
+  {
+    "word": "gửi",
+    "offsetSec": 50.8343,
+    "durSec": 0.196
+  },
+  {
+    "word": "đủ",
+    "offsetSec": 51.0304,
+    "durSec": 0.1961
+  },
+  {
+    "word": "tám",
+    "offsetSec": 51.2265,
+    "durSec": 0.2696
+  },
+  {
+    "word": "loại",
+    "offsetSec": 51.4961,
+    "durSec": 0.1716
+  },
+  {
+    "word": "đơn",
+    "offsetSec": 51.6677,
+    "durSec": 0.3431
+  },
+  {
+    "word": "nghỉ",
+    "offsetSec": 52.1823,
+    "durSec": 0.2206
+  },
+  {
+    "word": "phép",
+    "offsetSec": 52.403,
+    "durSec": 0.2328
+  },
+  {
+    "word": "nửa",
+    "offsetSec": 52.6358,
+    "durSec": 0.1715
+  },
+  {
+    "word": "ngày",
+    "offsetSec": 52.8073,
+    "durSec": 0.3431
+  },
+  {
+    "word": "làm",
+    "offsetSec": 53.3098,
+    "durSec": 0.2696
+  },
+  {
+    "word": "việc",
+    "offsetSec": 53.5794,
+    "durSec": 0.2328
+  },
+  {
+    "word": "Online",
+    "offsetSec": 53.8122,
+    "durSec": 0.4902
+  },
+  {
+    "word": "đi",
+    "offsetSec": 54.4495,
+    "durSec": 0.1716
+  },
+  {
+    "word": "muộn",
+    "offsetSec": 54.6211,
+    "durSec": 0.2696
+  },
+  {
+    "word": "về",
+    "offsetSec": 54.8907,
+    "durSec": 0.1348
+  },
+  {
+    "word": "sớm",
+    "offsetSec": 55.0255,
+    "durSec": 0.4167
+  },
+  {
+    "word": "quên",
+    "offsetSec": 55.626,
+    "durSec": 0.2696
+  },
+  {
+    "word": "chấm",
+    "offsetSec": 55.8956,
+    "durSec": 0.2451
+  },
+  {
+    "word": "công",
+    "offsetSec": 56.1407,
+    "durSec": 0.3309
+  },
+  {
+    "word": "tăng",
+    "offsetSec": 56.6309,
+    "durSec": 0.2206
+  },
+  {
+    "word": "ca",
+    "offsetSec": 56.8515,
+    "durSec": 0.3677
+  },
+  {
+    "word": "đổi",
+    "offsetSec": 57.3784,
+    "durSec": 0.2083
+  },
+  {
+    "word": "ca",
+    "offsetSec": 57.5868,
+    "durSec": 0.2206
+  },
+  {
+    "word": "cho",
+    "offsetSec": 57.8073,
+    "durSec": 0.1103
+  },
+  {
+    "word": "đồng",
+    "offsetSec": 57.9177,
+    "durSec": 0.1715
+  },
+  {
+    "word": "nghiệp",
+    "offsetSec": 58.0892,
+    "durSec": 0.2696
+  },
+  {
+    "word": "tạm",
+    "offsetSec": 58.5672,
+    "durSec": 0.2818
+  },
+  {
+    "word": "ứng",
+    "offsetSec": 58.849,
+    "durSec": 0.1716
+  },
+  {
+    "word": "lương",
+    "offsetSec": 59.0206,
+    "durSec": 0.2696
+  },
+  {
+    "word": "và",
+    "offsetSec": 59.2902,
+    "durSec": 0.147
+  },
+  {
+    "word": "đề",
+    "offsetSec": 59.4372,
+    "durSec": 0.1593
+  },
+  {
+    "word": "xuất",
+    "offsetSec": 59.5966,
+    "durSec": 0.2451
+  },
+  {
+    "word": "mua",
+    "offsetSec": 59.8417,
+    "durSec": 0.1593
+  },
+  {
+    "word": "sắm",
+    "offsetSec": 60.001,
+    "durSec": 0.3677
+  },
+  {
+    "word": "Trưởng",
+    "offsetSec": 61.1897,
+    "durSec": 0.3309
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 61.5206,
+    "durSec": 0.147
+  },
+  {
+    "word": "phận",
+    "offsetSec": 61.6677,
+    "durSec": 0.2451
+  },
+  {
+    "word": "duyệt",
+    "offsetSec": 61.9128,
+    "durSec": 0.2819
+  },
+  {
+    "word": "ngay",
+    "offsetSec": 62.1946,
+    "durSec": 0.1593
+  },
+  {
+    "word": "một",
+    "offsetSec": 62.3539,
+    "durSec": 0.1961
+  },
+  {
+    "word": "chạm",
+    "offsetSec": 62.55,
+    "durSec": 0.3186
+  },
+  {
+    "word": "và",
+    "offsetSec": 62.8686,
+    "durSec": 0.1348
+  },
+  {
+    "word": "theo",
+    "offsetSec": 63.0034,
+    "durSec": 0.1716
+  },
+  {
+    "word": "dõi",
+    "offsetSec": 63.175,
+    "durSec": 0.2083
+  },
+  {
+    "word": "quân",
+    "offsetSec": 63.3833,
+    "durSec": 0.1961
+  },
+  {
+    "word": "số",
+    "offsetSec": 63.5794,
+    "durSec": 0.2573
+  },
+  {
+    "word": "phòng",
+    "offsetSec": 63.8368,
+    "durSec": 0.2328
+  },
+  {
+    "word": "mình",
+    "offsetSec": 64.0696,
+    "durSec": 0.196
+  },
+  {
+    "word": "mọi",
+    "offsetSec": 64.2657,
+    "durSec": 0.1961
+  },
+  {
+    "word": "lúc",
+    "offsetSec": 64.4617,
+    "durSec": 0.2206
+  },
+  {
+    "word": "Cuối",
+    "offsetSec": 65.5034,
+    "durSec": 0.2328
+  },
+  {
+    "word": "tháng",
+    "offsetSec": 65.7363,
+    "durSec": 0.3799
+  },
+  {
+    "word": "bảng",
+    "offsetSec": 66.2632,
+    "durSec": 0.2573
+  },
+  {
+    "word": "công",
+    "offsetSec": 66.5206,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đã",
+    "offsetSec": 66.7289,
+    "durSec": 0.098
+  },
+  {
+    "word": "chốt",
+    "offsetSec": 66.827,
+    "durSec": 0.2083
+  },
+  {
+    "word": "tự",
+    "offsetSec": 67.0353,
+    "durSec": 0.1593
+  },
+  {
+    "word": "động",
+    "offsetSec": 67.1946,
+    "durSec": 0.2328
+  },
+  {
+    "word": "đổ",
+    "offsetSec": 67.4275,
+    "durSec": 0.1838
+  },
+  {
+    "word": "sang",
+    "offsetSec": 67.6113,
+    "durSec": 0.2573
+  },
+  {
+    "word": "Bảng",
+    "offsetSec": 67.8686,
+    "durSec": 0.2083
+  },
+  {
+    "word": "lương",
+    "offsetSec": 68.077,
+    "durSec": 0.2451
+  },
+  {
+    "word": "với",
+    "offsetSec": 68.322,
+    "durSec": 0.098
+  },
+  {
+    "word": "công",
+    "offsetSec": 68.4201,
+    "durSec": 0.1961
+  },
+  {
+    "word": "thức",
+    "offsetSec": 68.6162,
+    "durSec": 0.1593
+  },
+  {
+    "word": "linh",
+    "offsetSec": 68.7755,
+    "durSec": 0.1715
+  },
+  {
+    "word": "hoạt",
+    "offsetSec": 68.947,
+    "durSec": 0.2819
+  },
+  {
+    "word": "tích",
+    "offsetSec": 69.4373,
+    "durSec": 0.1593
+  },
+  {
+    "word": "hợp",
+    "offsetSec": 69.5966,
+    "durSec": 0.2328
+  },
+  {
+    "word": "Tạm",
+    "offsetSec": 69.8294,
+    "durSec": 0.2573
+  },
+  {
+    "word": "ứng",
+    "offsetSec": 70.0867,
+    "durSec": 0.1593
+  },
+  {
+    "word": "lương",
+    "offsetSec": 70.2461,
+    "durSec": 0.3186
+  },
+  {
+    "word": "Phúc",
+    "offsetSec": 70.7117,
+    "durSec": 0.2451
+  },
+  {
+    "word": "lợi",
+    "offsetSec": 70.9569,
+    "durSec": 0.2328
+  },
+  {
+    "word": "đãi",
+    "offsetSec": 71.1897,
+    "durSec": 0.1225
+  },
+  {
+    "word": "ngộ",
+    "offsetSec": 71.3123,
+    "durSec": 0.1961
+  },
+  {
+    "word": "tách",
+    "offsetSec": 71.5083,
+    "durSec": 0.1961
+  },
+  {
+    "word": "thuế",
+    "offsetSec": 71.7044,
+    "durSec": 0.2083
+  },
+  {
+    "word": "thu",
+    "offsetSec": 71.9128,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nhập",
+    "offsetSec": 72.0966,
+    "durSec": 0.2083
+  },
+  {
+    "word": "cá",
+    "offsetSec": 72.3049,
+    "durSec": 0.1715
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 72.4765,
+    "durSec": 0.3309
+  },
+  {
+    "word": "và",
+    "offsetSec": 72.8074,
+    "durSec": 0.1225
+  },
+  {
+    "word": "Bảo",
+    "offsetSec": 72.9299,
+    "durSec": 0.2083
+  },
+  {
+    "word": "hiểm",
+    "offsetSec": 73.1382,
+    "durSec": 0.2083
+  },
+  {
+    "word": "xã",
+    "offsetSec": 73.3466,
+    "durSec": 0.1961
+  },
+  {
+    "word": "hội",
+    "offsetSec": 73.5427,
+    "durSec": 0.3064
+  },
+  {
+    "word": "Phiếu",
+    "offsetSec": 74.6701,
+    "durSec": 0.2696
+  },
+  {
+    "word": "lương",
+    "offsetSec": 74.9397,
+    "durSec": 0.2083
+  },
+  {
+    "word": "bảo",
+    "offsetSec": 75.148,
+    "durSec": 0.1838
+  },
+  {
+    "word": "mật",
+    "offsetSec": 75.3319,
+    "durSec": 0.2083
+  },
+  {
+    "word": "gửi",
+    "offsetSec": 75.5402,
+    "durSec": 0.1838
+  },
+  {
+    "word": "thẳng",
+    "offsetSec": 75.724,
+    "durSec": 0.2696
+  },
+  {
+    "word": "về",
+    "offsetSec": 75.9936,
+    "durSec": 0.1593
+  },
+  {
+    "word": "App",
+    "offsetSec": 76.153,
+    "durSec": 0.2573
+  },
+  {
+    "word": "kèm",
+    "offsetSec": 76.6064,
+    "durSec": 0.2573
+  },
+  {
+    "word": "file",
+    "offsetSec": 76.8637,
+    "durSec": 0.2206
+  },
+  {
+    "word": "chi",
+    "offsetSec": 77.0843,
+    "durSec": 0.1838
+  },
+  {
+    "word": "lương",
+    "offsetSec": 77.2681,
+    "durSec": 0.1961
+  },
+  {
+    "word": "ngân",
+    "offsetSec": 77.4642,
+    "durSec": 0.1961
+  },
+  {
+    "word": "hàng",
+    "offsetSec": 77.6603,
+    "durSec": 0.2206
+  },
+  {
+    "word": "chuẩn",
+    "offsetSec": 77.8809,
+    "durSec": 0.1961
+  },
+  {
+    "word": "xác",
+    "offsetSec": 78.077,
+    "durSec": 0.2941
+  },
+  {
+    "word": "Từ",
+    "offsetSec": 79.1922,
+    "durSec": 0.2819
+  },
+  {
+    "word": "nhu",
+    "offsetSec": 79.474,
+    "durSec": 0.1838
+  },
+  {
+    "word": "cầu",
+    "offsetSec": 79.6578,
+    "durSec": 0.1961
+  },
+  {
+    "word": "tuyển",
+    "offsetSec": 79.8539,
+    "durSec": 0.2328
+  },
+  {
+    "word": "dụng",
+    "offsetSec": 80.0867,
+    "durSec": 0.3186
+  },
+  {
+    "word": "ngân",
+    "offsetSec": 80.5525,
+    "durSec": 0.2573
+  },
+  {
+    "word": "hàng",
+    "offsetSec": 80.8098,
+    "durSec": 0.2206
+  },
+  {
+    "word": "ứng",
+    "offsetSec": 81.0304,
+    "durSec": 0.147
+  },
+  {
+    "word": "viên",
+    "offsetSec": 81.1775,
+    "durSec": 0.3309
+  },
+  {
+    "word": "lịch",
+    "offsetSec": 81.6554,
+    "durSec": 0.1961
+  },
+  {
+    "word": "phỏng",
+    "offsetSec": 81.8515,
+    "durSec": 0.2819
+  },
+  {
+    "word": "vấn",
+    "offsetSec": 82.1333,
+    "durSec": 0.1716
+  },
+  {
+    "word": "đến",
+    "offsetSec": 82.3049,
+    "durSec": 0.1715
+  },
+  {
+    "word": "lộ",
+    "offsetSec": 82.4765,
+    "durSec": 0.1716
+  },
+  {
+    "word": "trình",
+    "offsetSec": 82.648,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Hội",
+    "offsetSec": 82.8564,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nhập",
+    "offsetSec": 83.0402,
+    "durSec": 0.2451
+  },
+  {
+    "word": "cho",
+    "offsetSec": 83.2853,
+    "durSec": 0.1348
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 83.4201,
+    "durSec": 0.1961
+  },
+  {
+    "word": "sự",
+    "offsetSec": 83.6162,
+    "durSec": 0.1961
+  },
+  {
+    "word": "mới",
+    "offsetSec": 83.8123,
+    "durSec": 0.3309
+  },
+  {
+    "word": "đều",
+    "offsetSec": 84.1431,
+    "durSec": 0.1225
+  },
+  {
+    "word": "có",
+    "offsetSec": 84.2657,
+    "durSec": 0.1348
+  },
+  {
+    "word": "người",
+    "offsetSec": 84.4005,
+    "durSec": 0.2206
+  },
+  {
+    "word": "phụ",
+    "offsetSec": 84.6211,
+    "durSec": 0.1961
+  },
+  {
+    "word": "trách",
+    "offsetSec": 84.8172,
+    "durSec": 0.2083
+  },
+  {
+    "word": "rõ",
+    "offsetSec": 85.0255,
+    "durSec": 0.2083
+  },
+  {
+    "word": "ràng",
+    "offsetSec": 85.2338,
+    "durSec": 0.2941
+  },
+  {
+    "word": "Nhân",
+    "offsetSec": 86.349,
+    "durSec": 0.2818
+  },
+  {
+    "word": "viên",
+    "offsetSec": 86.6309,
+    "durSec": 0.1838
+  },
+  {
+    "word": "học",
+    "offsetSec": 86.8147,
+    "durSec": 0.1716
+  },
+  {
+    "word": "các",
+    "offsetSec": 86.9863,
+    "durSec": 0.1225
+  },
+  {
+    "word": "khóa",
+    "offsetSec": 87.1088,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đào",
+    "offsetSec": 87.3172,
+    "durSec": 0.1715
+  },
+  {
+    "word": "tạo",
+    "offsetSec": 87.4887,
+    "durSec": 0.2451
+  },
+  {
+    "word": "nội",
+    "offsetSec": 87.7338,
+    "durSec": 0.1715
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 87.9054,
+    "durSec": 0.3309
+  },
+  {
+    "word": "làm",
+    "offsetSec": 88.4078,
+    "durSec": 0.2573
+  },
+  {
+    "word": "bài",
+    "offsetSec": 88.6652,
+    "durSec": 0.1348
+  },
+  {
+    "word": "kiểm",
+    "offsetSec": 88.8,
+    "durSec": 0.2328
+  },
+  {
+    "word": "tra",
+    "offsetSec": 89.0328,
+    "durSec": 0.2328
+  },
+  {
+    "word": "và",
+    "offsetSec": 89.2657,
+    "durSec": 0.1103
+  },
+  {
+    "word": "nhận",
+    "offsetSec": 89.376,
+    "durSec": 0.2451
+  },
+  {
+    "word": "chứng",
+    "offsetSec": 89.6211,
+    "durSec": 0.2083
+  },
+  {
+    "word": "nhận",
+    "offsetSec": 89.8294,
+    "durSec": 0.2206
+  },
+  {
+    "word": "ngay",
+    "offsetSec": 90.05,
+    "durSec": 0.2083
+  },
+  {
+    "word": "trên",
+    "offsetSec": 90.2583,
+    "durSec": 0.1961
+  },
+  {
+    "word": "điện",
+    "offsetSec": 90.4544,
+    "durSec": 0.1838
+  },
+  {
+    "word": "thoại",
+    "offsetSec": 90.6382,
+    "durSec": 0.3554
+  },
+  {
+    "word": "Thiết",
+    "offsetSec": 91.8147,
+    "durSec": 0.2451
+  },
+  {
+    "word": "bị",
+    "offsetSec": 92.0598,
+    "durSec": 0.147
+  },
+  {
+    "word": "vật",
+    "offsetSec": 92.2069,
+    "durSec": 0.1715
+  },
+  {
+    "word": "lý",
+    "offsetSec": 92.3784,
+    "durSec": 0.2941
+  },
+  {
+    "word": "và",
+    "offsetSec": 92.6725,
+    "durSec": 0.1225
+  },
+  {
+    "word": "tài",
+    "offsetSec": 92.7951,
+    "durSec": 0.1961
+  },
+  {
+    "word": "khoản",
+    "offsetSec": 92.9912,
+    "durSec": 0.2573
+  },
+  {
+    "word": "phần",
+    "offsetSec": 93.2485,
+    "durSec": 0.1838
+  },
+  {
+    "word": "mềm",
+    "offsetSec": 93.4324,
+    "durSec": 0.2696
+  },
+  {
+    "word": "được",
+    "offsetSec": 93.702,
+    "durSec": 0.147
+  },
+  {
+    "word": "quản",
+    "offsetSec": 93.849,
+    "durSec": 0.2083
+  },
+  {
+    "word": "lý",
+    "offsetSec": 94.0574,
+    "durSec": 0.196
+  },
+  {
+    "word": "theo",
+    "offsetSec": 94.2534,
+    "durSec": 0.147
+  },
+  {
+    "word": "từng",
+    "offsetSec": 94.4005,
+    "durSec": 0.2083
+  },
+  {
+    "word": "người",
+    "offsetSec": 94.6088,
+    "durSec": 0.3064
+  },
+  {
+    "word": "có",
+    "offsetSec": 95.099,
+    "durSec": 0.147
+  },
+  {
+    "word": "phiếu",
+    "offsetSec": 95.2461,
+    "durSec": 0.2083
+  },
+  {
+    "word": "bàn",
+    "offsetSec": 95.4544,
+    "durSec": 0.2206
+  },
+  {
+    "word": "giao",
+    "offsetSec": 95.675,
+    "durSec": 0.2696
+  },
+  {
+    "word": "và",
+    "offsetSec": 95.9446,
+    "durSec": 0.1225
+  },
+  {
+    "word": "thu",
+    "offsetSec": 96.0672,
+    "durSec": 0.1715
+  },
+  {
+    "word": "hồi",
+    "offsetSec": 96.2387,
+    "durSec": 0.1716
+  },
+  {
+    "word": "minh",
+    "offsetSec": 96.4103,
+    "durSec": 0.2206
+  },
+  {
+    "word": "bạch",
+    "offsetSec": 96.6309,
+    "durSec": 0.1838
+  },
+  {
+    "word": "khi",
+    "offsetSec": 96.8147,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nghỉ",
+    "offsetSec": 96.9985,
+    "durSec": 0.2328
+  },
+  {
+    "word": "việc",
+    "offsetSec": 97.2314,
+    "durSec": 0.2573
+  },
+  {
+    "word": "Chi",
+    "offsetSec": 98.3098,
+    "durSec": 0.2696
+  },
+  {
+    "word": "phí",
+    "offsetSec": 98.5794,
+    "durSec": 0.2083
+  },
+  {
+    "word": "hành",
+    "offsetSec": 98.7878,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chính",
+    "offsetSec": 98.9961,
+    "durSec": 0.2328
+  },
+  {
+    "word": "kiểm",
+    "offsetSec": 99.2289,
+    "durSec": 0.2083
+  },
+  {
+    "word": "soát",
+    "offsetSec": 99.4373,
+    "durSec": 0.1961
+  },
+  {
+    "word": "sát",
+    "offsetSec": 99.6333,
+    "durSec": 0.2573
+  },
+  {
+    "word": "ngân",
+    "offsetSec": 99.8907,
+    "durSec": 0.1838
+  },
+  {
+    "word": "sách",
+    "offsetSec": 100.0745,
+    "durSec": 0.2451
+  },
+  {
+    "word": "còn",
+    "offsetSec": 100.4912,
+    "durSec": 0.2083
+  },
+  {
+    "word": "nội",
+    "offsetSec": 100.6995,
+    "durSec": 0.1716
+  },
+  {
+    "word": "quy",
+    "offsetSec": 100.8711,
+    "durSec": 0.3677
+  },
+  {
+    "word": "quy",
+    "offsetSec": 101.4103,
+    "durSec": 0.1838
+  },
+  {
+    "word": "chế",
+    "offsetSec": 101.5941,
+    "durSec": 0.3064
+  },
+  {
+    "word": "và",
+    "offsetSec": 101.9005,
+    "durSec": 0.147
+  },
+  {
+    "word": "thông",
+    "offsetSec": 102.0475,
+    "durSec": 0.1961
+  },
+  {
+    "word": "báo",
+    "offsetSec": 102.2436,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nội",
+    "offsetSec": 102.4275,
+    "durSec": 0.1716
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 102.599,
+    "durSec": 0.2451
+  },
+  {
+    "word": "được",
+    "offsetSec": 102.8441,
+    "durSec": 0.1348
+  },
+  {
+    "word": "phát",
+    "offsetSec": 102.9789,
+    "durSec": 0.1838
+  },
+  {
+    "word": "hành",
+    "offsetSec": 103.1628,
+    "durSec": 0.1838
+  },
+  {
+    "word": "đích",
+    "offsetSec": 103.3466,
+    "durSec": 0.1838
+  },
+  {
+    "word": "danh",
+    "offsetSec": 103.5304,
+    "durSec": 0.2328
+  },
+  {
+    "word": "tới",
+    "offsetSec": 103.7632,
+    "durSec": 0.2083
+  },
+  {
+    "word": "từng",
+    "offsetSec": 103.9716,
+    "durSec": 0.2451
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 104.2167,
+    "durSec": 0.1593
+  },
+  {
+    "word": "phận",
+    "offsetSec": 104.376,
+    "durSec": 0.3186
+  },
+  {
+    "word": "Ban",
+    "offsetSec": 105.5157,
+    "durSec": 0.2818
+  },
+  {
+    "word": "Lãnh",
+    "offsetSec": 105.7975,
+    "durSec": 0.1838
+  },
+  {
+    "word": "đạo",
+    "offsetSec": 105.9814,
+    "durSec": 0.1961
+  },
+  {
+    "word": "nắm",
+    "offsetSec": 106.1775,
+    "durSec": 0.2083
+  },
+  {
+    "word": "bắt",
+    "offsetSec": 106.3858,
+    "durSec": 0.1348
+  },
+  {
+    "word": "tức",
+    "offsetSec": 106.5206,
+    "durSec": 0.2696
+  },
+  {
+    "word": "thì",
+    "offsetSec": 106.7902,
+    "durSec": 0.1593
+  },
+  {
+    "word": "biến",
+    "offsetSec": 106.9495,
+    "durSec": 0.2328
+  },
+  {
+    "word": "động",
+    "offsetSec": 107.1824,
+    "durSec": 0.2083
+  },
+  {
+    "word": "quân",
+    "offsetSec": 107.3907,
+    "durSec": 0.196
+  },
+  {
+    "word": "số",
+    "offsetSec": 107.5867,
+    "durSec": 0.2451
+  },
+  {
+    "word": "mười",
+    "offsetSec": 107.8319,
+    "durSec": 0.1961
+  },
+  {
+    "word": "hai",
+    "offsetSec": 108.028,
+    "durSec": 0.1838
+  },
+  {
+    "word": "tháng",
+    "offsetSec": 108.2117,
+    "durSec": 0.3554
+  },
+  {
+    "word": "tỷ",
+    "offsetSec": 108.7878,
+    "durSec": 0.147
+  },
+  {
+    "word": "lệ",
+    "offsetSec": 108.9348,
+    "durSec": 0.1961
+  },
+  {
+    "word": "nghỉ",
+    "offsetSec": 109.1309,
+    "durSec": 0.2573
+  },
+  {
+    "word": "việc",
+    "offsetSec": 109.3882,
+    "durSec": 0.2941
+  },
+  {
+    "word": "cơ",
+    "offsetSec": 109.903,
+    "durSec": 0.1838
+  },
+  {
+    "word": "cấu",
+    "offsetSec": 110.0867,
+    "durSec": 0.2451
+  },
+  {
+    "word": "độ",
+    "offsetSec": 110.3319,
+    "durSec": 0.1715
+  },
+  {
+    "word": "tuổi",
+    "offsetSec": 110.5034,
+    "durSec": 0.4167
+  },
+  {
+    "word": "thâm",
+    "offsetSec": 111.0672,
+    "durSec": 0.2206
+  },
+  {
+    "word": "niên",
+    "offsetSec": 111.2878,
+    "durSec": 0.3309
+  },
+  {
+    "word": "Đồng",
+    "offsetSec": 112.4397,
+    "durSec": 0.2819
+  },
+  {
+    "word": "thời",
+    "offsetSec": 112.7216,
+    "durSec": 0.1838
+  },
+  {
+    "word": "quản",
+    "offsetSec": 112.9054,
+    "durSec": 0.2328
+  },
+  {
+    "word": "lý",
+    "offsetSec": 113.1382,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chặt",
+    "offsetSec": 113.3466,
+    "durSec": 0.1961
+  },
+  {
+    "word": "Khám",
+    "offsetSec": 113.5427,
+    "durSec": 0.2083
+  },
+  {
+    "word": "sức",
+    "offsetSec": 113.751,
+    "durSec": 0.1715
+  },
+  {
+    "word": "khỏe",
+    "offsetSec": 113.9225,
+    "durSec": 0.2328
+  },
+  {
+    "word": "định",
+    "offsetSec": 114.1554,
+    "durSec": 0.1838
+  },
+  {
+    "word": "kỳ",
+    "offsetSec": 114.3392,
+    "durSec": 0.3309
+  },
+  {
+    "word": "Kỷ",
+    "offsetSec": 114.8417,
+    "durSec": 0.147
+  },
+  {
+    "word": "luật",
+    "offsetSec": 114.9887,
+    "durSec": 0.2206
+  },
+  {
+    "word": "lao",
+    "offsetSec": 115.2093,
+    "durSec": 0.1715
+  },
+  {
+    "word": "động",
+    "offsetSec": 115.3809,
+    "durSec": 0.2451
+  },
+  {
+    "word": "đúng",
+    "offsetSec": 115.626,
+    "durSec": 0.196
+  },
+  {
+    "word": "luật",
+    "offsetSec": 115.822,
+    "durSec": 0.2328
+  },
+  {
+    "word": "Sổ",
+    "offsetSec": 116.2265,
+    "durSec": 0.2328
+  },
+  {
+    "word": "quản",
+    "offsetSec": 116.4593,
+    "durSec": 0.2328
+  },
+  {
+    "word": "lý",
+    "offsetSec": 116.6922,
+    "durSec": 0.1838
+  },
+  {
+    "word": "lao",
+    "offsetSec": 116.876,
+    "durSec": 0.1715
+  },
+  {
+    "word": "động",
+    "offsetSec": 117.0475,
+    "durSec": 0.2819
+  },
+  {
+    "word": "và",
+    "offsetSec": 117.3294,
+    "durSec": 0.1348
+  },
+  {
+    "word": "Báo",
+    "offsetSec": 117.4642,
+    "durSec": 0.1961
+  },
+  {
+    "word": "cáo",
+    "offsetSec": 117.6603,
+    "durSec": 0.2328
+  },
+  {
+    "word": "cơ",
+    "offsetSec": 117.8931,
+    "durSec": 0.147
+  },
+  {
+    "word": "quan",
+    "offsetSec": 118.0402,
+    "durSec": 0.2206
+  },
+  {
+    "word": "nhà",
+    "offsetSec": 118.2608,
+    "durSec": 0.1716
+  },
+  {
+    "word": "nước",
+    "offsetSec": 118.4324,
+    "durSec": 0.2696
+  },
+  {
+    "word": "Không",
+    "offsetSec": 119.523,
+    "durSec": 0.2941
+  },
+  {
+    "word": "chỉ",
+    "offsetSec": 119.8172,
+    "durSec": 0.147
+  },
+  {
+    "word": "là",
+    "offsetSec": 119.9642,
+    "durSec": 0.1225
+  },
+  {
+    "word": "công",
+    "offsetSec": 120.0867,
+    "durSec": 0.2083
+  },
+  {
+    "word": "việc",
+    "offsetSec": 120.2951,
+    "durSec": 0.2206
+  },
+  {
+    "word": "Alpha",
+    "offsetSec": 120.6995,
+    "durSec": 0.4044
+  },
+  {
+    "word": "Hub",
+    "offsetSec": 121.1039,
+    "durSec": 0.1838
+  },
+  {
+    "word": "tạo",
+    "offsetSec": 121.2878,
+    "durSec": 0.2696
+  },
+  {
+    "word": "nên",
+    "offsetSec": 121.5574,
+    "durSec": 0.196
+  },
+  {
+    "word": "không",
+    "offsetSec": 121.7534,
+    "durSec": 0.2328
+  },
+  {
+    "word": "gian",
+    "offsetSec": 121.9863,
+    "durSec": 0.1961
+  },
+  {
+    "word": "văn",
+    "offsetSec": 122.1824,
+    "durSec": 0.1593
+  },
+  {
+    "word": "hóa",
+    "offsetSec": 122.3417,
+    "durSec": 0.1838
+  },
+  {
+    "word": "nội",
+    "offsetSec": 122.5255,
+    "durSec": 0.1838
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 122.7093,
+    "durSec": 0.196
+  },
+  {
+    "word": "sống",
+    "offsetSec": 122.9054,
+    "durSec": 0.2451
+  },
+  {
+    "word": "động",
+    "offsetSec": 123.1505,
+    "durSec": 0.3064
+  },
+  {
+    "word": "Bảng",
+    "offsetSec": 123.6284,
+    "durSec": 0.2451
+  },
+  {
+    "word": "tin",
+    "offsetSec": 123.8735,
+    "durSec": 0.1838
+  },
+  {
+    "word": "bình",
+    "offsetSec": 124.0574,
+    "durSec": 0.1715
+  },
+  {
+    "word": "chọn",
+    "offsetSec": 124.2289,
+    "durSec": 0.3554
+  },
+  {
+    "word": "Danh",
+    "offsetSec": 124.7314,
+    "durSec": 0.2206
+  },
+  {
+    "word": "bạ",
+    "offsetSec": 124.952,
+    "durSec": 0.147
+  },
+  {
+    "word": "đồng",
+    "offsetSec": 125.099,
+    "durSec": 0.1593
+  },
+  {
+    "word": "nghiệp",
+    "offsetSec": 125.2583,
+    "durSec": 0.2696
+  },
+  {
+    "word": "Chúc",
+    "offsetSec": 125.7117,
+    "durSec": 0.2083
+  },
+  {
+    "word": "mừng",
+    "offsetSec": 125.9201,
+    "durSec": 0.2083
+  },
+  {
+    "word": "sinh",
+    "offsetSec": 126.1284,
+    "durSec": 0.1716
+  },
+  {
+    "word": "nhật",
+    "offsetSec": 126.3,
+    "durSec": 0.2083
+  },
+  {
+    "word": "thâm",
+    "offsetSec": 126.5083,
+    "durSec": 0.1838
+  },
+  {
+    "word": "niên",
+    "offsetSec": 126.6922,
+    "durSec": 0.3064
+  },
+  {
+    "word": "Khảo",
+    "offsetSec": 127.1456,
+    "durSec": 0.2451
+  },
+  {
+    "word": "sát",
+    "offsetSec": 127.3907,
+    "durSec": 0.2941
+  },
+  {
+    "word": "ẩn",
+    "offsetSec": 127.6848,
+    "durSec": 0.1716
+  },
+  {
+    "word": "danh",
+    "offsetSec": 127.8564,
+    "durSec": 0.3186
+  },
+  {
+    "word": "Câu",
+    "offsetSec": 128.3343,
+    "durSec": 0.1715
+  },
+  {
+    "word": "lạc",
+    "offsetSec": 128.5059,
+    "durSec": 0.147
+  },
+  {
+    "word": "bộ",
+    "offsetSec": 128.653,
+    "durSec": 0.1715
+  },
+  {
+    "word": "sự",
+    "offsetSec": 128.8245,
+    "durSec": 0.1593
+  },
+  {
+    "word": "kiện",
+    "offsetSec": 128.9838,
+    "durSec": 0.3064
+  },
+  {
+    "word": "và",
+    "offsetSec": 129.2902,
+    "durSec": 0.098
+  },
+  {
+    "word": "tặng",
+    "offsetSec": 129.3882,
+    "durSec": 0.2451
+  },
+  {
+    "word": "Kudos",
+    "offsetSec": 129.6333,
+    "durSec": 0.4534
+  },
+  {
+    "word": "Alpha",
+    "offsetSec": 130.2583,
+    "durSec": 0.4534
+  },
+  {
+    "word": "Coin",
+    "offsetSec": 130.7117,
+    "durSec": 0.1961
+  },
+  {
+    "word": "đổi",
+    "offsetSec": 130.9078,
+    "durSec": 0.2083
+  },
+  {
+    "word": "quà",
+    "offsetSec": 131.1162,
+    "durSec": 0.2206
+  },
+  {
+    "word": "tri",
+    "offsetSec": 131.3367,
+    "durSec": 0.1838
+  },
+  {
+    "word": "thức",
+    "offsetSec": 131.5206,
+    "durSec": 0.2083
+  },
+  {
+    "word": "mỗi",
+    "offsetSec": 131.7289,
+    "durSec": 0.1961
+  },
+  {
+    "word": "ngày",
+    "offsetSec": 131.925,
+    "durSec": 0.3064
+  },
+  {
+    "word": "Toàn",
+    "offsetSec": 133.0525,
+    "durSec": 0.2819
+  },
+  {
+    "word": "hệ",
+    "offsetSec": 133.3343,
+    "durSec": 0.1348
+  },
+  {
+    "word": "thống",
+    "offsetSec": 133.4691,
+    "durSec": 0.2206
+  },
+  {
+    "word": "được",
+    "offsetSec": 133.6897,
+    "durSec": 0.1225
+  },
+  {
+    "word": "bảo",
+    "offsetSec": 133.8123,
+    "durSec": 0.1838
+  },
+  {
+    "word": "vệ",
+    "offsetSec": 133.9961,
+    "durSec": 0.2328
+  },
+  {
+    "word": "bởi",
+    "offsetSec": 134.2289,
+    "durSec": 0.147
+  },
+  {
+    "word": "cơ",
+    "offsetSec": 134.376,
+    "durSec": 0.1838
+  },
+  {
+    "word": "chế",
+    "offsetSec": 134.5598,
+    "durSec": 0.2328
+  },
+  {
+    "word": "phân",
+    "offsetSec": 134.7927,
+    "durSec": 0.196
+  },
+  {
+    "word": "quyền",
+    "offsetSec": 134.9887,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chặt",
+    "offsetSec": 135.197,
+    "durSec": 0.1716
+  },
+  {
+    "word": "chẽ",
+    "offsetSec": 135.3686,
+    "durSec": 0.2328
+  },
+  {
+    "word": "theo",
+    "offsetSec": 135.6015,
+    "durSec": 0.1593
+  },
+  {
+    "word": "từng",
+    "offsetSec": 135.7608,
+    "durSec": 0.2206
+  },
+  {
+    "word": "vai",
+    "offsetSec": 135.9814,
+    "durSec": 0.1593
+  },
+  {
+    "word": "trò",
+    "offsetSec": 136.1407,
+    "durSec": 0.3554
+  },
+  {
+    "word": "đơn",
+    "offsetSec": 136.6554,
+    "durSec": 0.2573
+  },
+  {
+    "word": "vị",
+    "offsetSec": 136.9127,
+    "durSec": 0.2206
+  },
+  {
+    "word": "và",
+    "offsetSec": 137.1333,
+    "durSec": 0.1103
+  },
+  {
+    "word": "phòng",
+    "offsetSec": 137.2436,
+    "durSec": 0.2083
+  },
+  {
+    "word": "ban",
+    "offsetSec": 137.452,
+    "durSec": 0.3309
+  },
+  {
+    "word": "kết",
+    "offsetSec": 137.9422,
+    "durSec": 0.1715
+  },
+  {
+    "word": "hợp",
+    "offsetSec": 138.1137,
+    "durSec": 0.1593
+  },
+  {
+    "word": "Sổ",
+    "offsetSec": 138.273,
+    "durSec": 0.2083
+  },
+  {
+    "word": "tay",
+    "offsetSec": 138.4814,
+    "durSec": 0.1961
+  },
+  {
+    "word": "quy",
+    "offsetSec": 138.6775,
+    "durSec": 0.1716
+  },
+  {
+    "word": "trình",
+    "offsetSec": 138.849,
+    "durSec": 0.2083
+  },
+  {
+    "word": "chu",
+    "offsetSec": 139.0574,
+    "durSec": 0.1838
+  },
+  {
+    "word": "kỳ",
+    "offsetSec": 139.2412,
+    "durSec": 0.3309
+  },
+  {
+    "word": "báo",
+    "offsetSec": 139.7436,
+    "durSec": 0.2083
+  },
+  {
+    "word": "cáo",
+    "offsetSec": 139.952,
+    "durSec": 0.2083
+  },
+  {
+    "word": "định",
+    "offsetSec": 140.1603,
+    "durSec": 0.1961
+  },
+  {
+    "word": "kỳ",
+    "offsetSec": 140.3564,
+    "durSec": 0.1838
+  },
+  {
+    "word": "tự",
+    "offsetSec": 140.5402,
+    "durSec": 0.1838
+  },
+  {
+    "word": "động",
+    "offsetSec": 140.724,
+    "durSec": 0.2818
+  },
+  {
+    "word": "và",
+    "offsetSec": 141.0059,
+    "durSec": 0.1103
+  },
+  {
+    "word": "tính",
+    "offsetSec": 141.1162,
+    "durSec": 0.2328
+  },
+  {
+    "word": "năng",
+    "offsetSec": 141.349,
+    "durSec": 0.1593
+  },
+  {
+    "word": "tự",
+    "offsetSec": 141.5083,
+    "durSec": 0.1838
+  },
+  {
+    "word": "khóa",
+    "offsetSec": 141.6922,
+    "durSec": 0.2328
+  },
+  {
+    "word": "màn",
+    "offsetSec": 141.925,
+    "durSec": 0.1838
+  },
+  {
+    "word": "hình",
+    "offsetSec": 142.1088,
+    "durSec": 0.1838
+  },
+  {
+    "word": "bảo",
+    "offsetSec": 142.2927,
+    "durSec": 0.196
+  },
+  {
+    "word": "vệ",
+    "offsetSec": 142.4887,
+    "durSec": 0.2083
+  },
+  {
+    "word": "dữ",
+    "offsetSec": 142.697,
+    "durSec": 0.1716
+  },
+  {
+    "word": "liệu",
+    "offsetSec": 142.8686,
+    "durSec": 0.2206
+  },
+  {
+    "word": "lương",
+    "offsetSec": 143.0892,
+    "durSec": 0.3186
+  },
+  {
+    "word": "Minh",
+    "offsetSec": 144.2289,
+    "durSec": 0.3799
+  },
+  {
+    "word": "bạch",
+    "offsetSec": 144.6088,
+    "durSec": 0.1838
+  },
+  {
+    "word": "cho",
+    "offsetSec": 144.7927,
+    "durSec": 0.147
+  },
+  {
+    "word": "nhân",
+    "offsetSec": 144.9397,
+    "durSec": 0.2083
+  },
+  {
+    "word": "viên",
+    "offsetSec": 145.148,
+    "durSec": 0.3186
+  },
+  {
+    "word": "nhàn",
+    "offsetSec": 145.6137,
+    "durSec": 0.2819
+  },
+  {
+    "word": "cho",
+    "offsetSec": 145.8956,
+    "durSec": 0.1838
+  },
+  {
+    "word": "HCNS",
+    "offsetSec": 146.0794,
+    "durSec": 0.772
+  },
+  {
+    "word": "và",
+    "offsetSec": 146.8515,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Kế",
+    "offsetSec": 147.0598,
+    "durSec": 0.1961
+  },
+  {
+    "word": "toán",
+    "offsetSec": 147.2559,
+    "durSec": 0.3677
+  },
+  {
+    "word": "rõ",
+    "offsetSec": 147.8074,
+    "durSec": 0.2451
+  },
+  {
+    "word": "số",
+    "offsetSec": 148.0525,
+    "durSec": 0.1961
+  },
+  {
+    "word": "liệu",
+    "offsetSec": 148.2485,
+    "durSec": 0.2083
+  },
+  {
+    "word": "cho",
+    "offsetSec": 148.4569,
+    "durSec": 0.1593
+  },
+  {
+    "word": "Lãnh",
+    "offsetSec": 148.6162,
+    "durSec": 0.2083
+  },
+  {
+    "word": "đạo",
+    "offsetSec": 148.8245,
+    "durSec": 0.3186
+  },
+  {
+    "word": "Trải",
+    "offsetSec": 149.9642,
+    "durSec": 0.2696
+  },
+  {
+    "word": "nghiệm",
+    "offsetSec": 150.2338,
+    "durSec": 0.2696
+  },
+  {
+    "word": "ngay",
+    "offsetSec": 150.5034,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Hệ",
+    "offsetSec": 150.7117,
+    "durSec": 0.147
+  },
+  {
+    "word": "thống",
+    "offsetSec": 150.8588,
+    "durSec": 0.2083
+  },
+  {
+    "word": "Quản",
+    "offsetSec": 151.0672,
+    "durSec": 0.2206
+  },
+  {
+    "word": "trị",
+    "offsetSec": 151.2877,
+    "durSec": 0.1838
+  },
+  {
+    "word": "Nhân",
+    "offsetSec": 151.4716,
+    "durSec": 0.2083
+  },
+  {
+    "word": "sự",
+    "offsetSec": 151.6799,
+    "durSec": 0.2451
+  },
+  {
+    "word": "Alpha",
+    "offsetSec": 151.925,
+    "durSec": 0.3309
+  },
+  {
+    "word": "Books",
+    "offsetSec": 152.2559,
+    "durSec": 0.3309
+  },
+  {
+    "word": "tại",
+    "offsetSec": 152.5867,
+    "durSec": 0.3309
+  },
+  {
+    "word": "hr.alphabooks.vn",
+    "offsetSec": 152.9177,
+    "durSec": 2.0833
+  }
+]
