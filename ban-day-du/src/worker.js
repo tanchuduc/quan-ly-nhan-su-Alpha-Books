@@ -686,8 +686,16 @@ function bcKy(ky, today) {
   return { tu: r[0], den: r[1], ten: (BC_KY[ky] || 'Hôm nay') + (r[0] === r[1] ? ' ' + bcVn(r[0]) : ' (' + bcVn(r[0]) + ' – ' + bcVn(r[1]) + ')'), mot: r[0] === r[1] };
 }
 async function bcStaff(db, demo, cty) {
-  const BY = await hsLite(db, demo), out = [];
-  for (const ma of Object.keys(BY)) { const h = BY[ma]; if (cty && h.cty && h.cty !== cty) continue; out.push({ ma, ten: h.ten || ma, pb: h.pb || '', HS: await hsOf(db, ma, demo) }); }
+  const BY = await hsLite(db, demo), out = [], act = {};
+  try { (await db.prepare('SELECT ma, active FROM nv').all()).results.forEach(r => { act[upMa(r.ma)] = r.active; }); } catch (e) { }
+  for (const ma of Object.keys(BY)) {
+    const h = BY[ma], key = upMa(ma);
+    if (cty && h.cty && h.cty !== cty) continue;
+    if (!demo && act[key] === 0) continue;
+    const HS = await hsOf(db, ma, demo);
+    if (HS && /nghỉ việc|thai sản/i.test(String(HS.tt || ''))) continue;
+    out.push({ ma, ten: h.ten || ma, pb: h.pb || '', HS });
+  }
   return out.sort((a, b) => (a.pb || '').localeCompare(b.pb || '', 'vi') || a.ten.localeCompare(b.ten, 'vi'));
 }
 // số liệu chấm công theo lượt chấm trên máy chủ (không thay Tổng hợp công – số chính thức vẫn ở phần mềm)
@@ -699,9 +707,12 @@ async function bcCham(db, cfg, staff, snap, tu, den, now) {
   const xm = (await db.prepare('SELECT ma, ngay, kieu, trang_thai, phut FROM xin_muon WHERE ngay >= ? AND ngay <= ?').bind(tu, den).all()).results;
   const R = { phai: 0, co: 0, nghi: 0, vang: 0, muon: [], som: [], chua: [], nghiL: [], pb: {} };
   for (const s of staff) {
-    if (mien.has(s.ma)) continue; const le = new Set(((s.HS && s.HS.le) || []).map(x => x.d));
+    if (mien.has(s.ma)) continue;
+    if (s.HS && /nghỉ việc|thai sản/i.test(String(s.HS.tt || ''))) continue;
+    const le = new Set(((s.HS && s.HS.le) || []).map(x => x.d)), vao = s.HS && s.HS.vao ? String(s.HS.vao) : '', nghi = s.HS && s.HS.nghi ? String(s.HS.nghi) : '';
     for (let d = tu; d <= den && d <= today; d = addDaysIso(d, 1)) {
-      if (le.has(d)) continue; const ca = await caNgay(db, cfg, s.HS, s.ma, d); if (!ca || !ca.vao) continue;
+      if (le.has(d) || (vao && d < vao) || (nghi && d >= nghi)) continue;
+      const ca = await caNgay(db, cfg, s.HS, s.ma, d); if (!ca || !ca.vao) continue;
       const g = R.pb[s.pb || '(Chưa có phòng ban)'] = R.pb[s.pb || '(Chưa có phòng ban)'] || { phai: 0, co: 0, nghi: 0, vang: 0, muon: 0, som: 0 };
       const dn = don.find(x => x.ma === s.ma && x.tu <= d && d <= x.den); R.phai++; g.phai++;
       const ps = (P[s.ma + '|' + d] || []).sort((a, b) => a - b);

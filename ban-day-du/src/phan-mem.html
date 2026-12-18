@@ -1996,7 +1996,7 @@ button.op:hover{background:var(--surface-2);border-color:var(--line)}
 .tl-etbl th.c,.tl-etbl td.c{text-align:center}.tl-ck{width:18px;height:18px;accent-color:var(--pri);cursor:pointer}
 .tl-elist{display:grid;gap:6px}
 .tl-ei{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:var(--surface-2)}
-.tl-ei .grow{min-width:160px}.tl-ei b{display:block;font-size:14px}.tl-ei small{display:block;font-size:12px;color:var(--muted)}.tl-ei .tl-en{color:var(--ink-2);font-style:italic}
+.tl-ei .grow{min-width:160px}.tl-ei b{display:block;font-size:14px}.tl-ei small{display:block;font-size:12px;color:var(--muted)}.tl-ei .tl-en{color:var(--ink-2);font-style:italic}.tl-ei .tl-esh{color:var(--brand-2,var(--ink))}.tl-esh-box{flex:1 1 100%;display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}.tl-esh-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media (max-width:560px){.tl-ek{grid-template-columns:1fr}}
 /* 0.3.1 – bước 2: Tổng hợp công (07/11/2026) */
 .bc-locks{display:grid;gap:8px;margin:0 0 12px}
@@ -10724,7 +10724,7 @@ if (f.view === 'cv') {
     var gd = (live.filter(function (e) { return /^giám đốc/i.test(String(e['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
     var ext = typeof window.ccAppExtra === 'function' ? window.ccAppExtra(u) : null;
     return live.map(function (e) {
-      var id = e['Mã NV'], pb = e['Phòng ban'] || '', hp = head[pb], pbc = pbOn() && pbAncG(pb).length ? pbDuyetChain({}, head, ids, gd, id, pb) : null, ql = pbc ? (pbc.l[0] || '') : hp && hp !== id ? hp : gd && gd !== id ? gd : '', /* 1.0.9: phòng nhiều cấp – quản lý trực tiếp lên dần các phòng cấp trên */ sal = HRR.salaryAt(id, r, byHd, byLs), lsx = (byLs[id] || []).filter(function (x) { return HR.dnum(x['Ngày hiệu lực']) !== null && HR.dnum(x['Ngày hiệu lực']) <= r; }).pop(), lv = ext ? ext.dept(pb) : null;
+      var id = e['Mã NV'], pb = e['Phòng ban'] || '', hp = head[pb], pbc = pbOn() && pbAncG(pb).length ? pbDuyetChain({}, head, ids, gd, id, pb) : null, ql = pbc ? (pbc.l[0] || '') : hp && hp !== id ? hp : gd && gd !== id ? gd : '', /* 1.0.9: phòng nhiều cấp – quản lý trực tiếp lên dần các phòng cấp trên */ sal = HRR.salaryAt(id, r, byHd, byLs), lsx = (byLs[id] || []).filter(function (x) { return HR.dnum(x['Ngày hiệu lực']) !== null && HR.dnum(x['Ngày hiệu lực']) <= r; }).pop(), lv = ext ? ext.dept(pb, id, R) : null;
       var hds = (byHd[id] || []).slice().sort(function (a, b) { return cmp(String(b['Ngày hiệu lực'] || ''), String(a['Ngày hiệu lực'] || '')); }), cur = HRR.currentContract(byHd[id] || [], r);
       return { ma: id, d: { uid: u.id, /* 1.0.11: máy chủ tìm đúng dữ liệu công ty khi trưởng bộ phận xếp ca trên app */ ten: e['Họ và tên'], cty: c.ten || u.name, pb: e['Phòng ban'] || '', cd: e['Chức danh công việc'] || e['Chức vụ'] || '', khoi: typeof ccKhoi === 'function' ? ccKhoi(u, e['Phòng ban']) : '', vao: e['Ngày vào làm'] || '',
         info: [['Ngày sinh', vn(e['Ngày sinh'])], ['Giới tính', e['Giới tính']], ['Số điện thoại', e['Số điện thoại']], ['Email', e['Email công ty'] || e['Email']], ['Email cá nhân', e['Email cá nhân']], ['Địa chỉ thường trú', e['Địa chỉ thường trú']], ['Chỗ ở hiện tại', e['Chỗ ở hiện tại']], ['Số CCCD', hsMask(e['Số CCCD/Mã số thuế'])], ['Nơi cấp CCCD', e['Nơi cấp CCCD']], ['Vùng làm việc', e['Vùng làm việc']], ['Địa điểm làm việc', e['Địa điểm làm việc']], ['Số sổ BHXH', hsMask(e['Số sổ BHXH'])], ['Ngân hàng', e['Ngân hàng']], ['Số tài khoản', hsMask(e['Số tài khoản'])], ['Người phụ thuộc', e['Số người phụ thuộc']], ['Thông tin con cái', e['Thông tin con cái']]].filter(function (x) { return x[1] !== undefined && x[1] !== null && String(x[1]).trim() !== ''; }),
@@ -13056,7 +13056,35 @@ if (f.view === 'cv') {
       if (on.length) out.push('Có mặt trước <b>' + p + ' phút</b> để chuẩn bị' + (on.length === allW.length && !sh.dayT ? ' (mọi ngày làm, từ ' + ccHM(ccMin(sh.inT) - p) + ')' : ': ' + (function () { var g = {}, o = []; on.forEach(function (d) { var x = ccShiftOnDow(sh, d[0]), k = ccHM(ccMin(x.inT) - p); if (!g[k]) { g[k] = []; o.push(k); } g[k].push(d[2]); }); return o.map(function (k) { var ds = g[k]; return (ds.length > 2 && CC_DOW.map(function (d) { return d[2]; }).join(',').indexOf(ds.join(',')) >= 0 ? ds[0] + '–' + ds[ds.length - 1] : ds.join(', ')) + ' từ ' + k; }).join('; '); })()) + ' – đi muộn tính từ giờ này'); }
     return out;
   }
-  function ccShiftOf(s, dept) { var id = (s.deptShift || {})[dept] || s.def; return s.shifts.filter(function (x) { return x.id === id; })[0] || s.shifts[0]; }
+  var CC_EMP_PRESETS = [
+    { id: 'SS-MUON1H', name: 'Sau sinh 7h (đi muộn 1h)', inT: '09:00', outT: '17:00', bFrom: '12:00', bTo: '13:00' },
+    { id: 'SS-VE1H', name: 'Sau sinh 7h (về sớm 1h)', inT: '08:00', outT: '16:00', bFrom: '12:00', bTo: '13:00' },
+    { id: 'CA-815', name: 'Nhà xa / Linh hoạt 8h15', inT: '08:15', outT: '17:15', bFrom: '12:00', bTo: '13:00' },
+    { id: 'CA-830', name: 'Nhà xa / Linh hoạt 8h30', inT: '08:30', outT: '17:30', bFrom: '12:00', bTo: '13:00' },
+    { id: 'CA-900', name: 'Nhà xa / Linh hoạt 9h00', inT: '09:00', outT: '18:00', bFrom: '12:00', bTo: '13:00' }
+  ];
+  function ccEnsurePresetShift(s, presetId) {
+    var p = CC_EMP_PRESETS.filter(function (x) { return x.id === presetId; })[0];
+    if (!p) return '';
+    var ex = s.shifts.filter(function (x) { return x.id === p.id; })[0];
+    if (ex) return ex.id;
+    var base = s.shifts.filter(function (x) { return x.id === s.def; })[0] || s.shifts[0];
+    var days = base && base.days ? Object.assign({}, base.days) : { 1: 'f', 2: 'f', 3: 'f', 4: 'f', 5: 'f', 6: 'f', 0: 'o' };
+    s.shifts.push({ id: p.id, k: 'vp', name: p.name, inT: p.inT, outT: p.outT, bFrom: p.bFrom, bTo: p.bTo, days: days, alt: (base && base.alt) || '' });
+    return p.id;
+  }
+  function ccEmpShiftId(s, empId, iso) {
+    var e = empId && s && s.exc && s.exc.emp ? s.exc.emp[empId] : null;
+    if (!e || !e.sh) return '';
+    if (e.shTo && iso && iso > e.shTo) return '';
+    return e.sh;
+  }
+  function ccShiftOf(s, dept, empId, iso) {
+    var eid = ccEmpShiftId(s, empId, iso);
+    if (eid) { var esh = s.shifts.filter(function (x) { return x.id === eid; })[0]; if (esh) return esh; }
+    var id = (s.deptShift || {})[dept] || s.def;
+    return s.shifts.filter(function (x) { return x.id === id; })[0] || s.shifts[0];
+  }
   // 11/11 (0.4.2): ca theo mã · giờ làm việc ban đêm 22:00–06:00 (BLLĐ Điều 106) · đoán ca theo giờ vào (ngày chưa xếp ca nhưng có đi làm)
   function ccShiftById(s, id) { return s.shifts.filter(function (x) { return x.id === id; })[0] || null; }
   // 11/11 11:46: 1 ô lịch xếp được nhiều ca (mã ghép 'S+T', 'F+T'…). Ghép thành 1 ca ảo: vào = giờ vào ca sớm nhất, ra = giờ ra ca muộn nhất,
@@ -13278,14 +13306,14 @@ if (f.view === 'cv') {
     var kind = tlccSx() ? 'sx' : 'vp', dps = Object.keys(tlccDepts(u)).filter(function (d) { return !ccIsSxDept(s, d); });
     var cards = s.shifts.filter(function (sh) { return ccShK(sh) === kind; }).map(function (sh) {
       var i = shiftInfo(sh), w = shiftWarns(sh), isDef = sh.id === s.def;
-      var dd = dps.filter(function (d) { return (s.deptShift || {})[d] === sh.id; });
+      var dd = dps.filter(function (d) { return (s.deptShift || {})[d] === sh.id; }), eIds = Object.keys((s.exc && s.exc.emp) || {}).filter(function (id) { return s.exc.emp[id] && s.exc.emp[id].sh === sh.id; });
       return '<div class="card card-pad tl-shift' + (isDef ? ' def' : '') + '"' + (kind === 'sx' ? ' style="--c:' + LC_COLS[lcColIdx(s, sh)][0] + '"' : '') + '><div class="tl-sh-h"><span class="code c-x"' + (kind === 'sx' ? ' style="background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)"' : '') + '>' + esc(sh.id) + '</span><div class="grow"><h3>' + esc(sh.name) + (isDef ? ' <span class="tag tag-ok">Ca mặc định</span>' : '') + '</h3>' +
         '<p class="faint">' + (i ? esc(sh.inT) + ' – ' + esc(sh.outT) + (i.night ? ' (qua đêm)' : '') + (i.brk ? ' · nghỉ giữa ca ' + esc(sh.bFrom) + ' – ' + esc(sh.bTo) : ' · không nghỉ giữa ca') : 'Giờ chưa hợp lệ') + (+sh.rateX && +sh.rateX !== 100 ? ' · đơn giá ' + sh.rateX + '%' : '') + '</p>' + ccShiftExtra(sh).map(function (x) { return '<p class="tl-shx">' + x + '</p>'; }).join('') + '</div>' +
         '<button class="btn btn-sm" data-act="tlcc-sh" data-id="' + esc(sh.id) + '">Sửa</button></div>' +
         (i ? '<div class="tl-sh-k"><div><b>' + ccNum(i.full) + '</b><span>giờ công / ca</span></div>' + (kind === 'sx' ? '<div><b>' + ccNum(Math.round(ccNightWin(i.a, i.b, i.ba, i.bb) / 6) / 10) + '</b><span>giờ làm đêm</span></div>' : (Object.keys(sh.days || {}).some(function (k) { return sh.days[k] === 'h'; }) ? '<div><b>' + ccNum(i.half) + '</b><span>giờ nửa ca (trước nghỉ giữa ca)</span></div>' : '') + '<div><b>' + ccNum(i.week) + '</b><span>giờ / tuần' + (i.alt ? ' (trung bình)' : '') + '</span></div>') + '</div>' : '') +
         (kind === 'vp' ? '<div class="tl-week">' + CC_DOW.map(function (d) { var k = (sh.days || {})[d[0]] || 'o'; return '<span class="wd wd-' + k + '" title="' + d[1] + ': ' + CC_DAYK[k] + '"><b>' + d[2] + '</b><small>' + CC_DAYS[k] + '</small></span>'; }).join('') + '</div>' +
         (i && i.alt ? '<p class="tl-alt">' + ic('np', 15) + '<span>Làm cách tuần' + (sh.alt ? ' · ngày đi làm tới: <b>' + esc(ccDowT(ccNextAlt(sh, refDate())) + ' ' + HR.vnDate(ccNextAlt(sh, refDate()))) + '</b>' : ' · <b>chưa chọn tuần mốc</b>') + '</span></p>' : '') +
-        '<p class="tl-apply">' + (isDef ? 'Áp dụng cho các phòng ban văn phòng, trừ phòng ban đặt ca khác' : dd.length ? 'Áp dụng cho: ' + esc(dd.join(', ')) : '<span class="faint">Chưa gán phòng ban nào</span>') + '</p>' : '<p class="tl-apply">Dùng khi xếp ca từng người · ngày làm, ngày nghỉ theo lịch xếp ca</p>') +
+        '<p class="tl-apply">' + (isDef ? 'Áp dụng cho các phòng ban văn phòng, trừ phòng ban đặt ca khác' : dd.length ? 'Áp dụng cho: ' + esc(dd.join(', ')) : eIds.length ? '' : '<span class="faint">Chưa gán phòng ban nào</span>') + (eIds.length ? (isDef || dd.length ? ' · ' : '') + 'Riêng cho <b>' + eIds.length + ' nhân sự</b> (' + esc(eIds.slice(0, 5).join(', ')) + (eIds.length > 5 ? '…' : '') + ')' : '') + '</p>' : '<p class="tl-apply">Dùng khi xếp ca từng người · ngày làm, ngày nghỉ theo lịch xếp ca</p>') +
         (w.length ? '<div class="notice warn">' + ic('info') + '<div>' + w.map(esc).join('<br>') + '</div></div>' : '') + '</div>';
     }).join('');
     var used = {}; Object.keys(u.data.CC || {}).forEach(function (m) { (u.data.CC[m] || []).forEach(function (r) { var k = String(r['Ca'] || '').trim(); if (k) used[k] = (used[k] || 0) + 1; }); });
@@ -13376,6 +13404,7 @@ if (f.view === 'cv') {
       var nUse = 0; Object.keys(u.data.CC || {}).forEach(function (mo) { (u.data.CC[mo] || []).forEach(function (r) { if (String(r['Ca'] || '').trim() === sh.id) nUse++; }); });
       confirmBox('Xóa ca ' + sh.id + '?', (nUse ? 'File chấm công đang có ' + nUse + ' dòng ghi ca này – các dòng đó sẽ được tính theo ca mặc định. ' : '') + 'Phòng ban đang gán ca này chuyển về ca mặc định.', 'Xóa ca', function () {
         s.shifts = s.shifts.filter(function (x) { return x !== sh; }); Object.keys(s.deptShift || {}).forEach(function (d) { if (s.deptShift[d] === sh.id) delete s.deptShift[d]; });
+        Object.keys((s.exc && s.exc.emp) || {}).forEach(function (id) { var ex = s.exc.emp[id]; if (ex && ex.sh === sh.id) { delete ex.sh; delete ex.shTo; if (!ex.nc && !ex.no && ex.hrf == null) delete s.exc.emp[id]; } });
         ccSave(u, 'xóa ca ' + sh.id); m.close(); toast('Đã xóa ca ' + sh.id, 'ok'); render();
       });
     });
@@ -13410,7 +13439,7 @@ if (f.view === 'cv') {
       if (isSx && typeof cnShiftRead === 'function') { var cx = cnShiftRead(m); if (cx.none) return bad('sDow', 'Chọn ít nhất 1 thứ có ca này'); t.dow = cx.dow; t.cn = cx.cn; }
       var old = sh.id, row = Object.assign(sh, t, { id: nid, name: nm, days: days });
       if (isNew) s.shifts.push(row);
-      if (old && old !== nid) { if (s.def === old) s.def = nid; Object.keys(s.deptShift || {}).forEach(function (d) { if (s.deptShift[d] === old) s.deptShift[d] = nid; }); }
+      if (old && old !== nid) { if (s.def === old) s.def = nid; Object.keys(s.deptShift || {}).forEach(function (d) { if (s.deptShift[d] === old) s.deptShift[d] = nid; }); Object.keys((s.exc && s.exc.emp) || {}).forEach(function (id) { if (s.exc.emp[id] && s.exc.emp[id].sh === old) s.exc.emp[id].sh = nid; }); }
       s.deptShift = s.deptShift || {};
       var scope = $('input[name="sScope"]:checked', m);
       if (scope && scope.value === 'def') { s.def = nid; Object.keys(s.deptShift).forEach(function (d) { if (s.deptShift[d] === nid) delete s.deptShift[d]; }); }
@@ -13628,6 +13657,86 @@ if (f.view === 'cv') {
 
   /* ----- Thiết lập ngoại lệ theo khối ----- */
   function ccActive(u) { var R = refDate(), mat = HR.maternitySet(u.data, R); return (u.data.NV || []).filter(function (e) { return e['Mã NV'] && HR.staffState(e, R, mat) !== 'left'; }); }
+  function ccEmpShiftBoxHtml(s, pfx, curSh, curTo) {
+    var isPreset = curSh && CC_EMP_PRESETS.some(function (p) { return p.id === curSh; });
+    var mode = isPreset ? 'preset' : curSh ? 'custom' : '';
+    var vpShifts = (s.shifts || []).filter(function (x) { return ccShK(x) === 'vp'; });
+    var customVal = !isPreset && curSh ? curSh : (vpShifts[0] ? vpShifts[0].id : '__new__');
+    return '<div class="tl-esh-box">' +
+      '<div class="tl-esh-row"><label style="font-size:12.5px;font-weight:600;min-width:110px">Ca riêng nhân sự</label>' +
+      '<select class="input" id="' + pfx + 'ShMode" style="flex:1;min-width:220px">' +
+      opt('', 'Theo ca phòng ban (không đặt ca riêng)', mode) +
+      opt('preset', '1. Theo đề xuất của hệ thống (Sau sinh 7h, Nhà xa 8h15/8h30/9h...)', mode) +
+      opt('custom', '2. Admin tự tạo / chọn ca tự tạo', mode) +
+      '</select></div>' +
+      '<div id="' + pfx + 'ShPresetBox" style="display:' + (mode === 'preset' ? 'block' : 'none') + '">' +
+      '<select class="input" id="' + pfx + 'ShPreset" style="width:100%">' +
+      CC_EMP_PRESETS.map(function (p) { return opt(p.id, p.id + ' · ' + p.name + ' (' + p.inT + '–' + p.outT + ')', isPreset ? curSh : CC_EMP_PRESETS[0].id); }).join('') +
+      '</select></div>' +
+      '<div id="' + pfx + 'ShCustomBox" style="display:' + (mode === 'custom' ? 'grid' : 'none') + ';gap:8px">' +
+      '<select class="input" id="' + pfx + 'ShCustomSel" style="width:100%">' +
+      vpShifts.map(function (x) { return opt(x.id, x.id + ' · ' + x.name + ' (' + x.inT + '–' + x.outT + ')', customVal); }).join('') +
+      opt('__new__', '+ Tạo ca mới ngay tại đây', customVal) +
+      '</select>' +
+      '<div id="' + pfx + 'ShNewBox" style="display:' + (customVal === '__new__' ? 'grid' : 'none') + ';grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px">' +
+      '<input class="input" id="' + pfx + 'NewId" maxlength="10" placeholder="Mã ca (VD: CA845)">' +
+      '<input class="input" id="' + pfx + 'NewName" maxlength="60" placeholder="Tên ca (VD: Ca 8h45)">' +
+      '<input class="input" id="' + pfx + 'NewIn" maxlength="5" inputmode="numeric" value="08:30" placeholder="Vào 08:30">' +
+      '<input class="input" id="' + pfx + 'NewOut" maxlength="5" inputmode="numeric" value="17:30" placeholder="Ra 17:30">' +
+      '<input class="input" id="' + pfx + 'NewBf" maxlength="5" inputmode="numeric" value="12:00" placeholder="Nghỉ từ 12:00">' +
+      '<input class="input" id="' + pfx + 'NewBt" maxlength="5" inputmode="numeric" value="13:00" placeholder="đến 13:00">' +
+      '</div></div>' +
+      '<div id="' + pfx + 'ShToBox" class="tl-esh-row" style="display:' + (mode ? 'flex' : 'none') + '">' +
+      '<label for="' + pfx + 'ShTo" style="font-size:12.5px;min-width:110px">Áp dụng đến ngày</label>' +
+      '<span class="datebox"><input class="input" id="' + pfx + 'ShTo" inputmode="numeric" placeholder="dd/mm/yyyy (trống = lâu dài)" maxlength="10" value="' + (curTo ? esc(HR.vnDate(curTo)) : '') + '" style="width:200px"></span>' +
+      '<small class="faint">Ví dụ hết 6 tháng sau sinh; qua ngày này tự về ca phòng ban</small></div>' +
+      '</div>';
+  }
+  function ccEmpShiftBind(root, pfx) {
+    var md = $('#' + pfx + 'ShMode', root), cs = $('#' + pfx + 'ShCustomSel', root), to = $('#' + pfx + 'ShTo', root);
+    if (to && typeof bindDateInput === 'function') bindDateInput(to);
+    var sync = function () {
+      var v = md ? md.value : '';
+      if ($('#' + pfx + 'ShPresetBox', root)) $('#' + pfx + 'ShPresetBox', root).style.display = v === 'preset' ? 'block' : 'none';
+      if ($('#' + pfx + 'ShCustomBox', root)) $('#' + pfx + 'ShCustomBox', root).style.display = v === 'custom' ? 'grid' : 'none';
+      if ($('#' + pfx + 'ShToBox', root)) $('#' + pfx + 'ShToBox', root).style.display = v ? 'flex' : 'none';
+      if ($('#' + pfx + 'ShNewBox', root) && cs) $('#' + pfx + 'ShNewBox', root).style.display = cs.value === '__new__' ? 'grid' : 'none';
+    };
+    if (md) md.addEventListener('change', sync);
+    if (cs) cs.addEventListener('change', sync);
+  }
+  function ccEmpShiftRead(s, root, pfx) {
+    var md = $('#' + pfx + 'ShMode', root), v = md ? md.value : '';
+    if (!v) return { ok: true, sh: '', shTo: '' };
+    var toEl = $('#' + pfx + 'ShTo', root), toRaw = toEl ? toEl.value.trim() : '', shTo = '';
+    if (toRaw) {
+      var mm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(toRaw);
+      if (!mm) return { ok: false, msg: 'Ngày hết hạn dạng dd/mm/yyyy (hoặc để trống)', el: toEl };
+      shTo = ccIso(+mm[3], +mm[2], +mm[1]);
+      if (HR.vnDate(shTo) !== p2(+mm[1]) + '/' + p2(+mm[2]) + '/' + mm[3]) return { ok: false, msg: 'Ngày hết hạn không hợp lệ', el: toEl };
+    }
+    if (v === 'preset') {
+      var pid = $('#' + pfx + 'ShPreset', root).value;
+      return { ok: true, sh: ccEnsurePresetShift(s, pid), shTo: shTo };
+    }
+    var cs = $('#' + pfx + 'ShCustomSel', root).value;
+    if (cs !== '__new__') return { ok: true, sh: cs, shTo: shTo };
+    var idEl = $('#' + pfx + 'NewId', root), nmEl = $('#' + pfx + 'NewName', root), inEl = $('#' + pfx + 'NewIn', root), outEl = $('#' + pfx + 'NewOut', root), bfEl = $('#' + pfx + 'NewBf', root), btEl = $('#' + pfx + 'NewBt', root);
+    var nid = idEl.value.trim().toUpperCase(), nm = nmEl.value.trim();
+    if (!/^[A-Z0-9ĐÔƠƯÂĂÊ_\-\/]{1,10}$/.test(nid)) return { ok: false, msg: 'Mã ca gồm chữ, số, tối đa 10 ký tự', el: idEl };
+    if (nid.indexOf('+') >= 0) return { ok: false, msg: 'Mã ca không dùng dấu +', el: idEl };
+    if (s.shifts.some(function (x) { return x.id === nid; })) return { ok: false, msg: 'Mã ca ' + nid + ' đã tồn tại – chọn ở danh sách trên hoặc đặt mã khác', el: idEl };
+    if (nid === 'N' || s.codes.some(function (x) { return String(x.k).toUpperCase() === nid; })) return { ok: false, msg: 'Mã ca ' + nid + ' trùng ký hiệu công', el: idEl };
+    if (!nm) return { ok: false, msg: 'Nhập tên ca mới', el: nmEl };
+    var tIn = inEl.value.trim(), tOut = outEl.value.trim(), bF = bfEl.value.trim(), bT = btEl.value.trim();
+    if (ccMin(tIn) === null) return { ok: false, msg: 'Giờ vào dạng HH:MM', el: inEl };
+    if (ccMin(tOut) === null) return { ok: false, msg: 'Giờ ra dạng HH:MM', el: outEl };
+    if ((bF || bT) && (ccMin(bF) === null || ccMin(bT) === null)) return { ok: false, msg: 'Giờ nghỉ giữa ca dạng HH:MM hoặc để trống cả 2 ô', el: ccMin(bF) === null ? bfEl : btEl };
+    var base = s.shifts.filter(function (x) { return x.id === s.def; })[0] || s.shifts[0];
+    var days = base && base.days ? Object.assign({}, base.days) : { 1: 'f', 2: 'f', 3: 'f', 4: 'f', 5: 'f', 6: 'f', 0: 'o' };
+    s.shifts.push({ id: nid, k: 'vp', name: nm, inT: ccHM(ccMin(tIn)), outT: ccHM(ccMin(tOut)), bFrom: bF ? ccHM(ccMin(bF)) : '', bTo: bT ? ccHM(ccMin(bT)) : '', days: days, alt: (base && base.alt) || '' });
+    return { ok: true, sh: nid, shTo: shTo };
+  }
   function tlccExc(u, s) {
     var sx = tlccSx(), all = tlccDepts(u), dps = {}; Object.keys(all).forEach(function (d) { if (ccIsSxDept(s, d) === sx) dps[d] = all[d]; });
     var ppl = ccActive(u).filter(function (e) { return ccIsSxDept(s, e['Phòng ban']) === sx; }), X = function (e) { return ccExc(s, e['Mã NV'], e['Phòng ban'], e); };
@@ -13645,12 +13754,13 @@ if (f.view === 'cv') {
       (Object.keys(dps).length ? '<div class="tbl-wrap" style="max-height:none"><table class="tbl tl-etbl"><thead><tr><th>Phòng ban</th><th class="c">Người</th>' + cols.map(function (c) { return '<th class="c" title="' + esc(c[2]) + '">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
       Object.keys(dps).map(function (d) { var x = D[d] || {}; return '<tr><td>' + esc(d) + '</td><td class="c">' + dps[d] + '</td>' + cols.map(function (c) { return '<td class="c">' + ck('data-ed="' + esc(d) + '" data-ef="' + c[0] + '" aria-label="' + esc(d) + ': ' + esc(c[2]) + '"', x[c[0]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">Chưa có phòng ban thuộc khối này – bấm Đổi khối phòng ban ở trên.</p>') + '</div>' +
       '<div class="card card-pad"><div class="card-head"><div><h3>Theo từng người</h3><p>Ưu tiên hơn thiết lập của phòng ban</p></div></div>' +
-      (ids.length ? '<div class="tl-elist">' + ids.map(function (id) { var x = E[id], e = byId[id] || {}; return '<div class="tl-ei"><div class="grow"><b>' + esc(e['Họ và tên'] || id) + '</b><small>' + esc(id + (e['Phòng ban'] ? ' · ' + e['Phòng ban'] : '') + (byId[id] && ppl.indexOf(byId[id]) < 0 ? ' · đã nghỉ việc' : '')) + '</small>' + (x.note ? '<small class="tl-en">' + esc(x.note) + '</small>' : '') + '</div>' +
+      (ids.length ? '<div class="tl-elist">' + ids.map(function (id) { var x = E[id], e = byId[id] || {}, shObj = x.sh ? s.shifts.filter(function (z) { return z.id === x.sh; })[0] : null; return '<div class="tl-ei"><div class="grow"><b>' + esc(e['Họ và tên'] || id) + '</b><small>' + esc(id + (e['Phòng ban'] ? ' · ' + e['Phòng ban'] : '') + (byId[id] && ppl.indexOf(byId[id]) < 0 ? ' · đã nghỉ việc' : '')) + '</small>' + (x.sh ? '<small class="tl-esh">Ca riêng: <b>' + esc(shObj ? shObj.id + ' (' + shObj.inT + '–' + shObj.outT + ')' : x.sh) + '</b>' + (x.shTo ? ' · đến ' + esc(HR.vnDate(x.shTo)) : '') + '</small>' : '') + (x.note ? '<small class="tl-en">' + esc(x.note) + '</small>' : '') + '</div>' +
         '<label class="tl-ro"><input type="checkbox" data-ee="' + esc(id) + '" data-ef="nc"' + (x.nc ? ' checked' : '') + '><span>Không cần chấm công</span></label>' +
-        '<label class="tl-ro"><input type="checkbox" data-ee="' + esc(id) + '" data-ef="no"' + (x.no ? ' checked' : '') + '><span>Không tính tăng ca</span></label><button class="btn btn-sm" data-act="tlcc-edel" data-id="' + esc(id) + '">Bỏ</button></div>'; }).join('') + '</div>' : '<p class="muted">Chưa có ai được đặt riêng.</p>') +
+        '<label class="tl-ro"><input type="checkbox" data-ee="' + esc(id) + '" data-ef="no"' + (x.no ? ' checked' : '') + '><span>Không tính tăng ca</span></label>' + (!sx ? '<button class="btn btn-sm" data-act="tlcc-esh" data-id="' + esc(id) + '">Sửa ca</button>' : '') + '<button class="btn btn-sm" data-act="tlcc-edel" data-id="' + esc(id) + '">Bỏ</button></div>'; }).join('') + '</div>' : '<p class="muted">Chưa có ai được đặt riêng.</p>') +
       '<div class="tl-hadd"><select class="input" id="eWho" style="flex:1;min-width:200px">' + opt('', 'Chọn nhân sự…', '') + ppl.filter(function (e) { return !E[e['Mã NV']]; }).map(function (e) { return opt(e['Mã NV'], e['Họ và tên'] + ' – ' + (e['Phòng ban'] || ''), ''); }).join('') + '</select>' +
       '<label class="tl-ro"><input type="checkbox" id="eNc"><span>Không cần chấm công</span></label>' + '<label class="tl-ro"><input type="checkbox" id="eNo"><span>Không tính tăng ca</span></label>' +
-      '<input class="input" id="eNote" maxlength="80" placeholder="' + (sx ? 'Lý do, ví dụ: tổ trưởng, quản lý ca' : 'Lý do, ví dụ: Giám đốc, làm việc theo kết quả') + '" style="flex:1 1 100%"><button class="btn btn-primary" data-act="tlcc-eadd">+ Thêm người</button></div></div></div>' +
+      (sx ? '' : ccEmpShiftBoxHtml(s, 'e', '', '')) +
+      '<input class="input" id="eNote" maxlength="80" placeholder="' + (sx ? 'Lý do, ví dụ: tổ trưởng, quản lý ca' : 'Lý do, ví dụ: Sau sinh 6 tháng, nhà xa') + '" style="flex:1 1 100%"><button class="btn btn-primary" data-act="tlcc-eadd">+ Thêm người</button></div></div></div>' +
       (sx ? '' : '<div class="notice" style="margin-top:14px">' + ic('appnv') + '<div><b>Vẫn được cấp tài khoản nhân viên</b> (Danh sách nhân sự → Tài khoản) như mọi người: dùng để xem công, phiếu lương, gửi đơn nghỉ và các thông tin khác. Người không cần chấm công chỉ là <b>không bắt buộc</b> bấm Vào ca / Ra ca – nếu có bấm, lượt chấm vẫn được ghi để tham khảo, không làm thay đổi ngày công.</div></div>') +
       '<div class="notice warn" style="margin-top:10px">' + ic('info') + '<div>' + (sx ? '<b>Không cần chấm công:</b> tính đủ giờ các ca theo lịch xếp ca đã chốt, không xét đi muộn – về sớm; ngày xếp Nghỉ phép / Không lương tính theo lịch.<br>' : '<b>Không cần chấm công:</b> phần mềm tự tính đủ công các ngày làm việc theo ca, không xét đi muộn – về sớm; ngày nghỉ có đơn (phép, ốm, không lương…) vẫn trừ theo đơn.<br>') +
       '<b>Không tính tăng ca:</b> giờ làm thêm vẫn hiện trên bảng công nhưng không cộng vào giờ tăng ca. Theo BLLĐ 2019, người làm thêm giờ theo yêu cầu của người sử dụng lao động được trả lương làm thêm (Điều 98) – chỉ dùng cho trường hợp đã thỏa thuận rõ trong hợp đồng, quy chế lương; nên rà lại với người phụ trách pháp chế, kế toán.</div></div>';
@@ -13659,8 +13769,33 @@ if (f.view === 'cv') {
   ACTS['tlcc-eadd'] = function () {
     var u = tlccUnit(), s = ccOf(u), id = $('#eWho').value, nc = $('#eNc') ? $('#eNc').checked : false, no = $('#eNo').checked, hf = $('#eHr') ? $('#eHr').value : '';
     if (!id) { toast('Chọn nhân sự', 'err'); $('#eWho').focus(); return; }
-    if (!nc && !no && hf === '') { toast('Chọn ít nhất 1 thiết lập', 'err'); return; }
-    s.exc.emp[id] = { nc: nc ? 1 : 0, no: no ? 1 : 0, note: $('#eNote').value.trim() }; if (hf !== '') s.exc.emp[id].hrf = +hf; ccSave(u, 'ngoại lệ ' + id + (nc ? ' không chấm công' : '') + (no ? ' không tăng ca' : '') + (hf !== '' ? ' trả lương ' + (hf === '1' ? 'theo giờ' : 'theo ngày công') : '')); toast('Đã thêm ' + id, 'ok'); render();
+    var shRes = !tlccSx() && $('#eShMode') ? ccEmpShiftRead(s, document, 'e') : { ok: true, sh: '', shTo: '' };
+    if (!shRes.ok) { toast(shRes.msg, 'err'); if (shRes.el) shRes.el.focus(); return; }
+    if (!nc && !no && hf === '' && !shRes.sh) { toast('Chọn ít nhất 1 thiết lập hoặc ca riêng', 'err'); return; }
+    var rec = { nc: nc ? 1 : 0, no: no ? 1 : 0, note: $('#eNote').value.trim() };
+    if (hf !== '') rec.hrf = +hf;
+    if (shRes.sh) { rec.sh = shRes.sh; if (shRes.shTo) rec.shTo = shRes.shTo; }
+    s.exc.emp[id] = rec;
+    ccSave(u, 'ngoại lệ ' + id + (nc ? ' không chấm công' : '') + (no ? ' không tăng ca' : '') + (shRes.sh ? ' ca riêng ' + shRes.sh : '') + (hf !== '' ? ' trả lương ' + (hf === '1' ? 'theo giờ' : 'theo ngày công') : ''));
+    toast('Đã thêm ' + id, 'ok'); render();
+  };
+  ACTS['tlcc-esh'] = function (a, id) {
+    var u = tlccUnit(), s = ccOf(u), x = s.exc.emp[id]; if (!x) return;
+    var e = (u.data.NV || []).filter(function (z) { return z['Mã NV'] === id; })[0] || {};
+    var body = '<div style="display:grid;gap:10px">' + ccEmpShiftBoxHtml(s, 'm', x.sh || '', x.shTo || '') +
+      '<div class="field"><label for="mNote">Lý do / Ghi chú</label><input class="input" id="mNote" maxlength="80" value="' + esc(x.note || '') + '"></div>' +
+      '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="mShOk">Lưu</button></div></div>';
+    var m = modal('Ca riêng · ' + (e['Họ và tên'] || id), esc(id + (e['Phòng ban'] ? ' · ' + e['Phòng ban'] : '')), body, true);
+    ccEmpShiftBind(m, 'm');
+    $('#mShOk', m).onclick = function () {
+      var res = ccEmpShiftRead(s, m, 'm');
+      if (!res.ok) { toast(res.msg, 'err'); if (res.el) res.el.focus(); return; }
+      if (res.sh) { x.sh = res.sh; if (res.shTo) x.shTo = res.shTo; else delete x.shTo; } else { delete x.sh; delete x.shTo; }
+      x.note = $('#mNote', m).value.trim();
+      if (!x.nc && !x.no && x.hrf == null && !x.sh) delete s.exc.emp[id];
+      ccSave(u, 'ca riêng ' + id + ': ' + (res.sh || 'theo phòng ban'));
+      m.close(); toast('Đã cập nhật ca riêng cho ' + id, 'ok'); render();
+    };
   };
 
   /* ----- Tab 3: Ký hiệu công ----- */
@@ -13811,9 +13946,10 @@ if (f.view === 'cv') {
     });
     $$('[data-ed]').forEach(function (el) { el.addEventListener('change', function () { var d = el.getAttribute('data-ed'), k = el.getAttribute('data-ef'), x = s.exc.dept[d] || (s.exc.dept[d] = {}); x[k] = el.checked ? 1 : 0; if (!x.nc && !x.no && !x.hrf && !x.sch) delete s.exc.dept[d]; ccSave(u, 'ngoại lệ phòng ' + d + ' ' + k + ' = ' + el.checked); toast('Đã lưu', 'ok'); render(); }); });
     $$('[data-hr]').forEach(function (el) { el.addEventListener('change', function () { var k = el.getAttribute('data-hr'); RR[k] = k === 'hrRound' ? +el.value : el.value; ccSave(u, 'làm tròn giờ' + KN + ': ' + ccRoundTxt(RR)); toast('Đã lưu: ' + ccRoundTxt(RR), 'ok'); render(); }); }); // 09/11
-    $$('[data-ee]').forEach(function (el) { el.addEventListener('change', function () { var id = el.getAttribute('data-ee'), x = s.exc.emp[id]; if (!x) return; x[el.getAttribute('data-ef')] = el.checked ? 1 : 0; if (!x.nc && !x.no && x.hrf == null) delete s.exc.emp[id]; ccSave(u, 'ngoại lệ ' + id); toast('Đã lưu', 'ok'); render(); }); });
-    $$('[data-eh]').forEach(function (el) { el.addEventListener('change', function () { var id = el.getAttribute('data-eh'), x = s.exc.emp[id]; if (!x) return; if (el.value === '') delete x.hrf; else x.hrf = +el.value; if (!x.nc && !x.no && x.hrf == null) delete s.exc.emp[id]; ccSave(u, 'cách trả lương ' + id + ': ' + (el.value === '1' ? 'theo giờ thực tế' : el.value === '0' ? 'theo ngày công' : 'theo phòng ban')); toast('Đã lưu', 'ok'); render(); }); }); // 11/11
-    var tw = $('#tWho'); if (tw) tw.addEventListener('change', function () { var e = ccActive(u).filter(function (x) { return x['Mã NV'] === tw.value; })[0]; if (e && !tlccSx()) { var sh = ccShiftOf(s, e['Phòng ban']); if (sh) $('#tCa').value = sh.id; } tlccTry(u, s); });
+    $$('[data-ee]').forEach(function (el) { el.addEventListener('change', function () { var id = el.getAttribute('data-ee'), x = s.exc.emp[id]; if (!x) return; x[el.getAttribute('data-ef')] = el.checked ? 1 : 0; if (!x.nc && !x.no && x.hrf == null && !x.sh) delete s.exc.emp[id]; ccSave(u, 'ngoại lệ ' + id); toast('Đã lưu', 'ok'); render(); }); });
+    $$('[data-eh]').forEach(function (el) { el.addEventListener('change', function () { var id = el.getAttribute('data-eh'), x = s.exc.emp[id]; if (!x) return; if (el.value === '') delete x.hrf; else x.hrf = +el.value; if (!x.nc && !x.no && x.hrf == null && !x.sh) delete s.exc.emp[id]; ccSave(u, 'cách trả lương ' + id + ': ' + (el.value === '1' ? 'theo giờ thực tế' : el.value === '0' ? 'theo ngày công' : 'theo phòng ban')); toast('Đã lưu', 'ok'); render(); }); }); // 11/11
+    ccEmpShiftBind(document, 'e');
+    var tw = $('#tWho'); if (tw) tw.addEventListener('change', function () { var e = ccActive(u).filter(function (x) { return x['Mã NV'] === tw.value; })[0]; if (e && !tlccSx()) { var sh = ccShiftOf(s, e['Phòng ban'], e['Mã NV'], refDate()); if (sh) $('#tCa').value = sh.id; } tlccTry(u, s); });
     var hd = $('#hD'); if (hd && typeof bindDateInput === 'function') bindDateInput(hd);
     var vh = $('#hVh'); if (vh) vh.addEventListener('change', function () { var y = PS.tlcc.y, H = s.hol[y] || (s.hol[y] = { opt: { tet: '2+3', qk: '1/9', vh: true }, days: [] }); H.opt.vh = vh.checked; holRebuild(s, y); ccSave(u, 'lịch lễ ' + y + ': 24/11 = ' + vh.checked); toast(vh.checked ? 'Đã thêm 24/11 vào lịch nghỉ' : 'Đã bỏ 24/11 khỏi lịch nghỉ', 'ok'); render(); });
   };
@@ -13880,13 +14016,13 @@ if (f.view === 'cv') {
     rows.forEach(function (r) { var id = r['Mã NV']; if (id && !seen[id]) { seen[id] = 1; ppl.push({ id: id, name: r['Họ và tên'] || id, dept: r['Phòng ban'] || '', e: null, join: '', left: '', orphan: true }); } });
     var M = x.m[ym] || {}, OK = x.ok[ym] || {}, lock = x.lock[ym], LTCv = dkCfg(s, 'lt'), LTCs = dkCfg(ccDonS(s, true), 'lt'), LTC = LTCv, LTA = {}; ccDkList(u, 'lt').forEach(function (d) { if (d.trang_thai === 'Đã duyệt' && String(d.ngay).slice(0, 7) === ym) { var k0 = d.ma + '|' + String(d.ngay).slice(8, 10), o0 = LTA[k0]; LTA[k0] = { gio: (o0 ? o0.gio : 0) + (+d.gio || 0), so: (o0 ? o0.so + ', ' : '') + d.so, by: d.nguoi_duyet || '' }; } }); // 25/11/2026 1.0.5: đơn làm thêm đã duyệt
     ppl.forEach(function (p) {
-      p.sh = ccShiftOf(s, p.dept); p.exc = ccExc(s, p.id, p.dept, p.e); p.days = {}; p.lc = LC.d[p.id] || null; // 11/11: ca đã xếp theo ngày (Lịch xếp ca)
+      p.sh = ccShiftOf(s, p.dept, p.id, last); p.exc = ccExc(s, p.id, p.dept, p.e); p.days = {}; p.lc = LC.d[p.id] || null; // 11/11: ca đã xếp theo ngày (Lịch xếp ca)
       var R = p.exc.sch ? s.ruleSx : s.rule; // 11/11 09:12: khối sản xuất có quy định tính công riêng
       XC = p.exc.sch ? XCs : XCv; LTC = p.exc.sch ? LTCs : LTCv; // 07/12/2026 1.0.10: thiết lập đơn theo khối
       var S0 = p.sum = { work: 0, paid: 0, hol: 0, bh: 0, unpaid: 0, vang: 0, issues: 0, late: 0, lateMin: 0, early: 0, otN: 0, otR: 0, otH: 0, otPay: 0, otWait: 0, otNo: 0, manual: 0, std: 0, fileOt: 0, hours: 0, hDays: 0, codes: {}, night: 0, otNx: 0, otNtH: 0, ca: {}, hBy: {}, hPaid: 0, sched: 0, unsch: 0, calD: 0, holD: 0, schH: 0, extraH: 0, stdH: 0, totH: 0 };
       var synAll = u.source === 'sample' && p.exc.sch; // dữ liệu mẫu: người xếp ca không có file chấm công → tự sinh lượt chấm theo ca đã xếp
       days.forEach(function (iso) {
-        var dsh = p.sh, lv = p.lc ? p.lc[iso] : '', K = null, unsch = false; if (lv && lv !== 'N' && LC_SP0.indexOf(lv) < 0 && String(lv).indexOf('+') < 0 && !ccShiftCode(s, lv)) { var lvd = ccByK(s, lv); if (lvd && LC_SP0.indexOf(lvd.k) >= 0) lv = lvd.k; } /* 22/11: lịch xếp ca ghi ký hiệu cũ */
+        var dsh = ccShiftOf(s, p.dept, p.id, iso), lv = p.lc ? p.lc[iso] : '', K = null, unsch = false; if (lv && lv !== 'N' && LC_SP0.indexOf(lv) < 0 && String(lv).indexOf('+') < 0 && !ccShiftCode(s, lv)) { var lvd = ccByK(s, lv); if (lvd && LC_SP0.indexOf(lvd.k) >= 0) lv = lvd.k; } /* 22/11: lịch xếp ca ghi ký hiệu cũ */
         if (lv && lv !== 'N') dsh = ccShiftCode(s, lv) || p.sh;
         dsh = ccShiftOn(dsh, iso); // 12/11: giờ riêng theo thứ + yêu cầu có mặt sớm
         K = bcKind(s, dsh, iso);
@@ -14793,8 +14929,8 @@ if (f.view === 'cv') {
     return '';
   }
   function npWorkDays(u, e, from, to) { // số ngày làm việc theo ca của người đó trong khoảng
-    var s = ccOf(u), sh = ccShiftOf(s, e ? e['Phòng ban'] : ''), n = 0, d = from, g = 0;
-    while (d <= to && g < 400) { var K = bcKind(s, sh, d); n += K.k === 'work' ? 1 : K.k === 'half' ? 0.5 : 0; d = ccAdd(d, 1); g++; }
+    var s = ccOf(u), pb = e ? e['Phòng ban'] : '', id = e ? e['Mã NV'] : '', n = 0, d = from, g = 0;
+    while (d <= to && g < 400) { var K = bcKind(s, ccShiftOf(s, pb, id, d), d); n += K.k === 'work' ? 1 : K.k === 'half' ? 0.5 : 0; d = ccAdd(d, 1); g++; }
     return n;
   }
   function npRound(v) { var f = Math.floor(v); return v - f >= 0.5 ? f + 1 : f; }
@@ -15242,8 +15378,8 @@ if (f.view === 'cv') {
     var xmc = xmCfg(s, u); delete xmc.mau; var dhc = {}, DH = donHan(s); Object.keys(DH).forEach(function (l) { if (DH[l].k !== 'tudo') dhc[l] = { k: DH[l].k, m: donHanM(DH[l]) }; if (DH[l].off) dhc[l] = Object.assign(dhc[l] || { k: 'tudo', m: 0 }, { off: 1 }); }); donTu(s).forEach(function (x) { var c = ccByK(s, x.k); dhc[x.ten] = Object.assign(dhc[x.ten] || { k: 'tudo', m: 0 }, { c: 1, kh: c ? c.k : x.k, ty: c ? c.type : '', mo: x.mo || (c ? c.t : '') }); }); /* 25/11/2026 1.0.5: loại đơn tự tạo */
     var donK = function (sD) { var xm = xmCfg(sD, u); delete xm.mau; var dh = {}, DH = donHan(sD); Object.keys(DH).forEach(function (l) { if (DH[l].k !== 'tudo') dh[l] = { k: DH[l].k, m: donHanM(DH[l]) }; if (DH[l].off) dh[l] = Object.assign(dh[l] || { k: 'tudo', m: 0 }, { off: 1 }); }); donTu(sD).forEach(function (x) { var c = ccByK(sD, x.k); dh[x.ten] = Object.assign(dh[x.ten] || { k: 'tudo', m: 0 }, { c: 1, kh: c ? c.k : x.k, ty: c ? c.type : '', mo: x.mo || (c ? c.t : '') }); }); return { xm: xm, dh: dh, lt: dkCfg(sD, 'lt'), dc: dkCfg(sD, 'dc') }; }, DK = { vp: null, sx: null }; // 07/12/2026 1.0.10: theo khối
     return { don: function (dept) { var k = ccIsSxDept(s, dept) ? 'sx' : 'vp'; return DK[k] || (DK[k] = donK(ccDonS(s, k === 'sx'))); }, xm: xmc, dh: dhc, bs: { max: +s.bsMax || 0 }, gt: gtCfg(s), lt: dkCfg(s, 'lt'), dc: dkCfg(s, 'dc'), qp: function (e) { try { if (npOff(u, e)) return null; var q = npQuota(u, e, refDate()); return { nam: y, tong: q.total, da: q.used, cho: q.wait, con: Math.round(q.left * 10) / 10, ton: q.carry && q.carry.left ? { con: q.carry.left, han: q.carry.exp } : null }; } catch (er) { return null; } }, le: holOf(s, y).concat(holOf(s, y + 1)).map(function (x) { return { d: x.d, t: x.t }; }), kh: s.codes.map(function (x) { return [x.k, x.t, x.type]; }),
-      dept: function (dept) { if (byD[dept]) return byD[dept]; var sh = ccShiftOf(s, dept), t = [], nua = [], ct = [], dows = [1, 2, 3, 4, 5, 6, 0]; dows.forEach(function (dw) { var k = (sh && sh.days || {})[dw] || 'o'; if (k !== 'o') t.push(dw); if (k === 'h') nua.push(dw); if (k === 'a') ct.push(dw); });
-        return (byD[dept] = { tuan: t, nua: nua, ct: ct, moc: sh && sh.alt ? sh.alt : '', ca: sh ? (function () { var o = { ten: sh.name, vao: sh.inT, ra: sh.outT }, ng = {}; CC_DOW.forEach(function (w) { var dt = sh.dayT && sh.dayT[w[0]]; if (dt && t.indexOf(w[0]) >= 0) ng[w[0]] = { vao: dt.inT, ra: dt.outT }; }); if (Object.keys(ng).length) o.ngay = ng; if (+sh.pre) { o.som = +sh.pre; o.som_ngay = (sh.preDays && sh.preDays.length ? sh.preDays.map(Number) : [0, 1, 2, 3, 4, 5, 6]).filter(function (d) { return t.indexOf(d) >= 0; }); } return o; })() : null, sx: ccIsSxDept(s, dept) ? 1 : 0 }); /* 12/11 17:56: nua = thứ làm nửa ngày (app tô nửa xám); ct + moc = thứ làm cách tuần + tuần mốc */ } };
+      dept: function (dept, empId, iso) { var sh = ccShiftOf(s, dept, empId, iso), cKey = dept + '|' + (sh ? sh.id : ''); if (byD[cKey]) return byD[cKey]; var t = [], nua = [], ct = [], dows = [1, 2, 3, 4, 5, 6, 0]; dows.forEach(function (dw) { var k = (sh && sh.days || {})[dw] || 'o'; if (k !== 'o') t.push(dw); if (k === 'h') nua.push(dw); if (k === 'a') ct.push(dw); });
+        return (byD[cKey] = { tuan: t, nua: nua, ct: ct, moc: sh && sh.alt ? sh.alt : '', ca: sh ? (function () { var o = { ten: sh.name, vao: sh.inT, ra: sh.outT }, ng = {}; CC_DOW.forEach(function (w) { var dt = sh.dayT && sh.dayT[w[0]]; if (dt && t.indexOf(w[0]) >= 0) ng[w[0]] = { vao: dt.inT, ra: dt.outT }; }); if (Object.keys(ng).length) o.ngay = ng; if (+sh.pre) { o.som = +sh.pre; o.som_ngay = (sh.preDays && sh.preDays.length ? sh.preDays.map(Number) : [0, 1, 2, 3, 4, 5, 6]).filter(function (d) { return t.indexOf(d) >= 0; }); } return o; })() : null, sx: ccIsSxDept(s, dept) ? 1 : 0 }); /* 12/11 17:56: nua = thứ làm nửa ngày (app tô nửa xám); ct + moc = thứ làm cách tuần + tuần mốc */ } };
   }
   window.ccAppExtra = ccAppExtra;
   function wfCongOf(p, tam, u, ym, han) { var S0 = p.sum, ng = {}, ct = {}; Object.keys(p.days).forEach(function (dd) { var c = p.days[dd]; if (c.src !== 'out' && c.k) ng[dd] = bcK(c); if (c.src !== 'out' && (c.tin || c.tout)) ct[dd] = [c.tin || '', c.tout || '', c.late || 0, c.early || 0, c.hours != null ? c.hours : null, c.otRaw || c.ot || 0]; }); var r2 = function (v) { return Math.round(v * 100) / 100; };
@@ -22530,7 +22666,7 @@ if (f.view === 'cv') {
         case 'phep_nam': { if (npOff(u, e)) return 'không áp dụng'; var q = npQuota(u, e, R); return q ? String(q.total).replace('.', ',') + ' ngày năm ' + R.slice(0, 4) + ', còn ' + String(q.left).replace('.', ',') + ' ngày' : ''; }
         case 'cong_ty': return coInfo(u).ten; case 'dia_chi': return coInfo(u).dc; case 'giam_doc': { var c = coInfo(u); return c.dd ? c.dd + (c.cv ? ' – ' + c.cv : '') : ''; }
         case 'so_nhan_su': { var mat = HR.maternitySet(u.data, R); return (u.data.NV || []).filter(function (x) { return HR.staffState(x, R, mat) !== 'left'; }).length + ' người'; }
-        case 'gio_lam_viec': { var x = ccAppExtra(u).dept(e['Phòng ban'] || ''); if (!x || !x.ca) return ''; var ct = x.ct || []; return x.ca.ten + ': ' + x.ca.vao + ' – ' + x.ca.ra + (x.tuan && x.tuan.length ? ', làm ' + x.tuan.map(function (d) { return DT_DOW[d] + (ct.indexOf(d) >= 0 ? ' (cách tuần)' : ''); }).join(', ') : ''); }
+        case 'gio_lam_viec': { var x = ccAppExtra(u).dept(e['Phòng ban'] || '', e['Mã NV'], refDate()); if (!x || !x.ca) return ''; var ct = x.ct || []; return x.ca.ten + ': ' + x.ca.vao + ' – ' + x.ca.ra + (x.tuan && x.tuan.length ? ', làm ' + x.tuan.map(function (d) { return DT_DOW[d] + (ct.indexOf(d) >= 0 ? ' (cách tuần)' : ''); }).join(', ') : ''); }
         case 'so_do_to_chuc': return dtOrg(u);
         case 'ngay_nghi_le': { var hs = holOf(ccOf(u), +R.slice(0, 4)); return hs.length ? '<ul>' + hs.map(function (h) { return '<li>' + esc(h.t || '') + (h.d ? ' – ' + vn(String(h.d).slice(0, 10)) : '') + '</li>'; }).join('') + '</ul>' : ''; }
         case 'ten_khoa': return k.ten || ''; case 'giang_vien': return k.gv || ''; case 'thoi_luong': return k.tl ? dtTlTxt(k) : '';

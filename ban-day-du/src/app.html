@@ -825,11 +825,11 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .don-chips .chip{flex:none;cursor:pointer;font-size:12.5px;padding:6px 11px;min-height:34px;border-color:var(--mline,#DFD8CC);background:var(--moff,#F3F0EA);color:var(--mtx)}
 .don-chips .chip.on{background:var(--m,#D95F18);border-color:var(--m,#D95F18);color:#fff}
 .don-chips .chip em{font-style:normal;opacity:.8;margin-left:4px;font-weight:500}
-.don-st-seg{display:flex;flex-wrap:nowrap;gap:4px;padding:4px;border-radius:12px;background:var(--moff,#F3F0EA);border:1px solid var(--mline,#E5DEC9);overflow-x:auto;scrollbar-width:none}
+.don-st-seg{display:flex;flex-wrap:nowrap;gap:2px;padding:4px;border-radius:12px;background:var(--moff,#F3F0EA);border:1px solid var(--mline,#E5DEC9);overflow-x:auto;scrollbar-width:none}
 .don-st-seg::-webkit-scrollbar{display:none}
-.don-st-seg button{flex:1 0 auto;min-height:34px;padding:4px 10px;border:0;border-radius:9px;background:none;font:600 12.5px/1.2 inherit;color:var(--mmut);cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.don-st-seg button{flex:1 0 auto;min-height:34px;padding:4px 6px;border:0;border-radius:9px;background:none;font:600 11.5px/1.2 inherit;color:var(--mmut);cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .15s}
 .don-st-seg button.on{background:var(--mcard,#fff);color:var(--m,#D95F18);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.don-st-seg button em{font-style:normal;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--m,#D95F18) 14%,transparent);color:var(--m,#D95F18);font-size:11px;font-weight:700}
+.don-st-seg button em{font-style:normal;padding:1px 5px;border-radius:999px;background:color-mix(in srgb,var(--m,#D95F18) 14%,transparent);color:var(--m,#D95F18);font-size:10.5px;font-weight:700}
 .mgr-fil-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mgr-fil-grid .mgr-nv-sel{grid-column:1/-1}
 .mgr-fil-grid select{width:100%;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid var(--mline,#DFD8CC);background:var(--moff,#F3F0EA);color:var(--mtx);font:600 13px/1.3 inherit;min-height:38px;text-overflow:ellipsis}
@@ -840,28 +840,28 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .du-bulk-bar{padding:10px 14px;border-radius:14px;background:var(--mws,#FFF5EE);border:1px solid color-mix(in srgb,var(--m,#D95F18) 28%,transparent)}
 .du-bulk-bar .du-bulk-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .du-bulk-bar .du-bulk-cnt{font-size:13px;font-weight:700;color:var(--mwt,#9A3B08)}
-.duyet-bd{margin-top:10px}
+.duyet-bd{margin-top:10px;display:block}
 .duyet-bd .kv2{margin-top:0}
 .duyet-ft{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .duyet-ft .duyet-acts{margin-top:0;order:1}
-.nvx-duyet .an-x{order:2;align-self:center;margin:0;padding:4px 8px;border:0;background:none;color:var(--mmut);font-size:12.5px;font-weight:500;text-decoration:none;opacity:.85}
+.nvx-duyet .an-x{order:2;align-self:center;margin:0;padding:4px 8px;border:0!important;background:none!important;box-shadow:none!important;color:var(--mmut);font-size:12.5px;font-weight:500;text-decoration:none;opacity:.85;white-space:nowrap}
 .nvx-duyet .an-x:hover{color:var(--merrt);text-decoration:underline;opacity:1}
 .don-quick{display:none}
 .du-ck{width:19px;height:19px;min-width:19px;min-height:19px;accent-color:var(--m,#d95f18);cursor:pointer}
-.nvx-don .an-x{color:var(--mmut);text-decoration:none;font-size:12px;opacity:.85;display:inline-block;padding:4px 2px;margin-top:2px}
+.nvx-don .an-x{color:var(--mmut);text-decoration:none;font-size:12px;opacity:.85;display:inline-block;padding:4px 2px;margin-top:2px;border:0!important;background:none!important}
 .nvx-don .an-x:hover{color:var(--merrt);text-decoration:underline;opacity:1}
-@media (max-width:899px){
-  .bp-don-fil select,.bp-don-fil input,.mgr-fil-grid select{font-size:13.5px!important;min-height:38px}
-}
-@media (min-width:720px){
-  .mgr-fil-grid{grid-template-columns:1fr 1fr 1fr}
-  .mgr-fil-grid .mgr-nv-sel{grid-column:auto}
-  .duyet-bd.has-side{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(250px,0.9fr);gap:18px;align-items:start;margin-top:12px}
-  .duyet-bd .dqp{margin-top:0}
-  .duyet-ft{flex-direction:row;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--mline);margin-top:14px}
-  .duyet-ft .duyet-acts{display:flex;gap:8px;margin-left:auto;order:0}
-  .duyet-ft .duyet-acts .btn{min-width:112px;min-height:40px}
-  .nvx-duyet .an-x{order:0;align-self:auto;padding:4px 2px}
+.nvx-wrap:not(.dk) .bp-don-fil select,.nvx-wrap:not(.dk) .bp-don-fil input,.nvx-wrap:not(.dk) .mgr-fil-grid select{font-size:13px!important;min-height:38px}
+@media (min-width:900px){
+  .nvx-wrap.dk .don-st-seg{gap:4px}
+  .nvx-wrap.dk .don-st-seg button{padding:4px 12px;font-size:13px;gap:6px}
+  .nvx-wrap.dk .mgr-fil-grid{grid-template-columns:1fr 1fr 1fr}
+  .nvx-wrap.dk .mgr-fil-grid .mgr-nv-sel{grid-column:auto}
+  .nvx-wrap.dk .duyet-bd.has-side{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(250px,0.9fr);gap:18px;align-items:start;margin-top:12px}
+  .nvx-wrap.dk .duyet-bd .dqp{margin-top:0}
+  .nvx-wrap.dk .duyet-ft{flex-direction:row;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--mline);margin-top:14px}
+  .nvx-wrap.dk .duyet-ft .duyet-acts{display:flex;gap:8px;margin-left:auto;order:0}
+  .nvx-wrap.dk .duyet-ft .duyet-acts .btn{min-width:112px;min-height:40px}
+  .nvx-wrap.dk .nvx-duyet .an-x{order:0;align-self:auto;padding:4px 2px}
 }
 @media (min-width:900px){
   body:has(.nvx-wrap.dk){background:var(--mbg)}
@@ -2313,8 +2313,8 @@ function nvView(st) {
     var fNGHI = NGHI.filter(stMatch), fXL = XL.filter(stMatch), fMINE = mine.filter(stMatch), fGL = GL.filter(stMatch);
     var mq = monthQuotaInfo(st, tIso.slice(0, 7));
     var quotaHtml = '';
-    if (mq.bsMax > 0) quotaHtml += quotaBadgeHtml('giải trình quên chấm / báo sai công', mq.bsUsed, mq.bsMax, mq.mm);
-    if (mq.xmMax > 0) quotaHtml += quotaBadgeHtml('xin đi muộn / về sớm', mq.xmUsed, mq.xmMax, mq.mm);
+    if (mq.bsMax > 0 && mq.bsUsed >= Math.max(1, mq.bsMax - 1)) quotaHtml += quotaBadgeHtml('giải trình quên chấm / báo sai công', mq.bsUsed, mq.bsMax, mq.mm);
+    if (mq.xmMax > 0 && mq.xmUsed >= Math.max(1, mq.xmMax - 1)) quotaHtml += quotaBadgeHtml('xin đi muộn / về sớm', mq.xmUsed, mq.xmMax, mq.mm);
     if (quotaHtml) quotaHtml = '<div class="nvx-qbadges don-qbadges-wrap">' + quotaHtml + '</div>';
 
     var CC_DON = st.don_cc || [];
