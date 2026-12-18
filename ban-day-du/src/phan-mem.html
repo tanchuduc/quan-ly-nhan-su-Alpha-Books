@@ -8086,7 +8086,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       selectBox('nDept', 'Phòng ban', [['', 'Tất cả phòng ban']].concat(depts().map(function (d) { return [d, d]; })), f.dept) +
       selectBox('nCv', 'Chức vụ', [['', 'Tất cả chức vụ']].concat(Object.keys(cvs).map(function (d) { return [d, d]; })), f.cv) +
       selectBox('nSt', 'Trạng thái', [['active', 'Đang làm (kể cả thai sản)'], ['working', 'Đang đi làm'], ['maternity', 'Nghỉ thai sản'], ['left', 'Đã nghỉ việc'], ['', 'Tất cả']], f.st) +
-      selectBox('nHd', 'Hợp đồng hiện tại', [['', 'Tất cả'], ['tv', 'Thử việc'], ['xd', 'Xác định thời hạn'], ['kxd', 'Không xác định thời hạn'], ['none', 'Không có / đã hết hạn']], f.hd) + '</div><div id="nArea"></div>';
+      selectBox('nHd', 'Hợp đồng hiện tại', [['', 'Tất cả'], ['tv', 'Thử việc'], ['xd', 'Xác định thời hạn'], ['kxd', 'Không xác định thời hạn'], ['none', 'Không có / đã hết hạn']], f.hd) + '</div><div id="nArea"><div class="card card-pad muted">Đang tải danh sách nhân sự…</div></div>';
   };
   BINDS.nv = function () {
     if (!$('#nArea')) return;
@@ -9882,7 +9882,7 @@ if (f.view === 'cv') {
       (khoiBoth() ? selectBox('nKh', 'Khối', [['', 'Tất cả khối'], ['Văn phòng', 'Khối văn phòng'], ['Sản xuất, vận hành', 'Khối sản xuất, vận hành']], f.kh || '') : (f.kh = '', '')) +
       selectBox('nDept', 'Phòng ban', [['', 'Tất cả phòng ban']].concat(depts().map(function (d) { return [d, d]; })), f.dept) +
       selectBox('nCv', 'Chức vụ', [['', 'Tất cả chức vụ']].concat(Object.keys(cvs).map(function (d) { return [d, d]; })), f.cv) +
-      selectBox('nHd', 'Hợp đồng hiện tại', [['', 'Tất cả'], ['tv', 'Thử việc'], ['xd', 'Xác định thời hạn'], ['kxd', 'Không xác định thời hạn'], ['none', 'Không có / đã hết hạn']], f.hd) + '</div><div id="nArea"></div>';
+      selectBox('nHd', 'Hợp đồng hiện tại', [['', 'Tất cả'], ['tv', 'Thử việc'], ['xd', 'Xác định thời hạn'], ['kxd', 'Không xác định thời hạn'], ['none', 'Không có / đã hết hạn']], f.hd) + '</div><div id="nArea"><div class="card card-pad muted">Đang tải danh sách nhân sự…</div></div>';
   };
   /* ---------- Chọn hiển thị: các trường có thể đưa ra bảng chính (xem + tải Excel) – anh yêu cầu 07/11 07:11 ---------- */
   var NV_COL_DEF = ['pb', 'vao', 'hd', 'sdt', 'hoso', 'acc', 'st', 'viec'];
@@ -32941,7 +32941,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
         var need = Object.keys(srv).filter(function (k) { return k.indexOf('kho:') < 0 && (SV.kv[k] !== srv[k].ver || (k.indexOf('unit:') === 0 && !byId[k.slice(5)]) || (k !== 'units' && SV_KEYS.indexOf(k) >= 0 && L[k] == null)); });
         if (srv.units && need.indexOf('units') < 0 && !(L.units || []).length) need.push('units');
         var got = {};
-        return need.reduce(function (pr, k) { return pr.then(function () { return svApi('kv?k=' + encodeURIComponent(k)).then(function (r) { if (!r.ok) throw new Error(r.loi || 'Không tải được ' + k); got[k] = { v: svDec(r.v, r.z), ver: r.ver }; }); }); }, Promise.resolve()).then(function () {
+        return Promise.all(need.map(function (k) { return svApi('kv?k=' + encodeURIComponent(k)).then(function (r) { if (!r.ok) throw new Error(r.loi || 'Không tải được ' + k); got[k] = { v: svDec(r.v, r.z), ver: r.ver }; }); })).then(function () {
           var w = [];
           if (got.settings) { var st = got.settings.v, keep = L.settings || {}; PQ_UI.forEach(function (x) { if (x in keep) st[x] = keep[x]; }); w.push(svRaw('settings', st)); L.settings = st; }
           if (got.done) { w.push(svRaw('done', got.done.v)); L.done = got.done.v; }

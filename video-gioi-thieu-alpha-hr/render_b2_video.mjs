@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const SKILL_ROOT = 'F:/1. Vibe Coding/Video-AI/.agents/skills/directing-stickman-videos';
 const require = createRequire(path.join(SKILL_ROOT, 'package.json'));
-const { createCanvas, loadImage, registerFont } = require('canvas');
+const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 
 const kit = await import('file:///' + path.join(SKILL_ROOT, 'scripts/b-code-motion-kit.mjs').replace(/\\/g, '/'));
 const {
@@ -15,8 +15,8 @@ const {
 } = kit;
 
 // Register Vietnamese-safe fonts
-registerFont(path.join(SKILL_ROOT, 'assets/fonts/NotoSans.ttf'), { family: 'NotoSansVN', weight: '600' });
-registerFont(path.join(SKILL_ROOT, 'assets/fonts/Nunito.ttf'), { family: 'NunitoVN', weight: '800' });
+GlobalFonts.registerFromPath(path.join(SKILL_ROOT, 'assets/fonts/NotoSans.ttf'), 'Noto Sans');
+GlobalFonts.registerFromPath(path.join(SKILL_ROOT, 'assets/fonts/Nunito.ttf'), 'NunitoVN');
 
 const W = 1280;
 const H = 720;
@@ -131,7 +131,46 @@ for (const m of SCENE_META) {
   for (const p of m.imgs) await getImg(p);
 }
 
-const paperCanvas = createWarmPaperGrain(W, H, 2026);
+// Pre-render clean warm paper background (#F4EFE4) with subtle organic grain
+const paperCanvas = createCanvas(W, H);
+{
+  const pctx = paperCanvas.getContext('2d');
+  pctx.fillStyle = '#F4EFE4';
+  pctx.fillRect(0, 0, W, H);
+  // Subtle warm paper speckles (deterministic)
+  let seed = 2026;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 2400; i++) {
+    const x = rnd() * W, y = rnd() * H;
+    pctx.fillStyle = rnd() > 0.5 ? 'rgba(130, 108, 82, 0.045)' : 'rgba(255, 255, 255, 0.14)';
+    pctx.fillRect(x, y, 2, 2);
+  }
+}
+
+function drawVNCaptionPill(ctx, text, cx = W / 2, cy = 664) {
+  if (!text) return;
+  ctx.save();
+  ctx.font = '600 26px "Noto Sans"';
+  const tw = ctx.measureText(text).width;
+  const pw = Math.min(W - 80, tw + 44);
+  const ph = 48;
+  ctx.shadowColor = 'rgba(35, 28, 20, 0.12)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#FFFDF8';
+  ctx.beginPath();
+  ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 24);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = '#DFD5C5';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = '#231F1D';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 1);
+  ctx.restore();
+}
 
 // Helper: rounded card with shadow & crisp photo
 function drawCardImage(ctx, img, x, y, w, h, alpha = 1, angle = 0) {
@@ -225,7 +264,7 @@ const ff = spawn('ffmpeg', [
   '-v', 'error', '-y',
   '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', '-',
   '-i', mixedWav,
-  '-c:v', 'h264_nvenc', '-preset', 'p4', '-cq', '20', '-pix_fmt', 'yuv420p',
+  '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-threads', '0', '-pix_fmt', 'yuv420p',
   '-c:a', 'aac', '-b:a', '192k', '-shortest',
   outMp4,
 ], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -249,14 +288,15 @@ for (let f = 0; f < totalFrames; f++) {
 
   // Soft warm accent wash on right
   const grad = ctx.createRadialGradient(920, 320, 40, 920, 320, 540);
-  grad.addColorStop(0, 'rgba(232, 98, 26, 0.08)');
+  grad.addColorStop(0, 'rgba(232, 98, 26, 0.07)');
   grad.addColorStop(1, 'rgba(232, 98, 26, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle Alpha Books logo top-right
+  // Subtle Alpha Books logo top-right (multiply blends cream box into paper)
   ctx.save();
-  ctx.globalAlpha = 0.88;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.92;
   ctx.drawImage(logoImg, W - 210, 22, 165, 45);
   ctx.restore();
 
@@ -265,7 +305,7 @@ for (let f = 0; f < totalFrames; f++) {
   ctx.save();
   ctx.globalAlpha = headIn;
   ctx.fillStyle = meta.accent;
-  ctx.font = '700 17px NotoSansVN';
+  ctx.font = '700 17px "Noto Sans"';
   ctx.fillText(meta.tag, 56, 58);
 
   ctx.fillStyle = '#231F1D';
@@ -309,7 +349,7 @@ for (let f = 0; f < totalFrames; f++) {
       ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.roundRect(-85, -34, 170, 68, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2B2622';
-      ctx.font = '700 18px NotoSansVN';
+      ctx.font = '700 18px "Noto Sans"';
       ctx.textAlign = 'center';
       ctx.fillText(p.txt, 0, 6);
       ctx.restore();
@@ -400,12 +440,12 @@ for (let f = 0; f < totalFrames; f++) {
     });
   }
 
-  // 4. Semantic B2 caption pill at bottom (safe zone y=662)
+  // 4. Semantic B2 caption pill at bottom (safe zone y=664)
   const capText = getActiveCaption(shot, t);
-  drawB2CaptionPill(ctx, capText, { cx: W / 2, cy: 664, fontSize: 27 });
+  drawVNCaptionPill(ctx, capText, W / 2, 664);
 
   // Write raw RGBA frame to ffmpeg
-  const buf = canvas.toBuffer('raw');
+  const buf = Buffer.from(canvas.data());
   if (!ff.stdin.write(buf)) {
     await new Promise(resolve => ff.stdin.once('drain', resolve));
   }
