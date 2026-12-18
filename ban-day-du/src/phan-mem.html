@@ -10297,10 +10297,12 @@ if (f.view === 'cv') {
       var pin = newPin();
       hashPin(u.id, id, pin).then(function (hs) {
         u.acc = u.acc || {}; u.acc[id] = { st: 'on', at: nowVn(), pinAt: nowVn(), pin: hs, why: '' }; save(k === 'grant' ? 'cấp mới' : 'đặt lại PIN'); if (wfOn(u)) wfPushPin(u, id, pin, e); /* 0.3.1: gửi PIN lên máy chủ chấm công */
-        $('#pinOut', m).innerHTML = '<div class="pin-box"><span>Mã PIN của ' + esc(shortName(e['Họ và tên'])) + '</span><b class="mono">' + pin.slice(0, 3) + ' ' + pin.slice(3) + '</b><small>Chỉ hiện <b>một lần</b>. Đưa trực tiếp cho nhân viên, không gửi qua nhóm chat chung. Nhân viên nên đổi PIN ở lần đăng nhập đầu.</small><button class="btn btn-sm" id="pinCopy">Sao chép</button></div>';
+        var pinMailBtn = (typeof SV !== 'undefined' && SV) ? '<button class="btn btn-sm btn-primary" id="pinMail"' + (anvEmpEmail(e) ? '' : ' disabled title="Chưa có email trong hồ sơ nhân sự"') + '>Gửi qua email</button>' : '';
+        $('#pinOut', m).innerHTML = '<div class="pin-box"><span>Mã PIN của ' + esc(shortName(e['Họ và tên'])) + '</span><b class="mono">' + pin.slice(0, 3) + ' ' + pin.slice(3) + '</b><small>Chỉ hiện <b>một lần</b>. Đưa trực tiếp cho nhân viên, không gửi qua nhóm chat chung. Nhân viên nên đổi PIN ở lần đăng nhập đầu.</small><div class="link-row" style="margin-top:6px;gap:6px"><button class="btn btn-sm" id="pinCopy">Sao chép</button>' + pinMailBtn + '</div></div>';
         $$('[data-ac]', m).forEach(function (x) { x.remove(); });
         var ie = $('#accInfo', m); if (ie) ie.outerHTML = infoHtml(u.acc[id]);
         $('#pinCopy', m).addEventListener('click', function () { try { navigator.clipboard.writeText('Tài khoản ' + id + ' – PIN ' + pin).then(function () { toast('Đã sao chép', 'ok'); }, function () { toast('Chưa sao chép tự động được – hãy chép tay', 'info'); }); } catch (er) { } });
+        var pm = $('#pinMail', m); if (pm) pm.addEventListener('click', function () { anvSendPinEmails([{ u: u, e: e, id: id, pin: pin }], function (sentCount) { if (sentCount) { pm.disabled = true; pm.textContent = 'Đã gửi email'; } }); });
         render();
       });
     });
@@ -10433,12 +10435,101 @@ if (f.view === 'cv') {
     var u = unitById(a.getAttribute('data-u')); if (!u) return; var call = wfOn(u) ? wfCall(u, 'mo-khoa', { ma: id }) : wfDemoGet('mo-khoa', { ma: id });
     call.then(function () { var sv = ANV_SV[u.id]; if (sv && sv.map[id]) { sv.map[id].lock_until = 0; sv.map[id].fail = 0; } log('Mở khóa tạm (nhập sai PIN) cho ' + id); toast('Đã mở khóa ' + id + ' – nhân viên đăng nhập lại được ngay', 'ok'); render(); }, function (er) { toast('Chưa mở khóa được', 'err', er.message); });
   };
+  function anvEmpEmail(e) {
+    var a = String((e && e['Email công ty']) || '').trim(), b = String((e && e['Email cá nhân']) || '').trim();
+    var ok = function (x) { return /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(x); };
+    return ok(a) ? a : ok(b) ? b : '';
+  }
+  function anvPinMailContent(u, e, id, pin) {
+    var link = anvLink(u) || location.origin, ten = (e && e['Họ và tên']) || id, pb = (e && e['Phòng ban']) || '';
+    var subject = '[' + shortUnit(u.name) + '] Thông tin đăng nhập App Nhân viên & Hướng dẫn sử dụng';
+    var lines = [
+      'Chào ' + ten + ',',
+      '',
+      'Phòng Nhân sự gửi bạn thông tin đăng nhập App Nhân viên (' + u.name + '):',
+      '',
+      '- Địa chỉ App: ' + link,
+      '- Mã nhân viên (Tên đăng nhập): ' + id,
+      '- Mã PIN: ' + pin
+    ];
+    if (pb) lines.push('- Bộ phận: ' + pb);
+    lines.push(
+      '',
+      'HƯỚNG DẪN ĐĂNG NHẬP NHANH:',
+      '1. Mở trình duyệt trên điện thoại hoặc máy tính, truy cập: ' + link + ' (có thể chọn "Thêm vào màn hình chính" để dùng như ứng dụng).',
+      '2. Nhập Mã NV (' + id + ') và Mã PIN 6 số ở trên, sau đó bấm "Đăng nhập".',
+      '3. Sau khi đăng nhập lần đầu, bạn vào mục Cá nhân → Đổi mã PIN để đổi sang mã PIN riêng của mình.',
+      '4. Xem hướng dẫn chi tiết cho nhân viên tại: ' + link.replace(/\/+$/, '') + '/huong-dan-nhan-vien',
+      '',
+      'Lưu ý: Vui lòng bảo mật mã PIN, không chia sẻ cho người khác.',
+      '',
+      'Trân trọng,',
+      'Phòng Nhân sự ' + shortUnit(u.name)
+    );
+    return { subject: subject, text: lines.join('\n') };
+  }
+  function anvSendPinEmails(items, onDone) {
+    if (typeof SV === 'undefined' || !SV) { toast('Gửi email tự động chỉ có ở bản đầy đủ', 'info'); return; }
+    var hasMail = [], noMail = [];
+    (items || []).forEach(function (x) { var em = anvEmpEmail(x.e); if (em) hasMail.push({ x: x, to: em }); else noMail.push(x); });
+    if (!hasMail.length) { toast('Chưa có email hợp lệ trong hồ sơ nhân sự', 'err', 'Bổ sung Email công ty hoặc Email cá nhân ở Danh sách nhân sự.'); return; }
+    mailLoad().then(function (c) {
+      if (!c || !c.on) {
+        var mm = modal('Chưa thiết lập gửi email tự động', '', '<p>Chưa gửi được email vì chưa cấu hình Resend. ' + (c && c.admin ? 'Thiết lập tại <b>Cài đặt → Gửi email tự động</b> rồi bấm gửi lại.' : 'Nhờ tài khoản Quản trị hệ thống thiết lập ở <b>Cài đặt → Gửi email tự động</b>.') + '</p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Để sau</button>' + (c && c.admin ? '<button class="btn btn-primary" id="anvMlGo">Mở Cài đặt</button>' : '') + '</div>', true);
+        var g = $('#anvMlGo', mm); if (g) g.addEventListener('click', function () { mm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); }); go('caidat'); setTimeout(function () { var el = $('#mailCard'); if (el) el.scrollIntoView({ block: 'start' }); }, 300); });
+        return;
+      }
+      var run = function () {
+        var b = busy('Đang gửi email mã PIN (0/' + hasMail.length + ')…'), sent = [], failed = [];
+        var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+        hasMail.reduce(function (p, it, idx) {
+          return p.then(function () {
+            var bEl = $('.busy-t'); if (bEl) bEl.textContent = 'Đang gửi email mã PIN (' + (idx + 1) + '/' + hasMail.length + ')…';
+            var msg = anvPinMailContent(it.x.u, it.x.e, it.x.id, it.x.pin);
+            return mailSend(it.to, msg.subject, msg.text).then(function (j) {
+              if (j && j.ok) sent.push(it);
+              else failed.push({ it: it, err: (j && j.loi) || 'Lỗi gửi email' });
+            }, function (er) {
+              failed.push({ it: it, err: (er && er.message) || 'Lỗi kết nối' });
+            }).then(function () {
+              return idx < hasMail.length - 1 ? wait(550) : null;
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          b.done();
+          if (sent.length) log('Gửi email mã PIN cho ' + sent.length + ' nhân sự (' + sent.map(function (s) { return s.x.id; }).slice(0, 10).join(', ') + (sent.length > 10 ? '…' : '') + ')');
+          if (!failed.length && !noMail.length) {
+            toast('Đã gửi ' + sent.length + ' email mã PIN', 'ok', sent.length === 1 ? 'Đã gửi tới ' + sent[0].to : '');
+          } else {
+            var desc = [];
+            if (noMail.length) desc.push('<p><b>Chưa có email (' + noMail.length + '):</b> ' + esc(noMail.map(function (x) { return (x.e['Họ và tên'] || x.id) + ' (' + x.id + ')'; }).join(', ')) + '</p>');
+            if (failed.length) desc.push('<p><b>Gửi lỗi (' + failed.length + '):</b> ' + esc(failed.map(function (f) { return f.it.x.id + ' – ' + f.err; }).join('; ')) + '</p>');
+            modal('Kết quả gửi email mã PIN', 'Đã gửi thành công ' + sent.length + '/' + items.length + ' nhân sự', desc.join('') + '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" data-close>Đóng</button></div>', true);
+          }
+          if (onDone) onDone(sent.length, failed.length);
+        });
+      };
+      if (hasMail.length > 1) {
+        confirmBox('Gửi mã PIN qua email cho ' + hasMail.length + ' nhân sự?', (noMail.length ? 'Lưu ý: ' + noMail.length + ' người chưa có email trong hồ sơ sẽ được bỏ qua. ' : '') + 'Mỗi người sẽ nhận email riêng kèm Mã NV, Mã PIN và hướng dẫn đăng nhập.', 'Gửi ' + hasMail.length + ' email', run);
+      } else {
+        run();
+      }
+    });
+  }
   function anvPinBox(list, title) {
-    // list: [{u, e, id, pin}] – hiện 1 lần, in phiếu cắt sẵn / tải Excel
+    // list: [{u, e, id, pin}] – hiện 1 lần, in phiếu cắt sẵn / tải Excel / gửi email
     var multi = list.some(function (x) { return x.u !== list[0].u; });
-    var m = modal(title, 'Mã PIN chỉ hiện một lần – in phiếu hoặc tải Excel ngay, đưa trực tiếp cho từng người', '<div class="notice warn" style="margin-bottom:10px">' + ic('info') + '<div>Đóng cửa sổ này là <b>không xem lại được</b> mã PIN. Không gửi qua nhóm chat chung. Nhân viên nên đổi PIN ở lần đăng nhập đầu.' + (list.some(function (x) { return x.u.source === 'sample' && !wfOn(x.u); }) ? '<br><b>Bản thử dữ liệu mẫu:</b> mã PIN này chỉ để xem cách làm – máy chủ bản thử luôn dùng PIN chung <b class="mono">123456</b>.' : '') + '</div></div>' +
+    var mailN = list.filter(function (x) { return !!anvEmpEmail(x.e); }).length;
+    var mailBtn = (typeof SV !== 'undefined' && SV) ? '<button class="btn btn-primary" id="anvMail"' + (mailN ? '' : ' disabled title="Chưa có email trong hồ sơ nhân sự"') + '>' + (list.length > 1 ? 'Gửi email (' + mailN + '/' + list.length + ')' : 'Gửi qua email') + '</button>' : '';
+    var m = modal(title, 'Mã PIN chỉ hiện một lần – gửi email, in phiếu hoặc tải Excel ngay', '<div class="notice warn" style="margin-bottom:10px">' + ic('info') + '<div>Đóng cửa sổ này là <b>không xem lại được</b> mã PIN. Không gửi qua nhóm chat chung. Nhân viên nên đổi PIN ở lần đăng nhập đầu.' + (list.some(function (x) { return x.u.source === 'sample' && !wfOn(x.u); }) ? '<br><b>Bản thử dữ liệu mẫu:</b> mã PIN này chỉ để xem cách làm – máy chủ bản thử luôn dùng PIN chung <b class="mono">123456</b>.' : '') + '</div></div>' +
       '<div class="anv-pins">' + list.map(function (x) { return '<div><b>' + esc(x.e['Họ và tên']) + '</b><span class="mono">' + esc(x.id) + '</span><em class="mono">' + x.pin.slice(0, 3) + ' ' + x.pin.slice(3) + '</em></div>'; }).join('') + '</div>' +
-      '<div class="link-row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="anvXl">' + ic('xuat', 14) + 'Tải Excel</button><button class="btn btn-primary" id="anvPr">' + ic('td_print', 14) + 'In phiếu PIN</button><button class="btn" data-close>Đã lưu, đóng</button></div>');
+      '<div class="link-row" style="justify-content:flex-end;margin-top:14px">' + mailBtn + '<button class="btn" id="anvXl">' + ic('xuat', 14) + 'Tải Excel</button><button class="btn ' + (mailBtn ? '' : 'btn-primary') + '" id="anvPr">' + ic('td_print', 14) + 'In phiếu PIN</button><button class="btn" data-close>Đã lưu, đóng</button></div>');
+    var mb = $('#anvMail', m);
+    if (mb) mb.addEventListener('click', function () {
+      anvSendPinEmails(list, function (sentCount, failCount) {
+        if (sentCount && !failCount) { mb.disabled = true; mb.textContent = 'Đã gửi (' + sentCount + ')'; }
+      });
+    });
     $('#anvPr', m).addEventListener('click', function () {
       var w = window.open('', '_blank'); if (!w) { toast('Trình duyệt chặn cửa sổ in', 'err', 'Cho phép cửa sổ bật lên rồi bấm lại.'); return; }
       w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Phiếu mã PIN app nhân viên</title><style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;margin:0;color:#111}.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.c{border:1px dashed #999;padding:12px 14px;break-inside:avoid;min-height:42mm;box-sizing:border-box}.c h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#3F6B35}.c b{font-size:15px}.c .k{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin-top:8px;font-size:13px}.c .pin{font:700 20px monospace;letter-spacing:.12em}.c small{display:block;margin-top:8px;font-size:10.5px;color:#555}</style></head><body><div class="g">' +
