@@ -1289,6 +1289,14 @@ const MIGRATE_V21 = [
   'CREATE TABLE IF NOT EXISTS don_cc (so TEXT NOT NULL, ma TEXT NOT NULL, PRIMARY KEY (so, ma))',
   'CREATE INDEX IF NOT EXISTS don_cc_ma ON don_cc(ma)'
 ];
+const MIGRATE_V22 = [
+  `CREATE TABLE IF NOT EXISTS mail_batch (id TEXT PRIMARY KEY, tao INTEGER NOT NULL, nguoi_ma TEXT, nguoi_ten TEXT, loai TEXT NOT NULL, tieu_de TEXT, cty TEXT, tong INTEGER NOT NULL DEFAULT 0, ok_n INTEGER NOT NULL DEFAULT 0, err_n INTEGER NOT NULL DEFAULT 0, skip_n INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS mail_batch_tao ON mail_batch(tao DESC)`,
+  `CREATE TABLE IF NOT EXISTS mail_log (id INTEGER PRIMARY KEY AUTOINCREMENT, batch_id TEXT, tao INTEGER NOT NULL, nguoi_ma TEXT, nguoi_ten TEXT, loai TEXT NOT NULL, cty TEXT, emp_id TEXT, emp_name TEXT, to_email TEXT NOT NULL, subject TEXT, has_attach INTEGER DEFAULT 0, status TEXT NOT NULL, error_msg TEXT, resend_id TEXT, delivery_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS mail_log_tao ON mail_log(tao DESC)`,
+  `CREATE INDEX IF NOT EXISTS mail_log_batch ON mail_log(batch_id, id)`,
+  `CREATE INDEX IF NOT EXISTS mail_log_to ON mail_log(to_email)`
+];
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1358,6 +1366,10 @@ async function ensureSchema(db) {
   if (sv < 21) {
     for (const sql of MIGRATE_V21) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '21') ON CONFLICT(k) DO UPDATE SET v = '21'").run();
+  }
+  if (sv < 22) {
+    for (const sql of MIGRATE_V22) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '22') ON CONFLICT(k) DO UPDATE SET v = '22'").run();
   }
   schemaOk = true;
 }
@@ -2297,7 +2309,7 @@ async function api(req, env, url) {
 
       return json({ ok: true });
     }
-    const QS = /^(du-lieu|kv|kv-xoa|nhat-ky|theme)$/.test(r) ? await qtScope(db, U) : null; // 20/11/2026 1.0.3
+    const QS = /^(du-lieu|kv|kv-xoa|nhat-ky|theme|email-log|email-sync|email-pull)$/.test(r) ? await qtScope(db, U) : null; // 20/11/2026 1.0.3
     if (QS && QS.none) return bad('Tài khoản chưa được gán vai trò trong Phân quyền tài khoản – nhờ Quản trị hệ thống gán vai trò.', 403);
     if (r === 'theme') {
       if (!QS || !QS.sys) return bad('Chỉ Quản trị hệ thống mới có quyền cấu hình giao diện theo mùa.', 403);
@@ -2362,6 +2374,41 @@ async function api(req, env, url) {
       }
       return json({ ok: true, on: !!(cfg.mail_key && cfg.mail_from), key: cfg.mail_key ? 're_…' + String(cfg.mail_key).slice(-4) : '', from: cfg.mail_from || '', name: cfg.mail_name || '', reply: cfg.mail_reply || '', dom: dom, autoDom: !!autoDom, admin: !!U.sys });
     }
+    const mailCleanStr = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
+    const mailTypeNorm = v => ['pin', 'thuviec', 'tuyendung', 'test', 'khac'].includes(String(v || '')) ? String(v) : 'khac';
+    async function recordMailLog(opts) {
+      const loai = mailTypeNorm(opts.loai);
+      const batchId = mailCleanStr(opts.batchId, 64) || ('mb_' + now + '_' + randHex(4));
+      const cty = mailCleanStr(opts.cty, 120);
+      const tieuDe = mailCleanStr(opts.batchTitle || opts.subject, 250);
+      const st = opts.status === 'ok' ? 'ok' : (opts.status === 'skip' ? 'skip' : 'err');
+      try {
+        await db.prepare('INSERT OR IGNORE INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)')
+          .bind(batchId, now, U.ma || '', U.ten || '', loai, tieuDe, cty, Math.max(1, Number(opts.tong || 1))).run();
+        await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(batchId, now, U.ma || '', U.ten || '', loai, cty, mailCleanStr(opts.empId, 60), mailCleanStr(opts.empName, 120), mailCleanStr(opts.to, 200), mailCleanStr(opts.subject, 250), Number(opts.hasAttach || 0), st, mailCleanStr(opts.error, 400), mailCleanStr(opts.resendId, 120)).run();
+        const col = st === 'ok' ? 'ok_n' : (st === 'skip' ? 'skip_n' : 'err_n');
+        await db.prepare(`UPDATE mail_batch SET ${col} = ${col} + 1 WHERE id = ?`).bind(batchId).run();
+      } catch (e) { /* không làm hỏng luồng gửi thư nếu ghi log lỗi */ }
+      return batchId;
+    }
+    if (r === 'email-batch' && req.method === 'POST') {
+      const batchId = mailCleanStr(body.batchId, 64) || ('mb_' + now + '_' + randHex(4));
+      const loai = mailTypeNorm(body.loai);
+      const tieuDe = mailCleanStr(body.tieuDe, 250) || 'Gửi email';
+      const cty = mailCleanStr(body.cty, 120);
+      const skips = Array.isArray(body.skips) ? body.skips.slice(0, 500) : [];
+      const tong = Math.max(skips.length, Number(body.tong || 0));
+      await db.prepare('INSERT OR IGNORE INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)')
+        .bind(batchId, now, U.ma || '', U.ten || '', loai, tieuDe, cty, tong).run();
+      for (const s of skips) {
+        if (!s) continue;
+        await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+          .bind(batchId, now, U.ma || '', U.ten || '', loai, cty, mailCleanStr(s.empId, 60), mailCleanStr(s.empName, 120), '', tieuDe, 'skip', mailCleanStr(s.reason || 'Chưa có email trong hồ sơ', 250), '').run();
+      }
+      if (skips.length) await db.prepare('UPDATE mail_batch SET skip_n = skip_n + ? WHERE id = ?').bind(skips.length, batchId).run();
+      return json({ ok: true, batchId });
+    }
     if (r === 'email-gui' && req.method === 'POST') {
       if (!cfg.mail_key || !cfg.mail_from) return bad('Chưa thiết lập gửi email tự động. Vào Cài đặt → Gửi email tự động.');
       const to = String(body.to || '').trim(); if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(to)) return bad('Email người nhận chưa đúng.');
@@ -2371,12 +2418,122 @@ async function api(req, env, url) {
       const msg = { from: cfg.mail_name ? cfg.mail_name + ' <' + cfg.mail_from + '>' : cfg.mail_from, to: [to], subject, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
       if (cfg.mail_reply) msg.reply_to = cfg.mail_reply;
       // 1.0.10: tệp đính kèm (phiếu đánh giá thử việc…) – tối đa 3 tệp, tổng ~3 MB
-      if (Array.isArray(body.files) && body.files.length) { const fs2 = body.files.slice(0, 3).filter(f => f && f.name && typeof f.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(f.data)); if (fs2.reduce((t, f) => t + f.data.length, 0) > 4200000) return bad('Tệp đính kèm quá lớn (tối đa khoảng 3 MB).'); if (fs2.length) msg.attachments = fs2.map(f => ({ filename: String(f.name).replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 120), content: f.data })); }
+      let attachCount = 0;
+      if (Array.isArray(body.files) && body.files.length) { const fs2 = body.files.slice(0, 3).filter(f => f && f.name && typeof f.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(f.data)); if (fs2.reduce((t, f) => t + f.data.length, 0) > 4200000) return bad('Tệp đính kèm quá lớn (tối đa khoảng 3 MB).'); if (fs2.length) { msg.attachments = fs2.map(f => ({ filename: String(f.name).replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 120), content: f.data })); attachCount = fs2.length; } }
+      const logMeta = { batchId: body.batchId, batchTitle: body.batchTitle, loai: body.loai, cty: body.cty, empId: body.empId, empName: body.empName, to, subject, hasAttach: attachCount };
       let rs, j = {};
       try { rs = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.mail_key, 'content-type': 'application/json' }, body: JSON.stringify(msg) }); j = await rs.json().catch(() => ({})); }
-      catch (e) { return bad('Không kết nối được Resend. Thử lại sau ít phút.', 502); }
-      if (!rs.ok) return bad('Resend chưa gửi được: ' + String(j.message || j.name || ('mã ' + rs.status)).slice(0, 300), 502);
-      return json({ ok: true, id: j.id || '' });
+      catch (e) {
+        const errTxt = 'Không kết nối được Resend. Thử lại sau ít phút.';
+        await recordMailLog({ ...logMeta, status: 'err', error: errTxt });
+        return bad(errTxt, 502);
+      }
+      if (!rs.ok) {
+        const errTxt = 'Resend chưa gửi được: ' + String(j.message || j.name || ('mã ' + rs.status)).slice(0, 300);
+        await recordMailLog({ ...logMeta, status: 'err', error: errTxt });
+        return bad(errTxt, 502);
+      }
+      const batchId = await recordMailLog({ ...logMeta, status: 'ok', resendId: j.id || '' });
+      return json({ ok: true, id: j.id || '', batchId });
+    }
+    if (r === 'email-log' && req.method === 'GET') {
+      if (QS.none) return bad('Tài khoản chưa được gán vai trò.', 403);
+      const mode = String(url.searchParams.get('mode') || 'batches');
+      const batchId = mailCleanStr(url.searchParams.get('batchId'), 64);
+      const loai = mailCleanStr(url.searchParams.get('loai'), 30);
+      const st = mailCleanStr(url.searchParams.get('status'), 30);
+      const q = mailCleanStr(url.searchParams.get('q'), 100).toLowerCase();
+      const scopeWhere = QS.sys ? '1=1' : 'nguoi_ma = ?';
+      const scopeBind = QS.sys ? [] : [U.ma || ''];
+      const stRow = await db.prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('ok','delivered') THEN 1 ELSE 0 END) AS ok_n, SUM(CASE WHEN status IN ('err','bounced','complained') THEN 1 ELSE 0 END) AS err_n, SUM(CASE WHEN status = 'skip' THEN 1 ELSE 0 END) AS skip_n FROM mail_log WHERE ${scopeWhere}`).bind(...scopeBind).first();
+      const stats = { total: Number(stRow && stRow.total || 0), ok: Number(stRow && stRow.ok_n || 0), err: Number(stRow && stRow.err_n || 0), skip: Number(stRow && stRow.skip_n || 0) };
+      if (mode === 'batches' && !batchId) {
+        const conds = [scopeWhere], binds = [...scopeBind];
+        if (loai) { conds.push('loai = ?'); binds.push(loai); }
+        if (st === 'ok') conds.push('ok_n > 0 AND err_n = 0');
+        else if (st === 'err') conds.push('err_n > 0');
+        else if (st === 'skip') conds.push('skip_n > 0');
+        if (q) { conds.push('(LOWER(COALESCE(tieu_de,"")) LIKE ? OR LOWER(COALESCE(nguoi_ten,"")) LIKE ? OR LOWER(COALESCE(cty,"")) LIKE ?)'); const lk = '%' + q + '%'; binds.push(lk, lk, lk); }
+        const list = (await db.prepare(`SELECT id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n FROM mail_batch WHERE ${conds.join(' AND ')} ORDER BY tao DESC LIMIT 150`).bind(...binds).all()).results;
+        return json({ ok: true, mode: 'batches', stats, list });
+      }
+      const conds = [scopeWhere], binds = [...scopeBind];
+      if (batchId) { conds.push('batch_id = ?'); binds.push(batchId); }
+      if (loai) { conds.push('loai = ?'); binds.push(loai); }
+      if (st === 'ok') conds.push("status IN ('ok','delivered')");
+      else if (st === 'err') conds.push("status IN ('err','bounced','complained','delayed')");
+      else if (st) { conds.push('status = ?'); binds.push(st); }
+      if (q) { conds.push('(LOWER(COALESCE(emp_id,"")) LIKE ? OR LOWER(COALESCE(emp_name,"")) LIKE ? OR LOWER(COALESCE(to_email,"")) LIKE ? OR LOWER(COALESCE(subject,"")) LIKE ?)'); const lk = '%' + q + '%'; binds.push(lk, lk, lk, lk); }
+      const list = (await db.prepare(`SELECT id, batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, delivery_at FROM mail_log WHERE ${conds.join(' AND ')} ORDER BY id DESC LIMIT 300`).bind(...binds).all()).results;
+      return json({ ok: true, mode: 'items', stats, list });
+    }
+    if (r === 'email-sync' && req.method === 'POST') {
+      if (QS.none) return bad('Tài khoản chưa được gán vai trò.', 403);
+      if (!cfg.mail_key) return bad('Chưa có khóa API Resend.');
+      const ids = Array.isArray(body.ids) ? body.ids.map(x => Number(x)).filter(x => Number.isInteger(x) && x > 0).slice(0, 20) : [];
+      if (!ids.length) return json({ ok: true, updated: 0 });
+      const ph = ids.map(() => '?').join(',');
+      const rows = (await db.prepare(`SELECT id, resend_id, status, nguoi_ma FROM mail_log WHERE id IN (${ph}) AND resend_id <> ''`).bind(...ids).all()).results
+        .filter(row => QS.sys || row.nguoi_ma === (U.ma || ''));
+      let updated = 0;
+      const mapEv = { delivered: 'delivered', bounced: 'bounced', delivery_delayed: 'delayed', complained: 'complained' };
+      for (const row of rows) {
+        try {
+          const rs = await fetch('https://api.resend.com/emails/' + encodeURIComponent(row.resend_id), { headers: { authorization: 'Bearer ' + cfg.mail_key } });
+          if (!rs.ok) continue;
+          const j = await rs.json().catch(() => ({}));
+          const ev = String(j.last_event || '').toLowerCase();
+          const nextSt = mapEv[ev] || (ev === 'sent' ? 'ok' : row.status);
+          const errMsg = nextSt === 'bounced' ? ('Email bị trả lại (bounced)' + (j.bounce_type ? ': ' + j.bounce_type : '')) : (nextSt === 'complained' ? 'Người nhận đánh dấu spam' : '');
+          if (nextSt !== row.status || !row.delivery_at) {
+            await db.prepare('UPDATE mail_log SET status = ?, delivery_at = ?, error_msg = CASE WHEN ? <> "" THEN ? ELSE error_msg END WHERE id = ?')
+              .bind(nextSt, now, errMsg, errMsg, row.id).run();
+            updated++;
+          }
+        } catch (e) { /* bỏ qua lỗi mạng từng dòng */ }
+      }
+      return json({ ok: true, updated });
+    }
+    if (r === 'email-pull' && req.method === 'POST') {
+      if (!QS.sys) return bad('Chỉ Quản trị hệ thống mới có quyền kéo lịch sử từ Resend.', 403);
+      if (!cfg.mail_key) return bad('Chưa có khóa API Resend.');
+      let rs, j = {};
+      try {
+        rs = await fetch('https://api.resend.com/emails?limit=100', { headers: { authorization: 'Bearer ' + cfg.mail_key } });
+        j = await rs.json().catch(() => ({}));
+      } catch (e) {
+        return bad('Không kết nối được Resend.', 502);
+      }
+      if (!rs.ok) return bad('Resend không cho phép đọc danh sách (' + (j.message || ('mã ' + rs.status)) + '). Nếu khóa API đang ở quyền Sending-only thì chỉ theo dõi được các thư gửi từ sau khi cập nhật.', 502);
+      const list = Array.isArray(j.data) ? j.data : [];
+      if (!list.length) return json({ ok: true, added: 0, total: 0 });
+      const existing = new Set((await db.prepare("SELECT resend_id FROM mail_log WHERE resend_id <> ''").all()).results.map(x => x.resend_id));
+      const mapEv = { delivered: 'delivered', bounced: 'bounced', delivery_delayed: 'delayed', complained: 'complained' };
+      const guessLoai = sub => {
+        const s = String(sub || '').toLowerCase();
+        if (s.includes('mã pin') || s.includes('ma pin') || s.includes('đăng nhập app')) return 'pin';
+        if (s.includes('thử việc')) return 'thuviec';
+        if (s.includes('thư thử')) return 'test';
+        if (s.includes('phỏng vấn') || s.includes('nhận việc') || s.includes('ứng tuyển')) return 'tuyendung';
+        return 'khac';
+      };
+      const newItems = list.filter(x => x && x.id && !existing.has(x.id));
+      if (!newItems.length) return json({ ok: true, added: 0, total: list.length });
+      const batchId = 'pull_' + now + '_' + randHex(3);
+      let okN = 0, errN = 0;
+      for (const item of newItems) {
+        const ev = String(item.last_event || '').toLowerCase();
+        const st = mapEv[ev] || 'ok';
+        if (st === 'bounced' || st === 'complained') errN++; else okN++;
+        const to = Array.isArray(item.to) ? item.to.join(', ') : String(item.to || '');
+        const ts = item.created_at ? (Date.parse(item.created_at) || now) : now;
+        const loai = guessLoai(item.subject);
+        await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, delivery_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)')
+          .bind(batchId, ts, U.ma || '', 'Đồng bộ từ Resend', loai, '', '', '', mailCleanStr(to, 200), mailCleanStr(item.subject, 250), st, st === 'bounced' ? 'Email bị trả lại (bounced)' : '', mailCleanStr(item.id, 120), now).run();
+      }
+      await db.prepare('INSERT INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)')
+        .bind(batchId, now, U.ma || '', U.ten || 'Hệ thống', 'khac', 'Đồng bộ lịch sử cũ từ Resend (' + newItems.length + ' thư)', '', newItems.length, okN, errN).run();
+      return json({ ok: true, added: newItems.length, total: list.length });
     }
     const kskOk = QS && (QS.sys || QS.q.ksk === 'x' || QS.q.ksk === 's'), kskFile = x => { if (x.k.indexOf('kho:') !== 0 || !x.meta) return false; try { return (typeof x.meta === 'string' ? JSON.parse(x.meta) : x.meta).kho === 'ksk'; } catch (e) { return false; } }; // 10/12/2026 1.0.11: file giấy khám sức khỏe – chỉ tài khoản có quyền Khám sức khỏe định kỳ
     if (r === 'du-lieu') return json({ ok: true, now, list: (await db.prepare('SELECT k, ver, at, nguoi, z, meta, size FROM qt_kv ORDER BY k').all()).results.filter(x => !(x.k.indexOf('unit:') === 0 && !QS.unitOk(x.k.slice(5))) && !(kskFile(x) && !kskOk)).map(x => ({ ...x, ver: QS.pb.length && x.k.indexOf('unit:') === 0 ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null })) }); // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
