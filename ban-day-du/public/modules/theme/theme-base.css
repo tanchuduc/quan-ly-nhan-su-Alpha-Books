@@ -107,6 +107,14 @@
   filter: drop-shadow(0 6px 12px rgba(68, 8, 16, 0.42));
 }
 
+.ab-hero-wish-art.framed {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 3px;
+  border: 1.5px solid rgba(255, 232, 168, 0.78);
+  box-shadow: 0 6px 14px rgba(68, 8, 16, 0.28);
+}
+
 .nvx-wrap.dk .ab-hero-wish {
   margin-top: 6px;
   padding: 14px 22px;
@@ -194,9 +202,219 @@
   .ab-global-snow,
   .ab-string-lights,
   .ab-hero-wish,
+  .ab-event-banner,
   .ab-santa-hat,
   .ab-band-snowman,
   .ab-hub-art {
     display: none !important;
   }
+}
+
+/* ============================================================================
+   Modern Editorial Card Layout (newyear-2027, alpha-birthday-2027, tet-2027)
+   - Clean light header (no full-bleed dark/red slab, no Christmas lights)
+   - Standalone Hero Event Banner Card with seamless blended artwork
+   - Clock moved cleanly inside "Chấm công hôm nay" card
+   ============================================================================ */
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx:has(.nvx-hero) .nvx-sb {
+  background: var(--bg-app, #FAF7F2) !important;
+  color: #1E1C1A !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero.sang,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero.chieu,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero.night,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-wrap.dk .nvx-hero,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-wrap.dk .nvx-hero.sang,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-wrap.dk .nvx-hero.chieu,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-wrap.dk .nvx-hero.night {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #1E1C1A !important;
+  padding: 12px 16px 14px !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-wrap.dk .nvx-hero {
+  padding: 20px 32px 16px !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero > .nvx-scene,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .r2,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .r3,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .ab-hero-wish,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero > .ab-string-lights {
+  display: none !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .r1 {
+  align-items: center;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .d {
+  color: #6B6560 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  font-weight: 500;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero h1 {
+  color: #1E1C1A !important;
+  text-shadow: none !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .sub {
+  color: #6B6560 !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .nvx-avi {
+  background: var(--alpha-orange-soft, #FFF0E5) !important;
+  color: var(--alpha-orange, #C84E14) !important;
+  border: 1.5px solid var(--border-subtle, #EAE2DC) !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .nvx-bell,
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .nvx-help {
+  background: #FFFFFF !important;
+  color: #1E1C1A !important;
+  border: 1px solid var(--border-subtle, #EAE2DC) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-hero .nvx-bell i {
+  border-color: #FFFFFF !important;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-main.up {
+  margin-top: 0 !important;
+}
+
+/* Standalone Hero Event Banner Card */
+.ab-event-banner {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  min-height: 152px;
+  display: flex;
+  align-items: center;
+  background: var(--ab-eb-bg, #E26720);
+  box-shadow: 0 12px 28px -12px var(--ab-eb-shadow, rgba(168, 61, 13, 0.35));
+  margin-top: 4px;
+}
+
+.nvx-wrap.dk .ab-event-banner {
+  min-height: 184px;
+  border-radius: 22px;
+}
+
+.ab-eb-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ab-eb-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--ab-eb-scrim, linear-gradient(90deg, #E26720 0%, rgba(226, 103, 32, 0.92) 38%, rgba(226, 103, 32, 0) 68%));
+}
+
+.ab-eb-tx {
+  position: relative;
+  z-index: 2;
+  max-width: 58%;
+  padding: 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nvx-wrap.dk .ab-eb-tx {
+  max-width: 54%;
+  padding: 26px 28px;
+  gap: 6px;
+}
+
+.ab-eb-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ab-eb-title, #FFFFFF);
+}
+
+.nvx-wrap.dk .ab-eb-title {
+  font-size: 26px;
+}
+
+.ab-eb-accent {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ab-eb-accent, #FFE5A2);
+}
+
+.ab-eb-accent.big-year {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.nvx-wrap.dk .ab-eb-accent.big-year {
+  font-size: 40px;
+}
+
+.ab-eb-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--ab-eb-sub, rgba(255, 255, 255, 0.94));
+}
+
+.nvx-wrap.dk .ab-eb-sub {
+  font-size: 14px;
+}
+
+/* Clock moved inside Check-in Card */
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-punch > .nvx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+:root:is([data-season="newyear-2027"], [data-season="alpha-birthday-2027"], [data-season="tet-2027"]) .nvx-punch > .nvx-row .pill {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ab-punch-clk-wrap {
+  margin: 8px 0 10px;
+}
+
+.ab-punch-clk {
+  display: block;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #1E1C1A;
+}
+
+.ab-punch-sub {
+  font-size: 13px;
+  color: #62585B;
+  margin-top: 2px;
 }

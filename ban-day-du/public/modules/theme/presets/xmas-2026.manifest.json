@@ -1,0 +1,31 @@
+{
+  "id": "xmas-2026",
+  "name": "Giáng sinh 2026 · Đỏ & Trắng (Alpha Books)",
+  "version": "1.0.0",
+  "packagedAt": "2026-12-18",
+  "scope": "employee-app-only",
+  "appearanceMode": "light-only-with-auto-restore",
+  "defaultBanner": {
+    "title": "Giáng sinh an lành",
+    "message": "Giáng sinh an lành - Cùng Alpha lan tỏa tri thức & yêu thương"
+  },
+  "files": {
+    "config": "src/theme-config.js",
+    "engine": "public/modules/theme/theme-engine.js",
+    "adminUi": "public/modules/theme/theme-admin.js",
+    "baseCss": "public/modules/theme/theme-base.css",
+    "presetCss": "public/modules/theme/presets/xmas-2026.css",
+    "effects": [
+      "public/modules/theme/effects/snow.js",
+      "public/modules/theme/effects/lights.js"
+    ],
+    "assets": [
+      "public/modules/theme/assets/xmas-books-tree.png",
+      "public/modules/theme/assets/red-snowflake-bg.jpg",
+      "public/modules/theme/assets/santa-hat.svg",
+      "public/modules/theme/assets/snowman.svg",
+      "public/modules/theme/assets/pine-branch.svg"
+    ]
+  },
+  "reusableForNextYear": "Chỉ cần đổi lịch startDate/endDate trong /quan-tri -> Cài đặt -> Giao diện App Nhân viên theo mùa."
+}

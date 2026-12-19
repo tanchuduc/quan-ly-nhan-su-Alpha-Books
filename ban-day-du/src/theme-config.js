@@ -2,9 +2,46 @@
 const VN_OFFSET_MS = 7 * 3600 * 1000;
 
 export const THEME_PRESET_META = [
-  { id: 'default', label: 'Mặc định Alpha Books', description: 'Giao diện tiêu chuẩn quanh năm' },
-  { id: 'xmas-2026', label: 'Giáng sinh 2026 · Đỏ & Trắng', description: 'Giao diện sáng, đỏ Giáng sinh và sách quà tặng Alpha Books' }
-  // Sẵn sàng mở rộng: { id: 'tet-2027', label: 'Tết Nguyên Đán 2027', ... }, { id: 'alpha-birthday', ... }
+  {
+    id: 'default',
+    label: 'Mặc định Alpha Books',
+    description: 'Giao diện tiêu chuẩn quanh năm',
+    defaultMessage: '',
+    defaultSchedule: { startDate: '2026-12-20', endDate: '2026-12-26' },
+    effectLabel: 'Hiệu ứng lễ hội nhẹ'
+  },
+  {
+    id: 'xmas-2026',
+    label: 'Giáng sinh 2026 · Đỏ & Trắng',
+    description: 'Giao diện sáng, đỏ Giáng sinh, tuyết rơi và sách quà tặng Alpha Books',
+    defaultMessage: 'Giáng sinh an lành - Cùng Alpha lan tỏa tri thức & yêu thương',
+    defaultSchedule: { startDate: '2026-12-18', endDate: '2026-12-27' },
+    effectLabel: 'Tuyết rơi nhẹ & đèn Giáng sinh'
+  },
+  {
+    id: 'newyear-2027',
+    label: 'Tết Dương lịch 2027',
+    description: 'Vàng champagne sang trọng, pháo hoa vàng kim & chồng sách đón năm mới',
+    defaultMessage: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
+    defaultSchedule: { startDate: '2026-12-28', endDate: '2027-01-03' },
+    effectLabel: 'Pháo hoa vàng kim & kim tuyến'
+  },
+  {
+    id: 'alpha-birthday-2027',
+    label: 'Sinh nhật Alpha Books · Tháng 1/2027',
+    description: 'Cam Alpha rực rỡ, bánh sinh nhật tri thức, bóng bay & pháo giấy',
+    defaultMessage: 'Mừng sinh nhật Alpha Books - Cùng nhau viết tiếp hành trình tri thức.',
+    defaultSchedule: { startDate: '2027-01-04', endDate: '2027-01-22' },
+    effectLabel: 'Pháo giấy rực rỡ & ánh kim lấp lánh'
+  },
+  {
+    id: 'tet-2027',
+    label: 'Tết Âm lịch · Xuân 2027',
+    description: 'Đỏ son hoàng gia, mai đào khoe sắc, bánh chưng & lì xì khai xuân',
+    defaultMessage: 'Chúc mừng năm mới - Khai xuân tri thức, đón năm an vui.',
+    defaultSchedule: { startDate: '2027-01-25', endDate: '2027-02-14' },
+    effectLabel: 'Cánh hoa mai vàng & hoa đào rơi'
+  }
 ];
 
 export const THEME_PRESETS = THEME_PRESET_META.map(p => p.id);

@@ -3899,9 +3899,9 @@ export default {
         const seasonAttr = pubTheme.active && pubTheme.preset !== 'default' ? ' data-season="' + htmlEsc(pubTheme.preset) + '"' : '';
         if (seasonAttr) html = html.replace(/<html([^>]*)>/i, '<html$1' + seasonAttr + '>');
         const presetCss = pubTheme.active && pubTheme.preset !== 'default'
-          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-7">\n'
+          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-8">\n'
           : '';
-        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-5">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-7">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-7"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-5"></script>\n</head>');
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-5">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-8">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-8"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-5"></script>\n</head>');
       }
       if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có

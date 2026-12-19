@@ -29,4 +29,7 @@ test('invalid date/order rejected, omitted current config safe', () => {
   assert.equal(validateThemeInput({ ...config, schedule: { startDate: '2026-02-30', endDate: '2026-12-26' } }).ok, false);
   assert.equal(validateThemeInput({ ...config, schedule: { startDate: '2026-12-27', endDate: '2026-12-26' } }).ok, false);
   assert.equal(validateThemeInput({ preset: 'xmas-2026', mode: 'manual' }).ok, true);
+  assert.equal(validateThemeInput({ preset: 'newyear-2027', mode: 'scheduled', schedule: { startDate: '2026-12-28', endDate: '2027-01-03' } }).ok, true);
+  assert.equal(validateThemeInput({ preset: 'alpha-birthday-2027', mode: 'scheduled', schedule: { startDate: '2027-01-04', endDate: '2027-01-22' } }).ok, true);
+  assert.equal(validateThemeInput({ preset: 'tet-2027', mode: 'scheduled', schedule: { startDate: '2027-01-25', endDate: '2027-02-14' } }).ok, true);
 });

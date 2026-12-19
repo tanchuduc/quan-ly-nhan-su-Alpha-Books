@@ -6096,7 +6096,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       window.AlphaThemeAdmin.mount('#seasonThemeMount');
     } else if (!document.querySelector('script[data-ab-theme-admin]')) {
       var ts = document.createElement('script');
-      ts.src = '/modules/theme/theme-admin.js?v=1';
+      ts.src = '/modules/theme/theme-admin.js?v=3';
       ts.setAttribute('data-ab-theme-admin', '1');
       ts.onload = function () { if (window.AlphaThemeAdmin) window.AlphaThemeAdmin.mount('#seasonThemeMount'); };
       document.head.appendChild(ts);

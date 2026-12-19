@@ -1,15 +1,115 @@
-// Alpha Books HRM — Employee App Seasonal Theme Engine (Minimal-Invasive Red & White Christmas)
+// Alpha Books HRM — Employee App Seasonal Theme Engine (Multi-Preset: Christmas, Birthday, Tet)
 (function () {
   const STORAGE_PREFIX = 'alpha.hrm.season.v1.';
-  const DEFAULT_WISH = 'Giáng sinh an lành - Cùng Alpha lan tỏa tri thức & yêu thương';
   const loadedPresets = new Set();
+
+  const TREE_SVG =
+    '<svg class="ab-wish-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M12 2.5L13.2 5.2L16 5.6L13.9 7.5L14.5 10.2L12 8.8L9.5 10.2L10.1 7.5L8 5.6L10.8 5.2L12 2.5Z" fill="#FFE8A8"/>' +
+      '<path d="M12 7L6.5 14H9.4L5.5 19.2H18.5L14.6 14H17.5L12 7Z" fill="#3FA365" stroke="#FFE8A8" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<rect x="10.6" y="19.2" width="2.8" height="2.8" rx="0.6" fill="#D4A437"/>' +
+    '</svg>';
+
+  const CAKE_SVG =
+    '<svg class="ab-wish-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<rect x="4" y="12" width="16" height="8" rx="2" fill="#FFE8A8" stroke="#FFFFFF" stroke-width="1.2"/>' +
+      '<path d="M4 15C6 16.8 8 16.8 10 15C12 16.8 14 16.8 16 15C18 16.8 19 16.8 20 15" stroke="#D95F18" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<rect x="11" y="7" width="2" height="5" rx="0.8" fill="#FFFFFF"/>' +
+      '<path d="M12 3C13.3 4.8 13.5 6 12 7C10.5 6 10.7 4.8 12 3Z" fill="#F2C94C"/>' +
+    '</svg>';
+
+  const BLOSSOM_SVG =
+    '<svg class="ab-wish-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<circle cx="12" cy="6.5" r="3.2" fill="#FFE5A2"/>' +
+      '<circle cx="17.2" cy="10.2" r="3.2" fill="#FFE5A2"/>' +
+      '<circle cx="15.2" cy="16.2" r="3.2" fill="#FFE5A2"/>' +
+      '<circle cx="8.8" cy="16.2" r="3.2" fill="#FFE5A2"/>' +
+      '<circle cx="6.8" cy="10.2" r="3.2" fill="#FFE5A2"/>' +
+      '<circle cx="12" cy="11.8" r="2.6" fill="#C81E25"/>' +
+    '</svg>';
+
+  const PRESET_MANIFEST = {
+    'xmas-2026': {
+      layout: 'classic',
+      themeColor: '#8F1728',
+      statusLabel: 'Giáng sinh · Chế độ sáng đang áp dụng',
+      defaultTitle: 'Giáng sinh an lành',
+      defaultWish: 'Giáng sinh an lành - Cùng Alpha lan tỏa tri thức & yêu thương',
+      wishIcon: TREE_SVG,
+      heroArt: '/modules/theme/assets/xmas-books-tree.png',
+      heroArtFramed: false,
+      effectUrl: '/modules/theme/effects/snow.js?v=3',
+      avatarHat: '/modules/theme/assets/santa-hat.svg',
+      bandAccent: '/modules/theme/assets/snowman.svg',
+      hubArt: '/modules/theme/assets/snowman.svg'
+    },
+    'newyear-2027': {
+      layout: 'editorial',
+      themeColor: '#FAF7F2',
+      statusLabel: 'Tết Dương lịch 2027 · Chế độ sáng đang áp dụng',
+      defaultTitle: 'Chào năm mới',
+      accentText: '2027',
+      accentBig: true,
+      defaultWish: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
+      defaultSub: 'Mở trang mới, vững bước cùng Alpha.',
+      heroTag: 'Alpha Books · Năm mới 2027',
+      wishIcon: CAKE_SVG,
+      heroArt: '/modules/theme/assets/newyear-2027-art.jpg',
+      heroArtFramed: false,
+      effectUrl: '/modules/theme/effects/fireworks.js?v=1',
+      avatarHat: '',
+      bandAccent: '',
+      hubArt: ''
+    },
+    'alpha-birthday-2027': {
+      layout: 'editorial',
+      themeColor: '#FFF9F4',
+      statusLabel: 'Sinh nhật Alpha Books · Chế độ sáng đang áp dụng',
+      defaultTitle: 'Mừng sinh nhật Alpha Books',
+      accentText: '',
+      accentBig: false,
+      defaultWish: 'Mừng sinh nhật Alpha Books - Cùng nhau viết tiếp hành trình tri thức.',
+      defaultSub: 'Cùng nhau viết tiếp hành trình tri thức.',
+      heroTag: '',
+      wishIcon: CAKE_SVG,
+      heroArt: '/modules/theme/assets/birthday-2027-art.jpg',
+      heroArtFramed: false,
+      effectUrl: '/modules/theme/effects/confetti.js?v=2',
+      avatarHat: '/modules/theme/assets/birthday-hat.svg',
+      bandAccent: '/modules/theme/assets/birthday-cake.svg',
+      hubArt: '/modules/theme/assets/birthday-cake.svg'
+    },
+    'tet-2027': {
+      layout: 'editorial',
+      themeColor: '#FFFBF5',
+      statusLabel: 'Tết Âm lịch Xuân 2027 · Chế độ sáng đang áp dụng',
+      defaultTitle: 'Chúc mừng năm mới',
+      accentText: 'Xuân 2027',
+      accentBig: false,
+      defaultWish: 'Chúc mừng năm mới - Khai xuân tri thức, đón năm an vui.',
+      defaultSub: 'Khai xuân tri thức, đón năm an vui.',
+      heroTag: 'Alpha Books · Xuân 2027',
+      wishIcon: BLOSSOM_SVG,
+      heroArt: '/modules/theme/assets/tet-2027-art.jpg',
+      heroArtFramed: false,
+      effectUrl: '/modules/theme/effects/petals.js?v=2',
+      avatarHat: '',
+      bandAccent: '/modules/theme/assets/tet-lixi.svg',
+      hubArt: '/modules/theme/assets/tet-lixi.svg'
+    }
+  };
+
+  function getManifest(preset) {
+    return PRESET_MANIFEST[preset] || PRESET_MANIFEST['xmas-2026'];
+  }
 
   const state = {
     boot: normalizeBoot(window.ALPHA_THEME_BOOT),
     accountId: 'anon',
     pref: { preference: 'inherit' },
     effective: { active: false, preset: 'default', snow: false, banner: '' },
-    snowModule: null,
+    effectModule: null,
+    effectUrlLoaded: '',
     lightsModule: null,
     observer: null,
     transitionTimer: null
@@ -24,7 +124,7 @@
         mode: 'off',
         allowEmployeeOverride: true,
         effects: { snow: true, intensity: 'low' },
-        banner: { enabled: true, message: DEFAULT_WISH }
+        banner: { enabled: true, message: '' }
       };
     }
     return b;
@@ -65,7 +165,7 @@
     if (existing) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = href + '?v=7';
+    link.href = href + '?v=9';
     document.head.appendChild(link);
   }
 
@@ -78,8 +178,9 @@
     if (b.allowEmployeeOverride && state.pref.preference === 'default') {
       return { active: false, preset: 'default', snow: false, banner: '' };
     }
+    const manifest = getManifest(b.preset);
     const snowOn = !!(b.effects && b.effects.snow);
-    const banner = b.banner && b.banner.enabled && b.banner.message ? b.banner.message : DEFAULT_WISH;
+    const banner = b.banner && b.banner.enabled && b.banner.message ? b.banner.message : manifest.defaultWish;
     return {
       active: true,
       preset: b.preset,
@@ -95,11 +196,12 @@
     const metaTc = document.querySelector('meta[name="theme-color"]');
 
     if (eff.active) {
+      const manifest = getManifest(eff.preset);
       ensurePresetCss(eff.preset);
       root.setAttribute('data-season', eff.preset);
       root.setAttribute('data-theme', 'light');
       if (metaCs) metaCs.setAttribute('content', 'light only');
-      if (metaTc) metaTc.setAttribute('content', '#8F1728');
+      if (metaTc) metaTc.setAttribute('content', manifest.themeColor);
       root.setAttribute('data-effects', eff.snow ? 'on' : 'off');
     } else {
       const wasSeason = root.hasAttribute('data-season');
@@ -120,10 +222,10 @@
     }
   }
 
-  async function syncGlobalSnow(eff) {
+  async function syncGlobalEffect(eff) {
     const existing = document.querySelector('.ab-global-snow');
     if (!eff.active || !eff.snow) {
-      if (state.snowModule) state.snowModule.stopSnow();
+      if (state.effectModule) state.effectModule.stopSnow();
       if (existing) existing.remove();
       return;
     }
@@ -131,6 +233,7 @@
     const saveData = navigator.connection && navigator.connection.saveData;
     if (reduced || saveData) return;
 
+    const manifest = getManifest(eff.preset);
     let container = existing;
     if (!container) {
       container = document.createElement('div');
@@ -139,61 +242,137 @@
       document.body.appendChild(container);
     }
     try {
-      if (!state.snowModule) {
-        state.snowModule = await import('/modules/theme/effects/snow.js?v=3');
+      if (!state.effectModule || state.effectUrlLoaded !== manifest.effectUrl) {
+        if (state.effectModule) state.effectModule.stopSnow();
+        state.effectModule = await import(manifest.effectUrl);
+        state.effectUrlLoaded = manifest.effectUrl;
       }
       if (state.effective.active && state.effective.snow && !container.querySelector('.ab-season-snow-canvas')) {
-        state.snowModule.startSnow(container, { intensity: eff.intensity });
+        state.effectModule.startSnow(container, { intensity: eff.intensity });
       }
     } catch {}
   }
-
-  const TREE_SVG =
-    '<svg class="ab-wish-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-      '<path d="M12 2.5L13.2 5.2L16 5.6L13.9 7.5L14.5 10.2L12 8.8L9.5 10.2L10.1 7.5L8 5.6L10.8 5.2L12 2.5Z" fill="#FFE8A8"/>' +
-      '<path d="M12 7L6.5 14H9.4L5.5 19.2H18.5L14.6 14H17.5L12 7Z" fill="#3FA365" stroke="#FFE8A8" stroke-width="1.2" stroke-linejoin="round"/>' +
-      '<rect x="10.6" y="19.2" width="2.8" height="2.8" rx="0.6" fill="#D4A437"/>' +
-    '</svg>';
 
   function syncDecorationsSync(eff) {
     const hero = document.querySelector('.nvx-hero');
     const subHeaders = Array.from(document.querySelectorAll('.nvx-hd'));
 
     if (!eff.active) {
-      document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art').forEach(el => el.remove());
+      document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-event-banner,.ab-punch-clk-wrap,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art').forEach(el => el.remove());
     } else {
-      if (hero) {
-        hero.querySelectorAll('.ab-hero-decor').forEach(el => el.remove());
-        if (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')) {
-          state.lightsModule.mountStringLights(hero, { spacing: 36 });
-        }
-        const heroInner = hero.querySelector('.in');
-        if (heroInner) {
-          let wish = heroInner.querySelector('.ab-hero-wish');
-          if (!wish) {
-            wish = document.createElement('div');
-            wish.className = 'ab-hero-wish';
-            wish.innerHTML =
-              '<div class="ab-hero-wish-tx"><b>' + TREE_SVG + '<span>Giáng sinh an lành</span></b><p></p></div>' +
-              '<img class="ab-hero-wish-art" src="/modules/theme/assets/xmas-books-tree.png" width="128" height="96" decoding="async" alt="" aria-hidden="true">';
-            heroInner.appendChild(wish);
+      const manifest = getManifest(eff.preset);
+      const isEditorial = manifest.layout === 'editorial';
+
+      if (isEditorial) {
+        document.querySelectorAll('.ab-string-lights,.ab-hero-wish').forEach(el => el.remove());
+        if (hero) {
+          hero.querySelectorAll('.ab-hero-decor').forEach(el => el.remove());
+          const heroInner = hero.querySelector('.in');
+          if (heroInner) {
+            if (manifest.heroTag) {
+              const dateEl = heroInner.querySelector('.r1 .d');
+              if (dateEl && dateEl.textContent !== manifest.heroTag) {
+                dateEl.textContent = manifest.heroTag;
+              }
+            }
+            let eb = heroInner.querySelector('.ab-event-banner');
+            if (eb && eb.getAttribute('data-preset') !== eff.preset) {
+              eb.remove();
+              eb = null;
+            }
+            if (!eb) {
+              eb = document.createElement('div');
+              eb.className = 'ab-event-banner';
+              eb.setAttribute('data-preset', eff.preset);
+              eb.innerHTML =
+                '<img class="ab-eb-art" src="' + manifest.heroArt + '" decoding="async" alt="" aria-hidden="true">' +
+                '<div class="ab-eb-scrim" aria-hidden="true"></div>' +
+                '<div class="ab-eb-tx">' +
+                  '<h2 class="ab-eb-title"></h2>' +
+                  (manifest.accentText ? '<div class="ab-eb-accent' + (manifest.accentBig ? ' big-year' : '') + '">' + manifest.accentText + '</div>' : '') +
+                  '<p class="ab-eb-sub"></p>' +
+                '</div>';
+              heroInner.appendChild(eb);
+            }
+            const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
+            const titleEl = eb.querySelector('.ab-eb-title');
+            const subEl = eb.querySelector('.ab-eb-sub');
+            let nextTitle = parts.length > 1 ? parts[0].trim() : manifest.defaultTitle;
+            if (manifest.accentText && nextTitle.endsWith(manifest.accentText)) {
+              nextTitle = nextTitle.slice(0, -manifest.accentText.length).trim();
+            }
+            const nextSub = parts.length > 1 ? parts.slice(1).join(' - ').trim() : (eff.banner || manifest.defaultSub);
+            if (titleEl && titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+            if (subEl && subEl.textContent !== nextSub) subEl.textContent = nextSub;
           }
-          const parts = String(eff.banner || DEFAULT_WISH).split(/\s*[-–—]\s*/);
-          const titleEl = wish.querySelector('b span');
-          const subEl = wish.querySelector('p');
-          if (parts.length > 1) {
-            const t = parts[0].trim();
-            const s = parts.slice(1).join(' - ').trim();
-            if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
-            if (subEl && subEl.textContent !== s) subEl.textContent = s;
-          } else {
-            if (titleEl && titleEl.textContent !== 'Giáng sinh an lành') titleEl.textContent = 'Giáng sinh an lành';
-            if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+        }
+
+        // Move/mirror clock into Check-in card (.nvx-punch)
+        const punchCard = document.querySelector('.nvx-punch');
+        const heroClk = document.getElementById('clk');
+        if (punchCard) {
+          let clkWrap = punchCard.querySelector('.ab-punch-clk-wrap');
+          const hasPunched = !!punchCard.querySelector('.nvx-today .vao, .nvx-today .ra');
+          if (!clkWrap) {
+            clkWrap = document.createElement('div');
+            clkWrap.className = 'ab-punch-clk-wrap';
+            clkWrap.innerHTML = '<b class="ab-punch-clk"></b>' + (hasPunched ? '' : '<div class="ab-punch-sub">Sẵn sàng bắt đầu ngày mới</div>');
+            const row = punchCard.querySelector('.nvx-row');
+            if (row && row.nextSibling) {
+              punchCard.insertBefore(clkWrap, row.nextSibling);
+            } else if (row) {
+              punchCard.appendChild(clkWrap);
+            } else {
+              punchCard.prepend(clkWrap);
+            }
+          }
+          const punchClk = clkWrap.querySelector('.ab-punch-clk');
+          const clkText = heroClk ? heroClk.textContent : '';
+          if (punchClk && clkText && punchClk.textContent !== clkText) {
+            punchClk.textContent = clkText;
+          }
+        }
+      } else {
+        document.querySelectorAll('.ab-event-banner,.ab-punch-clk-wrap').forEach(el => el.remove());
+        if (hero) {
+          hero.querySelectorAll('.ab-hero-decor').forEach(el => el.remove());
+          if (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')) {
+            state.lightsModule.mountStringLights(hero, { spacing: 36 });
+          }
+          const heroInner = hero.querySelector('.in');
+          if (heroInner) {
+            let wish = heroInner.querySelector('.ab-hero-wish');
+            if (wish && wish.getAttribute('data-preset') !== eff.preset) {
+              wish.remove();
+              wish = null;
+            }
+            if (!wish) {
+              wish = document.createElement('div');
+              wish.className = 'ab-hero-wish';
+              wish.setAttribute('data-preset', eff.preset);
+              const artCls = manifest.heroArtFramed ? 'ab-hero-wish-art framed' : 'ab-hero-wish-art';
+              wish.innerHTML =
+                '<div class="ab-hero-wish-tx"><b>' + manifest.wishIcon + '<span>' + manifest.defaultTitle + '</span></b><p></p></div>' +
+                '<img class="' + artCls + '" src="' + manifest.heroArt + '" width="128" height="96" decoding="async" alt="" aria-hidden="true">';
+              heroInner.appendChild(wish);
+            }
+            const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
+            const titleEl = wish.querySelector('b span');
+            const subEl = wish.querySelector('p');
+            if (parts.length > 1) {
+              const t = parts[0].trim();
+              const s = parts.slice(1).join(' - ').trim();
+              if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
+              if (subEl && subEl.textContent !== s) subEl.textContent = s;
+            } else {
+              if (titleEl && titleEl.textContent !== manifest.defaultTitle) titleEl.textContent = manifest.defaultTitle;
+              if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+            }
           }
         }
       }
 
-      if (state.lightsModule) {
+      if (!isEditorial && state.lightsModule) {
         subHeaders.forEach(hd => {
           if (!hd.querySelector(':scope > .ab-string-lights')) {
             state.lightsModule.mountStringLights(hd, { spacing: 36 });
@@ -203,51 +382,74 @@
           if (!hh.querySelector(':scope > .ab-string-lights')) {
             state.lightsModule.mountStringLights(hh, { spacing: 36 });
           }
-          if (!hh.querySelector(':scope > .ab-hub-art')) {
-            const art = document.createElement('img');
-            art.className = 'ab-hub-art';
-            art.src = '/modules/theme/assets/snowman.svg';
-            art.width = 58;
-            art.height = 58;
-            art.alt = '';
-            art.setAttribute('aria-hidden', 'true');
-            hh.appendChild(art);
+          if (manifest.hubArt) {
+            const curArt = hh.querySelector(':scope > .ab-hub-art');
+            if (curArt && curArt.getAttribute('data-preset') !== eff.preset) curArt.remove();
+            if (!hh.querySelector(':scope > .ab-hub-art')) {
+              const art = document.createElement('img');
+              art.className = 'ab-hub-art';
+              art.setAttribute('data-preset', eff.preset);
+              art.src = manifest.hubArt;
+              art.width = 58;
+              art.height = 58;
+              art.alt = '';
+              art.setAttribute('aria-hidden', 'true');
+              hh.appendChild(art);
+            }
           }
         });
       }
 
-      // Profile card: Mount Santa hat on .nvx-avup (outer button) so .nvx-avi stays perfectly circular & overflow:hidden
+      // Profile card: Mount seasonal hat on .nvx-avup & festive icon on band
       const meCard = document.querySelector('.nvx-me2');
       if (meCard) {
         meCard.querySelectorAll('.nvx-avi > .ab-santa-hat').forEach(el => el.remove());
         const avHost = meCard.querySelector('.nvx-avup') || meCard.querySelector('.row');
-        if (avHost && !avHost.querySelector(':scope > .ab-santa-hat')) {
-          const hat = document.createElement('img');
-          hat.className = 'ab-santa-hat';
-          hat.src = '/modules/theme/assets/santa-hat.svg';
-          hat.width = 52;
-          hat.height = 39;
-          hat.alt = '';
-          hat.setAttribute('aria-hidden', 'true');
-          avHost.appendChild(hat);
+        if (avHost) {
+          const curHat = avHost.querySelector(':scope > .ab-santa-hat');
+          if (!manifest.avatarHat) {
+            if (curHat) curHat.remove();
+          } else {
+            if (curHat && curHat.getAttribute('data-preset') !== eff.preset) curHat.remove();
+            if (!avHost.querySelector(':scope > .ab-santa-hat')) {
+              const hat = document.createElement('img');
+              hat.className = 'ab-santa-hat';
+              hat.setAttribute('data-preset', eff.preset);
+              hat.src = manifest.avatarHat;
+              hat.width = 52;
+              hat.height = 39;
+              hat.alt = '';
+              hat.setAttribute('aria-hidden', 'true');
+              avHost.appendChild(hat);
+            }
+          }
         }
         const band = meCard.querySelector('.band');
-        if (band && !band.querySelector('.ab-band-snowman')) {
-          const sm = document.createElement('img');
-          sm.className = 'ab-band-snowman';
-          sm.src = '/modules/theme/assets/snowman.svg';
-          sm.width = 44;
-          sm.height = 44;
-          sm.alt = '';
-          sm.setAttribute('aria-hidden', 'true');
-          band.appendChild(sm);
+        if (band) {
+          const curBand = band.querySelector('.ab-band-snowman');
+          if (!manifest.bandAccent) {
+            if (curBand) curBand.remove();
+          } else {
+            if (curBand && curBand.getAttribute('data-preset') !== eff.preset) curBand.remove();
+            if (!band.querySelector('.ab-band-snowman')) {
+              const sm = document.createElement('img');
+              sm.className = 'ab-band-snowman';
+              sm.setAttribute('data-preset', eff.preset);
+              sm.src = manifest.bandAccent;
+              sm.width = 44;
+              sm.height = 44;
+              sm.alt = '';
+              sm.setAttribute('aria-hidden', 'true');
+              band.appendChild(sm);
+            }
+          }
         }
       }
     }
 
     const label = document.querySelector('#theme-lbl');
     const message = eff.active
-      ? 'Giáng sinh · Chế độ sáng đang áp dụng'
+      ? getManifest(eff.preset).statusLabel
       : (typeof window.themeLbl === 'function' ? window.themeLbl() : 'Giao diện tiêu chuẩn');
     if (label && label.textContent !== message) label.textContent = message;
     const button = document.querySelector('#theme-btn');
@@ -255,7 +457,7 @@
   }
 
   async function syncDecorations(eff) {
-    syncGlobalSnow(eff);
+    syncGlobalEffect(eff);
     syncDecorationsSync(eff);
 
     if (eff.active && !state.lightsModule) {
@@ -339,6 +541,14 @@
     let rafId = 0;
     state.observer = new MutationObserver((mutations) => {
       if (!state.effective.active) return;
+      const manifest = getManifest(state.effective.preset);
+      if (manifest.layout === 'editorial') {
+        const heroClk = document.getElementById('clk');
+        const punchClk = document.querySelector('.ab-punch-clk');
+        if (heroClk && punchClk && punchClk.textContent !== heroClk.textContent) {
+          punchClk.textContent = heroClk.textContent;
+        }
+      }
       let hasElementAdd = false;
       for (let i = 0; i < mutations.length; i++) {
         const added = mutations[i].addedNodes;
@@ -350,18 +560,29 @@
       if (!hasElementAdd || rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = 0;
+        const manifest = getManifest(state.effective.preset);
+        const isEditorial = manifest.layout === 'editorial';
         const hero = document.querySelector('.nvx-hero');
-        const needsHero = hero && (!hero.querySelector('.ab-hero-wish') || (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')));
-        const needsHd = Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
-        const needsHub = Array.from(document.querySelectorAll('#alpha-hub-inline .hub-head')).some(hh => !hh.querySelector(':scope > .ab-hub-art'));
-        const needsMe = document.querySelector('.nvx-me2') && !document.querySelector('.nvx-me2 .ab-santa-hat');
+        const punch = document.querySelector('.nvx-punch');
+        const needsHero = hero && (isEditorial
+          ? (!hero.querySelector('.ab-event-banner') || (punch && !punch.querySelector('.ab-punch-clk-wrap')))
+          : (!hero.querySelector('.ab-hero-wish') || (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights'))));
+        const needsHd = !isEditorial && Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
+        const needsHub = !isEditorial && manifest.hubArt && Array.from(document.querySelectorAll('#alpha-hub-inline .hub-head')).some(hh => !hh.querySelector(':scope > .ab-hub-art'));
+        const needsMe = manifest.avatarHat && document.querySelector('.nvx-me2') && !document.querySelector('.nvx-me2 .ab-santa-hat');
         if (needsHero || needsHd || needsHub || needsMe) {
           syncDecorations(state.effective);
+        } else if (isEditorial && punch) {
+          const heroClk = document.getElementById('clk');
+          const punchClk = punch.querySelector('.ab-punch-clk');
+          if (heroClk && punchClk && punchClk.textContent !== heroClk.textContent) {
+            punchClk.textContent = heroClk.textContent;
+          }
         }
       });
     });
     if (document.body) {
-      state.observer.observe(document.body, { childList: true, subtree: true });
+      state.observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     }
   }
 
