@@ -12,7 +12,8 @@
     nhan_su_moi: { ico: '👋', label: 'Thành viên mới', wishes: ['Chào mừng bạn gia nhập đại gia đình Alpha Books!', 'Chúc bạn khởi đầu thật suôn sẻ và nhiều trải nghiệm hay!', 'Rất vui được đồng hành cùng bạn!'] },
   };
 
-  var root = null, cachedList = [];
+  var root = null, cachedList = [], homeExpanded = false;
+  var HOME_LIMIT = 3;
 
   function req(url, method, body) {
     return fetch(url, {
@@ -28,38 +29,67 @@
     return (META[c.loai] || META.sinh_nhat).label;
   }
 
+  function cardDateDetail(c) {
+    if (!c || typeof c.ngay !== 'string' || c.ngay.length < 10) return '';
+    var ddmm = c.ngay.slice(8, 10) + '/' + c.ngay.slice(5, 7);
+    if (c.loai === 'sinh_nhat') return 'Ngày sinh: ' + ddmm;
+    if (c.loai === 'ky_niem' && c.nam) {
+      var startYear = Number(c.ngay.slice(0, 4)) - Number(c.nam);
+      if (startYear > 1990) return 'Gia nhập từ ' + ddmm + '/' + startYear;
+    }
+    if (c.loai === 'nhan_su_moi') return 'Ngày gia nhập: ' + ddmm + '/' + c.ngay.slice(0, 4);
+    return '';
+  }
+
   function initials(name) {
     var parts = String(name || 'NV').trim().split(/\s+/);
     return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+  }
+
+  function renderHomeBanner(container) {
+    if (!container) return;
+    if (!cachedList.length) { container.innerHTML = ''; return; }
+    var hasMore = cachedList.length > HOME_LIMIT;
+    var shown = (hasMore && !homeExpanded) ? cachedList.slice(0, HOME_LIMIT) : cachedList;
+    container.innerHTML =
+      '<section class="hub-ms-card">' +
+        '<div class="hub-ms-head">' +
+          '<span class="hub-ms-head-title">🎉 Hôm nay có gì vui? (' + cachedList.length + ')</span>' +
+          (hasMore ? '<button type="button" class="hub-ms-more" data-ms-toggle>' + (homeExpanded ? 'Thu gọn' : 'Xem tất cả ›') + '</button>' : '') +
+        '</div>' +
+        '<div class="hub-ms-list">' + shown.map(function (c) {
+          var m = META[c.loai] || META.sinh_nhat;
+          var wCount = Array.isArray(c.wishes) ? c.wishes.length : 0;
+          var btnText = c.my_wished ? '✓ Đã chúc' + (wCount ? ' (' + wCount + ')' : '') : 'Chúc mừng' + (wCount ? ' (' + wCount + ')' : '');
+          var tagType = c.loai === 'ky_niem' || c.loai === 'nhan_su_moi' ? c.loai : 'sinh_nhat';
+          return '<div class="hub-ms-row">' +
+            '<div class="hub-ms-top" role="button" tabindex="0" data-ms-open="' + esc(c.id) + '" aria-label="Xem chi tiết và gửi lời chúc cho ' + esc(c.ten || 'Đồng nghiệp') + '">' +
+              '<span class="hub-ms-av" aria-hidden="true">' + esc(initials(c.ten)) + '</span>' +
+              '<div class="hub-ms-info">' +
+                '<div class="hub-ms-name">' + esc(c.ten || 'Đồng nghiệp') + '</div>' +
+                '<div class="hub-ms-dept">' + esc(c.pb || 'Alpha Books') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hub-ms-foot">' +
+              '<span class="hub-ms-tag is-' + tagType + '">' + m.ico + ' ' + esc(cardSub(c)) + '</span>' +
+              '<button type="button" class="hub-ms-wish-btn' + (c.my_wished ? ' is-done' : '') + '" data-ms-open="' + esc(c.id) + '">' + esc(btnText) + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>' +
+      '</section>';
   }
 
   function mountHomeBanner(container) {
     if (!container) return;
     req('/api/hub/milestones').then(function (d) {
       cachedList = Array.isArray(d.list) ? d.list : [];
-      if (!cachedList.length) { container.innerHTML = ''; return; }
-      var shown = cachedList.slice(0, 4);
-      container.innerHTML =
-        '<section class="hub-ms-card">' +
-          '<div class="hub-ms-head">' +
-            '<span class="hub-ms-head-title">🎉 Hôm nay có gì vui? (' + cachedList.length + ')</span>' +
-            (cachedList.length > 4 ? '<button type="button" class="hub-ms-more" data-ms-open="' + esc(cachedList[0].id) + '">Xem tất cả ›</button>' : '') +
-          '</div>' +
-          '<div class="hub-ms-list">' + shown.map(function (c) {
-            var m = META[c.loai] || META.sinh_nhat;
-            var wCount = Array.isArray(c.wishes) ? c.wishes.length : 0;
-            var btnText = c.my_wished ? '✓ Đã chúc' + (wCount ? ' (' + wCount + ')' : '') : 'Chúc mừng' + (wCount ? ' (' + wCount + ')' : '');
-            return '<div class="hub-ms-row">' +
-              '<span class="hub-ms-av" aria-hidden="true">' + esc(initials(c.ten)) + '</span>' +
-              '<div class="hub-ms-info">' +
-                '<div class="hub-ms-name">' + esc(c.ten || 'Đồng nghiệp') + '</div>' +
-                '<div class="hub-ms-meta">' + m.ico + ' ' + esc(cardSub(c)) + ' · ' + esc(c.pb || 'Alpha Books') + '</div>' +
-              '</div>' +
-              '<button type="button" class="hub-ms-wish-btn' + (c.my_wished ? ' is-done' : '') + '" data-ms-open="' + esc(c.id) + '">' + esc(btnText) + '</button>' +
-            '</div>';
-          }).join('') + '</div>' +
-        '</section>';
+      renderHomeBanner(container);
       container.onclick = function (e) {
+        if (e.target.closest('[data-ms-toggle]')) {
+          homeExpanded = !homeExpanded;
+          renderHomeBanner(container);
+          return;
+        }
         var btn = e.target.closest('[data-ms-open]');
         if (btn) hub.openEmployee('milestones', btn.dataset.msOpen);
       };
@@ -83,12 +113,13 @@
       }
       var m = META[card.loai] || META.sinh_nhat;
       var wishes = Array.isArray(card.wishes) ? card.wishes : [];
+      var dateInfo = cardDateDetail(card);
       root.innerHTML =
         '<div class="hub-head"><div class="hub-head-left">' +
           '<button type="button" class="hub-back" data-ms-close>‹ Quay lại</button>' +
           '<span class="hub-kicker">' + m.ico + ' ' + esc(cardSub(card)) + '</span>' +
           '<h1 class="hub-title">' + esc(card.ten) + '</h1>' +
-          '<p class="hub-sub">' + esc(card.pb || 'Alpha Books') + '</p>' +
+          '<p class="hub-sub">' + esc(card.pb || 'Alpha Books') + (dateInfo ? ' · ' + esc(dateInfo) : '') + '</p>' +
         '</div></div>' +
         '<div class="hub-stack">' +
           '<form class="hub-card hub-stack" id="hub-ms-form">' +

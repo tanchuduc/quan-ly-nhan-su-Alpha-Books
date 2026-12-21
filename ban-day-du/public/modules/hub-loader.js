@@ -24,7 +24,7 @@
     if (pending[name]) return pending[name];
     pending[name] = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
-      script.src = '/modules/' + name + '.js?v=4';
+      script.src = '/modules/' + name + '.js?v=7';
       script.async = true;
       script.onload = function () {
         if (hub.modules[name]) resolve(hub.modules[name]);

@@ -4508,7 +4508,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     appnv: ['Ứng dụng nhân viên', 'Mỗi nhân viên có tài khoản trên app: chấm công, gửi đơn nghỉ, đi muộn – về sớm, xem công, phiếu lương, học khóa đào tạo, nhận thông báo.'],
     phanquyen: ['Phân quyền tài khoản', 'Nhiều người cùng quản trị: trưởng phòng, kế toán, nhân sự – mỗi người một tài khoản, chỉ thấy phần được giao.'],
     bcdk: ['Gửi báo cáo định kỳ', 'Máy chủ tự gửi báo cáo tóm tắt hằng ngày, tuần, tháng tới chuông thông báo của người nhận.'],
-    emaillog: ['Lịch sử gửi email', 'Xem lại các lượt gửi email, từng email đã gửi và trạng thái từ máy chủ Resend.']
+    emaillog: ['Quản lý Email', 'Cấu hình nhiều email gửi đi theo từng luồng, mẫu email mã PIN và theo dõi lịch sử gửi từ Resend.']
   };
   function fullOnly(id) { return ED_CT && !SV && !!FULL_ONLY[id]; }
   function pageFullOnly(id) {
@@ -4667,7 +4667,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     // 17/11: bỏ mục Danh mục – Phòng ban, Chức vụ xem ở Sơ đồ tổ chức
     { id: 'dinhky', g: 'ht', t: 'Việc định kỳ', st: 'ok', k: 'viec dinh ky lap lai hang thang nhac chot cong luong' },
     { id: 'appnv', g: 'ht', t: 'Ứng dụng nhân viên', st: 'ok', k: 'app dien thoai nhan vien tai khoan pin cap khoa mo khoa dang nhap' },
-    { id: 'emaillog', g: 'ht', t: 'Lịch sử gửi email', st: 'ok', k: 'lich su gui email ma pin luot gui trang thai resend loi' },
+    { id: 'emaillog', g: 'ht', t: 'Quản lý Email', st: 'ok', k: 'quan ly gui email ma pin luot gui trang thai resend loi cau hinh luong' },
     { id: 'gopy', g: 'ht', t: 'Hòm thư góp ý, báo lỗi', st: 'ok', k: 'hom thu gop y bao loi phan hoi y kiem nhan vien ho tro' },
     { id: 'caidat', g: 'ht', t: 'Cài đặt', st: 'ok', k: 'cai dat nguong xoa du lieu' }
   ];
@@ -7312,20 +7312,40 @@ if (typeof module !== 'undefined') module.exports = XW;
   };
 
   /* ==========================================================================
-     TRANG QUẢN TRỊ: LỊCH SỬ GỬI EMAIL (/quan-tri#emaillog)
+     TRANG QUẢN TRỊ: QUẢN LÝ EMAIL (/quan-tri#emaillog)
      ========================================================================== */
   var EMAILLOG_CACHE = { mode: 'batches', list: [] };
 
   PAGES.emaillog = function () {
-    var f = ps('emaillog', { tab: 'batches', loai: '', st: '', q: '' });
+    var f = ps('emaillog', { section: 'log', tab: 'batches', loai: '', st: '', q: '' });
+    if (!f.section) f.section = 'log';
+    var sec = f.section;
+    var topActions = sec === 'log'
+      ? ('<button class="btn btn-sm" data-act="emaillog-reload" title="Tải lại">' + ic('rescan', 16) + ' Làm mới</button>' +
+         '<button class="btn btn-sm" data-act="emaillog-pull" title="Kéo các email đã gửi trước đó từ tài khoản Resend về lịch sử">Lấy từ Resend</button>' +
+         '<button class="btn btn-sm" data-act="emaillog-sync" title="Kiểm tra trạng thái giao thư mới nhất từ Resend (tối đa 20 thư gần nhất)">Cập nhật trạng thái</button>' +
+         '<button class="btn btn-sm" data-act="emaillog-export" title="Xuất danh sách đang xem ra Excel">' + ic('xuat', 16) + ' Xuất Excel</button>')
+      : '';
     var html = pageHead(
-      'Lịch sử gửi email',
-      'Theo dõi các lượt gửi email (mã PIN, thử việc, tuyển dụng, thư thử), chi tiết từng người nhận và trạng thái giao thư từ Resend.',
-      '<button class="btn btn-sm" data-act="emaillog-reload" title="Tải lại">' + ic('rescan', 16) + ' Làm mới</button>' +
-      '<button class="btn btn-sm" data-act="emaillog-pull" title="Kéo các email đã gửi trước đó từ tài khoản Resend về lịch sử">Lấy từ Resend</button>' +
-      '<button class="btn btn-sm" data-act="emaillog-sync" title="Kiểm tra trạng thái giao thư mới nhất từ Resend (tối đa 20 thư gần nhất)">Cập nhật trạng thái</button>' +
-      '<button class="btn btn-sm" data-act="emaillog-export" title="Xuất danh sách đang xem ra Excel">' + ic('xuat', 16) + ' Xuất Excel</button>'
+      'Quản lý Email',
+      'Cấu hình nhiều email gửi đi theo từng luồng (Admin, Tuyển dụng, Thử việc…), mẫu email mã PIN và theo dõi lịch sử gửi từ Resend.',
+      topActions
     );
+
+    html += '<div class="seg" id="em-sections" style="margin-bottom:16px">' +
+      '<button class="' + (sec === 'log' ? 'on' : '') + '" data-em-sec="log">Lịch sử gửi</button>' +
+      '<button class="' + (sec === 'cfg' ? 'on' : '') + '" data-em-sec="cfg">Email gửi đi &amp; Luồng</button>' +
+      '<button class="' + (sec === 'tpl' ? 'on' : '') + '" data-em-sec="tpl">Mẫu email mã PIN</button>' +
+    '</div>';
+
+    if (sec === 'cfg') {
+      html += mailHubCfgHtml();
+      return html;
+    }
+    if (sec === 'tpl') {
+      html += '<div class="card card-pad">' + pinMailTplCardHtml(true) + '</div>';
+      return html;
+    }
 
     html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px">' +
       '<div class="card card-pad" style="text-align:center;padding:12px"><small style="color:var(--dim,#64748b)">Tổng email</small><div id="el-st-all" style="font-size:22px;font-weight:700">…</div></div>' +
@@ -7363,7 +7383,16 @@ if (typeof module !== 'undefined') module.exports = XW;
   };
 
   BINDS.emaillog = function () {
-    var f = ps('emaillog', { tab: 'batches', loai: '', st: '', q: '' });
+    var f = ps('emaillog', { section: 'log', tab: 'batches', loai: '', st: '', q: '' });
+    if (!f.section) f.section = 'log';
+    var secEl = $('#em-sections');
+    if (secEl) secEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-em-sec]'); if (!btn) return;
+      var next = btn.getAttribute('data-em-sec');
+      if (next && next !== f.section) { f.section = next; render(); }
+    });
+    if (f.section === 'cfg') { mailHubBind(); return; }
+    if (f.section === 'tpl') { pinMailBindTpl(); return; }
     var LOAI_LBL = { pin: 'Cấp mã PIN', thuviec: 'Thử việc', tuyendung: 'Tuyển dụng', test: 'Thư thử', khac: 'Khác' };
     var ST_MAP = {
       ok: { lbl: 'Đã gửi (API)', bg: '#dbeafe', fg: '#1d4ed8' },
@@ -7427,7 +7456,7 @@ if (typeof module !== 'undefined') module.exports = XW;
             var who = it.emp_name ? ('<b>' + esc(it.emp_name) + '</b>' + (it.emp_id ? ' <span class="mono faint">(' + esc(it.emp_id) + ')</span>' : '')) : (it.emp_id ? '<span class="mono">' + esc(it.emp_id) + '</span>' : '—');
             return '<tr>' +
               '<td class="mono" style="white-space:nowrap">' + esc(fmtT(it.tao)) + '</td>' +
-              '<td>' + esc(LOAI_LBL[it.loai] || it.loai) + '</td>' +
+              '<td>' + esc(LOAI_LBL[it.loai] || it.loai) + (it.from_email ? '<div class="faint mono" style="font-size:11px">' + esc(it.from_email) + '</div>' : '') + '</td>' +
               '<td>' + who + '<div class="faint" style="font-size:12px">' + esc(it.to_email || '—') + '</div></td>' +
               '<td><div>' + esc(it.subject || '—') + (it.has_attach ? ' <span class="faint" style="font-size:12px">(+' + it.has_attach + ' tệp)</span>' : '') + '</div>' +
                 (it.error_msg ? '<div style="color:#b91c1c;font-size:12px;margin-top:2px">' + esc(it.error_msg) + '</div>' : '') +
@@ -7571,6 +7600,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #dc2626"><small style="color:#dc2626;font-weight:600">🔴 Mới / Chưa xử lý</small><div id="st-moi" style="font-size:22px;font-weight:700;color:#dc2626">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #d97706"><small style="color:#d97706;font-weight:600">🟡 Đang xử lý</small><div id="st-dang" style="font-size:22px;font-weight:700;color:#d97706">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #16a34a"><small style="color:#16a34a;font-weight:600">🟢 Đã xử lý xong</small><div id="st-xong" style="font-size:22px;font-weight:700;color:#16a34a">…</div></div>' +
+      '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #64748b"><small style="color:#64748b;font-weight:600">✕ Từ chối</small><div id="st-tc" style="font-size:22px;font-weight:700;color:#64748b">…</div></div>' +
     '</div>';
 
     // Thanh lọc và tìm kiếm
@@ -7580,6 +7610,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         '<button class="' + (f.tab === 'moi' ? 'on' : '') + '" data-st-tab="moi">Chưa xử lý (Mới)</button>' +
         '<button class="' + (f.tab === 'dang_xu_ly' ? 'on' : '') + '" data-st-tab="dang_xu_ly">Đang xử lý</button>' +
         '<button class="' + (f.tab === 'da_xu_ly' ? 'on' : '') + '" data-st-tab="da_xu_ly">Đã xử lý</button>' +
+        '<button class="' + (f.tab === 'tu_choi' ? 'on' : '') + '" data-st-tab="tu_choi">Từ chối</button>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex:1;min-width:280px;justify-content:flex-end">' +
         '<select class="input" id="gopy-type-sel" style="max-width:180px">' +
@@ -7627,18 +7658,21 @@ if (typeof module !== 'undefined') module.exports = XW;
       var nMoi = list.filter(function (x) { return !x.trang_thai || x.trang_thai === 'moi'; }).length;
       var nDang = list.filter(function (x) { return x.trang_thai === 'dang_xu_ly'; }).length;
       var nXong = list.filter(function (x) { return x.trang_thai === 'da_xu_ly'; }).length;
+      var nTc = list.filter(function (x) { return x.trang_thai === 'tu_choi'; }).length;
 
-      var elAll = $('#st-all'), elMoi = $('#st-moi'), elDang = $('#st-dang'), elXong = $('#st-xong');
+      var elAll = $('#st-all'), elMoi = $('#st-moi'), elDang = $('#st-dang'), elXong = $('#st-xong'), elTc = $('#st-tc');
       if (elAll) elAll.textContent = nAll;
       if (elMoi) elMoi.textContent = nMoi;
       if (elDang) elDang.textContent = nDang;
       if (elXong) elXong.textContent = nXong;
+      if (elTc) elTc.textContent = nTc;
 
       var q = (f.q || '').toLowerCase().trim();
       var filtered = list.filter(function (x) {
         if (f.tab === 'moi' && (x.trang_thai && x.trang_thai !== 'moi')) return false;
         if (f.tab === 'dang_xu_ly' && x.trang_thai !== 'dang_xu_ly') return false;
         if (f.tab === 'da_xu_ly' && x.trang_thai !== 'da_xu_ly') return false;
+        if (f.tab === 'tu_choi' && x.trang_thai !== 'tu_choi') return false;
         if (f.loai && x.loai !== f.loai) return false;
         if (q) {
           var t = (x.ten || '') + ' ' + (x.ma || '') + ' ' + (x.phone || '') + ' ' + (x.noi_dung || '') + ' ' + (x.ghi_chu || '') + ' ' + (x.nguoi_xu_ly || '');
@@ -7663,8 +7697,9 @@ if (typeof module !== 'undefined') module.exports = XW;
       filtered.forEach(function (x) {
         var isXong = x.trang_thai === 'da_xu_ly';
         var isDang = x.trang_thai === 'dang_xu_ly';
-        var stCls = isXong ? 'background:#eaf5ec;color:#2f7d4f' : isDang ? 'background:#fdf3e5;color:#c2740e' : 'background:#fdeceb;color:#d93025';
-        var stTxt = isXong ? '✓ Đã xử lý' : isDang ? '⚡ Đang xử lý' : '● Mới (Chưa xử lý)';
+        var isTc = x.trang_thai === 'tu_choi';
+        var stCls = isXong ? 'background:#eaf5ec;color:#2f7d4f' : isTc ? 'background:#f1f5f9;color:#475569' : isDang ? 'background:#fdf3e5;color:#c2740e' : 'background:#fdeceb;color:#d93025';
+        var stTxt = isXong ? '✓ Đã xử lý' : isTc ? '✕ Từ chối' : isDang ? '⚡ Đang xử lý' : '● Mới (Chưa xử lý)';
 
         var typeCls = x.loai === 'Báo lỗi' ? 'background:#fee2e2;color:#991b1b' : x.loai === 'Thắc mắc quy chế' ? 'background:#fef3c7;color:#92400e' : 'background:#e0f2fe;color:#075985';
 
@@ -7674,9 +7709,9 @@ if (typeof module !== 'undefined') module.exports = XW;
 
         var slaText = '';
         var slaTagCls = '';
-        if (isXong && x.xu_ly_luc && x.tao) {
-          slaText = 'Hoàn tất sau: ' + fmtDuration(x.xu_ly_luc - x.tao);
-          slaTagCls = 'tag tag-ok';
+        if ((isXong || isTc) && x.xu_ly_luc && x.tao) {
+          slaText = (isTc ? 'Từ chối sau: ' : 'Hoàn tất sau: ') + fmtDuration(x.xu_ly_luc - x.tao);
+          slaTagCls = isTc ? 'tag' : 'tag tag-ok';
         } else if (isDang && x.tiep_nhan_luc) {
           slaText = 'Đang xử lý (đã tiếp nhận ' + fmtDuration(Date.now() - x.tiep_nhan_luc) + ')';
           slaTagCls = 'tag tag-warn';
@@ -7715,9 +7750,10 @@ if (typeof module !== 'undefined') module.exports = XW;
               (x.thiet_bi ? '<span>💻 ' + esc(x.thiet_bi) + '</span>' : '') +
             '</div>' +
             '<div style="display:flex;gap:6px">' +
-              (!isDang && !isXong ? '<button type="button" class="btn btn-sm" data-gopy-st="' + x.id + '" data-val="dang_xu_ly">⚡ Nhận xử lý</button>' : '') +
-              (!isXong ? '<button type="button" class="btn btn-sm btn-primary" data-gopy-st="' + x.id + '" data-val="da_xu_ly">✓ Đã xử lý xong</button>' : '') +
-              (isXong ? '<button type="button" class="btn btn-sm" data-gopy-st="' + x.id + '" data-val="dang_xu_ly">Mở lại</button>' : '') +
+              (!isDang && !isXong && !isTc ? '<button type="button" class="btn btn-sm" data-gopy-st="' + x.id + '" data-val="dang_xu_ly">⚡ Nhận xử lý</button>' : '') +
+              (!isXong && !isTc ? '<button type="button" class="btn btn-sm btn-primary" data-gopy-st="' + x.id + '" data-val="da_xu_ly">✓ Đã xử lý xong</button>' : '') +
+              (!isXong && !isTc ? '<button type="button" class="btn btn-sm" style="color:#b91c1c;border-color:#fecaca" data-gopy-st="' + x.id + '" data-val="tu_choi">✕ Từ chối</button>' : '') +
+              (isXong || isTc ? '<button type="button" class="btn btn-sm" data-gopy-st="' + x.id + '" data-val="dang_xu_ly">Mở lại</button>' : '') +
             '</div>' +
           '</div>' +
 
@@ -10820,24 +10856,31 @@ if (f.view === 'cv') {
     mailLoad().then(function (c) {
       if (!c || !c.on) {
         var mm = modal('Chưa thiết lập gửi email tự động', '', '<p>Chưa gửi được email vì chưa cấu hình Resend. ' + (c && c.admin ? 'Thiết lập tại <b>Cài đặt → Gửi email tự động</b> rồi bấm gửi lại.' : 'Nhờ tài khoản Quản trị hệ thống thiết lập ở <b>Cài đặt → Gửi email tự động</b>.') + '</p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Để sau</button>' + (c && c.admin ? '<button class="btn btn-primary" id="anvMlGo">Mở Cài đặt</button>' : '') + '</div>', true);
-        var g = $('#anvMlGo', mm); if (g) g.addEventListener('click', function () { mm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); }); go('caidat'); setTimeout(function () { var el = $('#mailCard'); if (el) el.scrollIntoView({ block: 'start' }); }, 300); });
+        var g = $('#anvMlGo', mm); if (g) g.addEventListener('click', function () { mm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); }); mailOpenHub('cfg'); });
         return;
       }
       var st = pinMailStore(), defId = kind === 'reset' ? st.defReset : st.defNew;
       var curTpl = st.list.filter(function (x) { return x.id === defId; })[0] || st.list[0];
+      var senders = (c && Array.isArray(c.senders)) ? c.senders : [];
+      var flowSnd = mailFlowSender('pin', c);
+      var senderField = senders.length > 1
+        ? ('<div class="field" style="margin-bottom:10px"><label for="pmSndSel">Gửi từ địa chỉ email</label><select class="input" id="pmSndSel">' + senders.map(function (s) { return '<option value="' + esc(s.id) + '"' + (flowSnd && s.id === flowSnd.id ? ' selected' : '') + '>' + esc((s.label ? s.label + ' — ' : '') + (s.name ? s.name + ' <' + s.from + '>' : s.from)) + '</option>'; }).join('') + '</select></div>')
+        : (flowSnd ? ('<p class="faint" style="font-size:12px;margin:0 0 10px">Gửi từ: <b>' + esc(flowSnd.name ? flowSnd.name + ' <' + flowSnd.from + '>' : flowSnd.from) + '</b></p>') : '');
       var pm = modal('Chọn mẫu & gửi email mã PIN', 'Gửi tới ' + hasMail.length + ' nhân sự' + (noMail.length ? ' (bỏ qua ' + noMail.length + ' người chưa có email)' : ''),
+        senderField +
         '<div class="field" style="margin-bottom:10px"><label for="pmTplSel">Mẫu email</label><select class="input" id="pmTplSel">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === curTpl.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field" style="margin-bottom:10px"><label for="pmSubj">Tiêu đề thư</label><input class="input" id="pmSubj" value="' + esc(curTpl.subject) + '"></div>' +
         '<div class="field" style="margin-bottom:8px"><label for="pmBody">Nội dung thư <span class="faint">(có thể sửa nhanh trước khi gửi)</span></label><textarea class="input" id="pmBody" rows="11" style="font-size:13px;line-height:1.5">' + esc(curTpl.body) + '</textarea></div>' +
-        '<p class="faint" style="font-size:12px;margin:0 0 12px">Biến tự động theo từng nhân sự: <span class="mono">{{ten}}</span>, <span class="mono">{{ma_nv}}</span>, <span class="mono">{{pin}}</span>, <span class="mono">{{cong_ty}}</span>, <span class="mono">{{phong_ban}}</span>, <span class="mono">{{link}}</span>, <span class="mono">{{link_hd}}</span>. Muốn lưu mẫu lâu dài, vào <b>Cài đặt → Gửi email tự động</b>.</p>' +
+        '<p class="faint" style="font-size:12px;margin:0 0 12px">Biến tự động theo từng nhân sự: <span class="mono">{{ten}}</span>, <span class="mono">{{ma_nv}}</span>, <span class="mono">{{pin}}</span>, <span class="mono">{{cong_ty}}</span>, <span class="mono">{{phong_ban}}</span>, <span class="mono">{{link}}</span>, <span class="mono">{{link_hd}}</span>. Muốn lưu mẫu lâu dài, vào <b>Quản lý Email → Mẫu email mã PIN</b>.</p>' +
         '<div class="link-row" style="justify-content:flex-end;gap:8px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="pmGo">Gửi ngay (' + hasMail.length + ' email)</button></div>', true);
-      var sel = $('#pmTplSel', pm), sj = $('#pmSubj', pm), bd = $('#pmBody', pm);
+      var sel = $('#pmTplSel', pm), sj = $('#pmSubj', pm), bd = $('#pmBody', pm), sndSel = $('#pmSndSel', pm);
       sel.addEventListener('change', function () {
         var found = st.list.filter(function (x) { return x.id === sel.value; })[0];
         if (found) { sj.value = found.subject; bd.value = found.body; }
       });
       $('#pmGo', pm).addEventListener('click', function () {
         var chosen = { subject: sj.value.trim(), body: bd.value };
+        var chosenSenderId = sndSel ? sndSel.value : (flowSnd ? flowSnd.id : '');
         if (!chosen.subject || !chosen.body.trim()) { toast('Thiếu tiêu đề hoặc nội dung thư', 'err'); return; }
         pm.close();
         var b = busy('Đang gửi email mã PIN (0/' + hasMail.length + ')…'), sent = [], failed = [];
@@ -10861,6 +10904,7 @@ if (f.view === 'cv') {
               batchId: batchId,
               batchTitle: batchTitle,
               loai: 'pin',
+              senderId: chosenSenderId,
               cty: it.x.u ? it.x.u.name : uName,
               empId: it.x.id,
               empName: it.x.e['Họ và tên'] || it.x.id
@@ -19780,6 +19824,7 @@ if (f.view === 'cv') {
         '<h4>Thời hạn và trạng thái</h4><div class="td-g3">' + dbox('rDl', x.deadline, 'Hạn nhận hồ sơ') + dbox('rNeed', x.needBy, 'Cần người trước ngày') +
         selectBox('rSt', 'Trạng thái', Object.keys(TD_RST).map(function (k) { return [k, TD_RST[k]]; }), x.st) + '</div>' +
         '<div class="field" style="margin-top:10px"><label for="rNote">Ghi chú nội bộ (không hiện trên cổng)</label><input class="input" id="rNote" value="' + esc(x.note || '') + '"></div>' +
+        '<div class="field" style="margin-top:10px"><label for="rTopcv">Mã tin TopCV (Job ID) <span class="faint">(tùy chọn – để tự động nhận CV từ TopCV vào đúng vị trí này)</span></label><input class="input" id="rTopcv" value="' + esc(x.topcvId || '') + '" placeholder="VD: 2383091 (mã tin tuyển dụng trên TopCV)"></div>' +
         '<label class="td-chk" style="margin-top:10px"><input type="checkbox" id="rPub"' + (x.pub ? ' checked' : '') + '> Hiện trên cổng tuyển dụng khi ở trạng thái Đang tuyển và còn hạn nhận hồ sơ</label></div>';
     }
     var SG = [];
@@ -19888,7 +19933,7 @@ if (f.view === 'cv') {
       if (nb === null) return bad('rNeed-d', 'Ngày cần người chưa đúng', 'Nhập dd/mm/yyyy.');
       var t = tdOf(u), o = r || { id: tdNext(t.rq, 'TD', 3), at: tdNow() };
       var oldSlug = o.slug;
-      Object.assign(o, { pos: v('rPos').replace(/\s+/g, ' '), pb: v('rPb'), cd: v('rCd'), sl: +v('rSl'), reason: v('rReason'), thay: v('rThay'), owner: v('rOwner'), ld: v('rLd'), prob: v('rProb'), time: v('rTime'), salMin: mn, salMax: mx, salTxt: v('rSalTxt'), salShow: $('#rSalShow', m).checked, place: v('rPlace'), desc: $('#rDesc', m).value.trim(), reqs: $('#rReqs', m).value.trim(), bens: $('#rBens', m).value.trim(), deadline: dl || '', needBy: nb || '', st: v('rSt'), note: v('rNote'), pub: $('#rPub', m).checked, upd: tdNow() });
+      Object.assign(o, { pos: v('rPos').replace(/\s+/g, ' '), pb: v('rPb'), cd: v('rCd'), sl: +v('rSl'), reason: v('rReason'), thay: v('rThay'), owner: v('rOwner'), ld: v('rLd'), prob: v('rProb'), time: v('rTime'), salMin: mn, salMax: mx, salTxt: v('rSalTxt'), salShow: $('#rSalShow', m).checked, place: v('rPlace'), desc: $('#rDesc', m).value.trim(), reqs: $('#rReqs', m).value.trim(), bens: $('#rBens', m).value.trim(), deadline: dl || '', needBy: nb || '', st: v('rSt'), note: v('rNote'), topcvId: v('rTopcv'), pub: $('#rPub', m).checked, upd: tdNow() });
       if (!oldSlug || isNew) { var sl = tdSlug(o.pos), s2 = sl, i = 2; while (t.rq.some(function (z) { return z !== o && z.slug === s2; })) s2 = sl + '-' + i++; o.slug = s2; }
       if (isNew) t.rq.push(o);
       tdSave(u, (isNew ? 'Lập phiếu ' : 'Sửa phiếu ') + o.id + ' ' + o.pos);
@@ -20033,17 +20078,139 @@ if (f.view === 'cv') {
     var u = unitById(d.u); if (!u) return;
     tdImportApp(u, d.d, d.file, 'xem-thu').then(function (c) { if (!c) return; try { e.source.postMessage({ type: 'qtt-td-ok', code: c.id }, '*'); } catch (x) { } toast('Có hồ sơ mới: ' + c.name, 'ok', (tdReq(u, c.rq) || {}).pos + ' · đã vào Ngân hàng ứng viên (bước Mới nhận)' + (c.cv ? ', kèm CV' : '')); renderNav(); });
   });
+  function tdTopcvMatchId(topcvId, target) {
+    var tid = String(target || '').trim(); if (!tid || !topcvId) return false;
+    return String(topcvId).split(/[,;\s]+/).map(function (s) { return s.trim(); }).filter(Boolean).indexOf(tid) >= 0;
+  }
   function tdImportApp(u, dd, file, via, ma) {
-    var t = tdOf(u), r = tdReq(u, dd.job) || t.rq.filter(function (x) { return x.slug === dd.job; })[0]; if (!r) return Promise.resolve(null);
-    var thu = via === 'cong-thu' || via === 'cong', own = via === 'cong';
-    var c = { id: tdNext(t.cd, 'UV', 4), rq: r.id, name: String(dd.name || '').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), phone: dd.phone, email: dd.email, exp: dd.exp, src: dd.src || 'Cổng tuyển dụng', at: HR.isoToday(), stage: 'new', ivs: [], letters: [], hist: [], note: '',
-      consent: { at: thu && dd.consentAt ? dd.consentAt.replace('T', ' ').slice(0, 19) : tdNow(), ver: via, how: own ? 'Tích ô đồng ý trên cổng tuyển dụng của công ty ' + location.host + '/tuyen-dung (mã nộp ' + ma + ')' : thu ? 'Tích ô đồng ý trên cổng tuyển dụng thử nghiệm recruit.quantritute.com (mã nộp ' + ma + ')' : 'Tích ô đồng ý trên cổng tuyển dụng (bản xem trước trên máy này)', text: dd.consentText || '' } };
-    tdHist(c, 'Nộp hồ sơ qua cổng tuyển dụng ' + (own ? 'của công ty' : thu ? 'thử nghiệm (máy chủ)' : '(bản xem trước)') + ' – biết tin qua: ' + c.src);
+    var t = tdOf(u), r = tdReq(u, dd.job) || t.rq.filter(function (x) { return x.slug === dd.job || tdTopcvMatchId(x.topcvId, dd.topcv_job_id); })[0];
+    if (!r && via === 'topcv') {
+      var jt = norm(dd.topcv_job_title || '');
+      if (jt) r = t.rq.filter(function (x) { return norm(x.pos) === jt; })[0];
+      if (!r) r = t.rq.filter(function (x) { return x.st === 'open'; })[0] || t.rq[0];
+    }
+    if (!r) return Promise.resolve(null);
+    var thu = via === 'cong-thu' || via === 'cong', own = via === 'cong', isTopcv = via === 'topcv';
+    var c = { id: tdNext(t.cd, 'UV', 4), rq: r.id, name: String(dd.name || '').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), phone: dd.phone, email: dd.email, exp: dd.exp, src: dd.src || (isTopcv ? 'TopCV' : 'Cổng tuyển dụng'), at: HR.isoToday(), stage: 'new', ivs: [], letters: [], hist: [], note: '',
+      consent: { at: (thu || isTopcv) && dd.consentAt ? dd.consentAt.replace('T', ' ').slice(0, 19) : tdNow(), ver: via, how: isTopcv ? 'Ứng tuyển qua TopCV (mã nhận ' + ma + ')' : own ? 'Tích ô đồng ý trên cổng tuyển dụng của công ty ' + location.host + '/tuyen-dung (mã nộp ' + ma + ')' : thu ? 'Tích ô đồng ý trên cổng tuyển dụng thử nghiệm recruit.quantritute.com (mã nộp ' + ma + ')' : 'Tích ô đồng ý trên cổng tuyển dụng (bản xem trước trên máy này)', text: dd.consentText || '' } };
+    tdHist(c, isTopcv ? ('Nhận hồ sơ tự động từ TopCV' + (dd.topcv_job_title ? ' – vị trí: ' + dd.topcv_job_title : '')) : ('Nộp hồ sơ qua cổng tuyển dụng ' + (own ? 'của công ty' : thu ? 'thử nghiệm (máy chủ)' : '(bản xem trước)') + ' – biết tin qua: ' + c.src));
     t.cd.push(c);
     var p = Promise.resolve();
     if (file && file.buf) { var id = khoId(); c.cv = id; c.cvName = file.name; p = khoPut({ id: id, u: u.id, nv: c.id, kho: 'cv', ref: 'CV', name: file.name, type: file.type || 'application/pdf', size: file.size, at: tdNow().replace(' ', 'T'), blob: new Blob([file.buf], { type: file.type || 'application/pdf' }) }).catch(function (er) { logErr('Lưu CV ứng viên', er); c.cv = null; }); }
-    return p.then(function () { tdSave(u, 'Nhận hồ sơ ' + c.id + ' ' + c.name + ' – ' + r.pos + (own ? ' (cổng tuyển dụng)' : thu ? ' (cổng thử)' : ' (cổng xem trước)')); if (PS.tdu) PS.tdu.pulse = u.id + '|' + c.id; return c; });
+    return p.then(function () { tdSave(u, 'Nhận hồ sơ ' + c.id + ' ' + c.name + ' – ' + r.pos + (isTopcv ? ' (TopCV)' : own ? ' (cổng tuyển dụng)' : thu ? ' (cổng thử)' : ' (cổng xem trước)')); if (PS.tdu) PS.tdu.pulse = u.id + '|' + c.id; return c; });
   }
+  var TD_TOPCV_PULLING = false;
+  function tdTopcvFindUnit(d) {
+    var us = tdUnitsAll();
+    if (!us.length) return null;
+    var jid = String((d && d.topcv_job_id) || '').trim();
+    if (jid) {
+      for (var i = 0; i < us.length; i++) {
+        if (tdOf(us[i]).rq.some(function (r) { return tdTopcvMatchId(r.topcvId, jid); })) return us[i];
+      }
+    }
+    var jt = norm((d && d.topcv_job_title) || '');
+    if (jt) {
+      for (var j = 0; j < us.length; j++) {
+        if (tdOf(us[j]).rq.some(function (r) { return norm(r.pos) === jt; })) return us[j];
+      }
+    }
+    for (var k = 0; k < us.length; k++) {
+      if (tdOf(us[k]).rq.some(function (r) { return r.st === 'open'; })) return us[k];
+    }
+    for (var m = 0; m < us.length; m++) {
+      if (tdOf(us[m]).rq.length) return us[m];
+    }
+    return null;
+  }
+  function tdTopcvPull(quiet) {
+    if (!SV || TD_TOPCV_PULLING) return Promise.resolve(0);
+    TD_TOPCV_PULLING = true;
+    return svApi('topcv-pull').then(function (j) {
+      if (!j || !j.ok) return 0;
+      var ds = j.ds || [];
+      if (!ds.length) { if (!quiet) toast('Chưa có CV mới từ TopCV', 'info'); return 0; }
+      var got = [], s = Promise.resolve();
+      ds.forEach(function (h) {
+        s = s.then(function () {
+          var u = tdTopcvFindUnit(h.d);
+          if (!u) { if (!quiet) toast('Có CV từ TopCV nhưng chưa có phiếu nhu cầu tuyển dụng nào để nhận', 'warn'); return; }
+          var cvP = (h.cv && h.cv.size > 0)
+            ? fetch('/api/qt/topcv-cv?ma=' + encodeURIComponent(h.ma), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () { return null; })
+            : Promise.resolve(null);
+          return cvP.then(function (buf) {
+            return tdImportApp(u, h.d, buf ? { name: h.cv.name, type: /^(application\/pdf|image\/(jpeg|png|webp))$/.test(h.cv.type || '') ? h.cv.type : 'application/octet-stream', size: buf.byteLength, buf: buf } : null, 'topcv', h.ma);
+          }).then(function (c) {
+            if (c) {
+              got.push(h.ma);
+              toast('Có hồ sơ mới từ TopCV: ' + c.name, 'ok', (tdReq(u, c.rq) || {}).pos + ' · đã vào Ngân hàng ứng viên' + (c.cv ? ', kèm CV' : ''));
+            }
+          });
+        });
+      });
+      return s.then(function () {
+        if (got.length) return svApi('topcv-da-lay', { ma: got }).catch(function () { });
+      }).then(function () {
+        if (got.length) { renderNav(); if (/^td/.test(curPage)) render(); }
+        return got.length;
+      });
+    }).catch(function () { return 0; }).then(function (n) { TD_TOPCV_PULLING = false; return n; });
+  }
+  ACTS['td-topcv'] = function () {
+    if (!SV) { toast('Kết nối TopCV chỉ có ở bản đầy đủ', 'info'); return; }
+    var b = busy('Đang đọc cấu hình TopCV…');
+    svApi('topcv-cfg').then(function (j) {
+      b.done();
+      if (!j || !j.ok) { toast('Không tải được cấu hình TopCV', 'err', (j && j.loi) || ''); return; }
+      var logsHtml = function (logs) {
+        if (!logs || !logs.length) return '<p class="muted" style="font-size:13px;margin:8px 0 0">Chưa có lượt gọi webhook nào từ TopCV. Dán Webhook URL &amp; API Key sang TopCV rồi bấm <b>Gửi test</b>.</p>';
+        return '<div style="max-height:220px;overflow:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Ứng viên / Tin</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
+          logs.map(function (l, idx) {
+            var d = new Date(l.tao), ts = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+            return '<tr><td class="mono" style="font-size:12px">' + esc(ts) + '</td><td>' + esc(l.event || '—') + '</td><td>' + esc(l.name || l.email || '—') + (l.job_title || l.job_id ? '<div class="faint" style="font-size:11.5px">' + esc(l.job_title || l.job_id) + '</div>' : '') + '</td><td><span class="tag ' + (l.status === 'ok' ? 'tag-ok' : l.status === 'test' ? 'tag-warn' : 'tag-mute') + '">' + esc(l.status) + '</span>' + (l.err ? '<div class="faint" style="font-size:11px;color:#b91c1c">' + esc(l.err) + '</div>' : '') + '</td><td><button class="btn btn-sm" data-tcv-raw="' + idx + '">JSON</button></td></tr>';
+          }).join('') +
+        '</tbody></table></div>';
+      };
+      var m = modal('Kết nối TopCV (Đồng bộ CV tự động)', 'Nhận CV ứng tuyển từ TopCV qua Webhook' + (j.pending ? ' · đang chờ đồng bộ: ' + j.pending + ' CV' : ''),
+        '<div class="field" style="margin-bottom:10px"><label>1. Webhook URL (dán vào TopCV → Đồng bộ CV → Webhook)</label><div class="link-row" style="margin:0;gap:6px"><input class="input mono" id="tcvUrl" readonly value="' + esc(j.webhookUrl) + '"><button class="btn btn-sm" id="tcvCpUrl">Chép</button></div></div>' +
+        '<div class="field" style="margin-bottom:12px"><label>2. API Key (chọn Kiểu chứng thực: API Key bên TopCV và dán mã này)</label><div class="link-row" style="margin:0;gap:6px"><input class="input mono" id="tcvKey" readonly value="' + esc(j.key) + '"><button class="btn btn-sm" id="tcvCpKey">Chép</button><button class="btn btn-sm" id="tcvRegen">Đổi khóa</button></div></div>' +
+        '<div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">' +
+          '<label class="td-chk" style="margin-bottom:8px"><input type="checkbox" id="tcvAutoMail"' + (j.autoMail ? ' checked' : '') + '> <b>Tự động gửi email xác nhận đã nhận CV</b> cho ứng viên (qua email Tuyển dụng)</label>' +
+          '<div class="field" style="margin-bottom:8px"><label for="tcvSubj">Tiêu đề email xác nhận</label><input class="input" id="tcvSubj" value="' + esc(j.mailSubj || '') + '"></div>' +
+          '<div class="field" style="margin-bottom:6px"><label for="tcvBody">Nội dung email xác nhận <span class="faint">(biến: {{ten}}, {{vi_tri}}, {{cong_ty}})</span></label><textarea class="input" id="tcvBody" rows="5" style="font-size:13px">' + esc(j.mailBody || '') + '</textarea></div>' +
+        '</div>' +
+        '<div style="border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">3. Nhật ký Webhook từ TopCV</b><button class="btn btn-sm" id="tcvPullNow">Đồng bộ CV ngay</button></div>' + logsHtml(j.logs) + '</div>' +
+        '<div class="link-row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn" data-close>Đóng</button><button class="btn btn-primary" id="tcvSave">Lưu cấu hình</button></div>', true);
+      m.querySelector('.modal').classList.add('lg');
+      $('#tcvCpUrl', m).addEventListener('click', function () { tdCopy(j.webhookUrl, 'Webhook URL'); });
+      $('#tcvCpKey', m).addEventListener('click', function () { tdCopy($('#tcvKey', m).value, 'API Key TopCV'); });
+      $('#tcvRegen', m).addEventListener('click', function () {
+        confirmBox('Đổi API Key TopCV?', 'Khóa cũ sẽ ngừng hoạt động. Bạn cần cập nhật khóa mới sang TopCV.', 'Đổi khóa', function () {
+          svApi('topcv-cfg', { regen: 1 }).then(function (r) { if (r && r.ok) { $('#tcvKey', m).value = r.key; toast('Đã tạo API Key mới', 'ok'); } });
+        });
+      });
+      $('#tcvPullNow', m).addEventListener('click', function () {
+        tdTopcvPull(false).then(function (n) { if (n) { m.close(); render(); } });
+      });
+      $('#tcvSave', m).addEventListener('click', function () {
+        var bb = busy('Đang lưu cấu hình TopCV…');
+        svApi('topcv-cfg', {
+          autoMail: $('#tcvAutoMail', m).checked,
+          mailSubj: $('#tcvSubj', m).value.trim(),
+          mailBody: $('#tcvBody', m).value
+        }).then(function (r) {
+          bb.done();
+          if (r && r.ok) { toast('Đã lưu cấu hình TopCV', 'ok'); m.close(); }
+          else toast('Chưa lưu được', 'err', (r && r.loi) || '');
+        });
+      });
+      m.addEventListener('click', function (ev) {
+        var rb = ev.target.closest('[data-tcv-raw]'); if (!rb) return;
+        var item = (j.logs || [])[+rb.getAttribute('data-tcv-raw')]; if (!item) return;
+        modal('Dữ liệu JSON từ TopCV', esc(item.event || 'webhook'), '<pre class="mono" style="font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;background:var(--bg2,#f8fafc);padding:10px;border-radius:8px">' + esc(item.raw || '(trống)') + '</pre><div class="link-row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-primary" data-close>Đóng</button></div>', true);
+      });
+    });
+  };
 
   PAGES.tdtin = function () {
     var us = tdUnitsAll(), f = ps('tdc', { page: 'list', job: '', dev: window.innerWidth < 720 ? 'mob' : 'pc', u: '' }); if (!us.some(function (x) { return x.id === f.u; })) f.u = us[0] ? us[0].id : '';
@@ -20531,9 +20698,10 @@ if (f.view === 'cv') {
       '<button class="td-dd' + (f.rqs.length ? ' on' : '') + '" data-act="td-urqm" title="Chọn một hoặc nhiều vị trí">' + ic('tdnhucau', 15) + '<span>' + esc(rqLab) + '</span>' + (f.rqs.length ? '<em>' + f.rqs.length + '</em>' : '') + '<i>▾</i></button>' +
       '<select class="input input-sm td-srcsel" id="tdUS" title="Nguồn hồ sơ">' + [['', 'Tất cả nguồn']].concat(TD_SRC.map(function (s) { return [s, s]; })).map(function (o) { return opt(o[0], o[1], f.src); }).join('') + '</select>' +
       '<button class="td-pill td-starf' + (f.star ? ' on' : '') + '" data-act="td-ustar" title="Chỉ hiện ứng viên đánh dấu nổi bật">★ Nổi bật<em>' + starN + '</em></button>' +
-      '<span class="sp"></span>' + (f.view === 'board' ? '<span class="muted" style="font-size:12px">Kéo thả thẻ giữa các cột để chuyển trạng thái</span>' : '') + '</div>';
+      '<span class="sp"></span>' + (f.view === 'list' && rows.length ? '<button class="btn btn-sm" id="tdSelAll" title="Chọn hoặc bỏ chọn tất cả đang hiện">Chọn tất cả</button><button class="btn btn-sm btn-danger-ghost" id="tdBulkDel" style="display:none">Xóa đã chọn (<span id="tdBulkN">0</span>)</button>' : '') + (f.view === 'board' ? '<span class="muted" style="font-size:12px">Kéo thả thẻ giữa các cột để chuyển trạng thái</span>' : '') + '</div>';
     if (f.view === 'board') { var bRows = (f.k ? base : all).filter(function (x) { return (!f.co || x.u.id === f.co) && (!f.src || x.c.src === f.src) && (!q || norm([x.c.name, x.c.phone, x.c.email, x.r.pos, x.c.id].join(' ')).indexOf(q) >= 0) && (!f.rqs.length || f.rqs.indexOf(x.u.id + '|' + x.c.rq) >= 0) && (!f.star || x.c.starred); }); return '<div class="page-head"><div><h1>Ngân hàng ứng viên</h1><p class="muted">Theo trạng thái: mỗi cột là một trạng thái, kéo thả thẻ ứng viên sang cột khác để chuyển trạng thái – nút việc tiếp theo trên thẻ đổi theo.</p></div><div class="link-row" style="margin:0"><button class="btn" data-act="td-imp">' + ic('nhap', 15) + 'Nhập từ Excel</button><button class="btn btn-primary" data-act="td-c-add">' + ic('td_plus', 15) + 'Thêm ứng viên</button></div></div>' + stats + '<div id="tdUList"></div>' + sec + '<div class="card td-rtbl td-kbwrap">' + bar + tdBoard(bRows, R, pulse) + '</div>'; }
     var tbl = rows.length ? '<div class="card td-rtbl">' + bar + table('tdCand', [
+      { t: '', nosort: 1, f: function () { return ''; }, h: function (x) { return '<input type="checkbox" class="td-csel" data-u="' + x.u.id + '" data-id="' + esc(x.c.id) + '" aria-label="Chọn ' + esc(x.c.name) + '">'; } },
       { t: 'Ứng viên', f: function (x) { return x.c.name; }, h: function (x) { var c = x.c, tg = []; if (tdDup(x.u, c).length) tg.push('<span class="tag tag-warn">Nộp trùng</span>'); if (tdExNv(x.u, c)) tg.push('<span class="tag tag-info">Từng làm ở công ty</span>'); if (!c.consent) tg.push('<span class="tag tag-bad" title="Chưa ghi nhận ứng viên đồng ý xử lý dữ liệu cá nhân">Chưa có đồng ý DL</span>'); return '<span class="td-who"><span class="td-av">' + esc(tdIni(c.name)) + '</span><span><a href="#" class="plink td-strong" data-act="td-c" data-u="' + x.u.id + '" data-id="' + c.id + '">' + esc(c.name) + '</a><button class="td-starbtn' + (c.starred ? ' on' : '') + '" data-act="td-star" data-u="' + x.u.id + '" data-id="' + c.id + '" title="' + (c.starred ? 'Bỏ đánh dấu nổi bật' : 'Đánh dấu ứng viên nổi bật') + '">' + (c.starred ? '★' : '☆') + '</button><small class="td-sub">' + esc(tdPhoneFmt(c.phone)) + ' · ' + esc(c.id) + (c.cv ? ' · có CV' : '') + '</small>' + (tg.length ? '<span class="td-tags">' + tg.join('') + '</span>' : '') + '</span></span>'; }, wrap: 1 },
       { t: 'Vị trí ứng tuyển', f: function (x) { return x.r.pos; }, h: function (x) { return esc(x.r.pos) + (us.length > 1 ? '<small class="td-sub">' + esc(shortUnit(x.u.name)) + '</small>' : ''); }, wrap: 1 },
       { t: 'Nộp', f: function (x) { return x.c.at; }, h: function (x) { var d = tdDiff(x.c.at, R); return vn(x.c.at) + '<small class="td-sub">' + esc(x.c.src || '') + (x.c.stage === 'new' && d >= 3 ? ' · <b style="color:var(--warn)">chờ ' + d + ' ngày</b>' : '') + '</small>'; } },
@@ -20546,23 +20714,56 @@ if (f.view === 'cv') {
         return '<span class="tag ' + cls + '" title="' + rank + '">★ ' + String(sc).replace('.', ',') + '</span>';
       } },
       { t: 'Phỏng vấn', f: function (x) { var p = tdPlanIv(x.c); return p ? p.v.date : (tdLastDone(x.c) ? 'z' : ''); }, h: function (x) { var live = TD_LIVE.indexOf(x.c.stage) >= 0 && x.c.stage !== 'hired'; return '<span class="td-ivc">' + tdIvCell(x.c, R) + (live ? '<button class="btn btn-sm" data-act="td-q" data-x="iv" data-u="' + x.u.id + '" data-id="' + x.c.id + '" title="' + (tdPlanIv(x.c) ? 'Đổi lịch phỏng vấn' : 'Hẹn nhanh lịch phỏng vấn') + '">' + ic('td_cal', 13) + '</button>' : '') + '</span>'; } },
-      { t: 'Việc tiếp theo', nosort: 1, f: function () { return ''; }, h: function (x) { return '<span class="td-next">' + tdNextAct(x.u, x.c, R) + '</span>'; } },
+      { t: 'Việc tiếp theo', nosort: 1, f: function () { return ''; }, h: function (x) { return '<span class="td-next" style="display:inline-flex;align-items:center;gap:6px">' + tdNextAct(x.u, x.c, R) + '<button class="btn btn-sm btn-danger-ghost" data-act="td-c-del" data-u="' + x.u.id + '" data-id="' + esc(x.c.id) + '" title="Xóa hồ sơ ứng viên">' + ic('td_trash', 14) + '</button></span>'; } },
       { t: 'Email', f: function (x) { return x.c.email || ''; }, hide: true }, { t: 'Điện thoại', f: function (x) { return tdPhoneFmt(x.c.phone); }, hide: true },
       { t: 'Công ty', f: function (x) { return shortUnit(x.u.name); }, hide: true }, { t: 'Nguồn', f: function (x) { return x.c.src || ''; }, hide: true },
       { t: 'Đồng ý dữ liệu', f: function (x) { return x.c.consent ? 'Có – ' + tdVnAt(x.c.consent.at) : 'Chưa ghi nhận'; }, hide: true }
     ], rows, { title: 'Du lieu ung vien', limit: 300, rowAttr: function (x) { return pulse === x.u.id + '|' + x.c.id ? ' class="td-hl"' + (x.kept ? ' title="Vừa đổi tình trạng – vẫn hiện tạm để làm việc tiếp theo"' : '') : ''; } }) + '</div>' :
       '<div class="card td-rtbl">' + bar + '<div class="empty" style="padding:28px;text-align:center"><h2>Không có hồ sơ nào ở mục này</h2><p class="muted">' + (f.k || f.q || f.src || f.star || f.rqs.length ? 'Bấm “Bỏ lọc”, bỏ chọn vị trí / nổi bật hoặc xóa ô tìm để xem lại tất cả.' : 'Thêm ứng viên, nhập từ Excel, hoặc thử nộp hồ sơ trên Cổng tuyển dụng.') + '</p></div></div>';
-    return '<div class="page-head"><div><h1>Ngân hàng ứng viên</h1><p class="muted">Mọi hồ sơ ở một chỗ – từ cổng tuyển dụng, fanpage, nhóm Zalo hay người giới thiệu. Đổi nhanh tình trạng ngay trên bảng; cột “Việc tiếp theo” gợi ý hẹn phỏng vấn, gửi kết quả, gửi thư mời nhận việc theo đúng tình trạng.</p></div><div class="link-row" style="margin:0"><button class="btn" data-act="td-imp">' + ic('nhap', 15) + 'Nhập từ Excel</button><button class="btn" disabled title="Hoạt động khi cổng tuyển dụng đã kết nối máy chủ">' + ic('td_srv', 15) + 'Lấy hồ sơ từ cổng</button><button class="btn btn-primary" data-act="td-c-add">' + ic('td_plus', 15) + 'Thêm ứng viên</button></div></div>' +
+    return '<div class="page-head"><div><h1>Ngân hàng ứng viên</h1><p class="muted">Mọi hồ sơ ở một chỗ – từ cổng tuyển dụng, TopCV, fanpage, nhóm Zalo hay người giới thiệu. Đổi nhanh tình trạng ngay trên bảng; cột “Việc tiếp theo” gợi ý hẹn phỏng vấn, gửi kết quả, gửi thư mời nhận việc theo đúng tình trạng.</p></div><div class="link-row" style="margin:0"><button class="btn" data-act="td-imp">' + ic('nhap', 15) + 'Nhập từ Excel</button><button class="btn" data-act="td-topcv">' + ic('td_link', 15) + 'Kết nối TopCV</button><button class="btn" disabled title="Hoạt động khi cổng tuyển dụng đã kết nối máy chủ">' + ic('td_srv', 15) + 'Lấy hồ sơ từ cổng</button><button class="btn btn-primary" data-act="td-c-add">' + ic('td_plus', 15) + 'Thêm ứng viên</button></div></div>' +
       stats + '<div id="tdUList"></div>' + sec + tbl;
   };
   BINDS.tdungvien = function () {
     selUnits().forEach(function (x) { if (x.td && tdThu(x)) { tdThuPull(x, true); tdThuTimer(); } });
+    if (SV) tdTopcvPull(true);
     tdBoardBind();
     var f = PS.tdu; tdBindSearch('tdUQ', 'tdu', 'q');
     var s = $('#tdUS'); if (s) s.addEventListener('change', function () { f.src = s.value; render(); });
     if (f.scroll) { f.scroll = 0; setTimeout(function () { var el = $('#tdUList'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }
     var hl = $('tr.td-hl'); if (hl && f.pulse !== f.pulseShown) { f.pulseShown = f.pulse; setTimeout(function () { hl.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 40); }
     if (f.pulse) { clearTimeout(f.pulseT); f.pulseT = setTimeout(function () { f.pulse = ''; f.pulseShown = ''; }, 15000); }
+    var syncBulk = function () {
+      var chks = $$('.td-csel:checked'), btn = $('#tdBulkDel'), nEl = $('#tdBulkN'), sa = $('#tdSelAll'), allChks = $$('.td-csel');
+      if (btn) btn.style.display = chks.length ? '' : 'none';
+      if (nEl) nEl.textContent = chks.length;
+      if (sa) sa.textContent = (allChks.length && chks.length === allChks.length) ? 'Bỏ chọn' : 'Chọn tất cả';
+    };
+    $$('.td-csel').forEach(function (cb) { cb.addEventListener('change', syncBulk); });
+    var saBtn = $('#tdSelAll');
+    if (saBtn) saBtn.addEventListener('click', function () {
+      var allChks = $$('.td-csel'), allOn = allChks.length && $$('.td-csel:checked').length === allChks.length;
+      allChks.forEach(function (cb) { cb.checked = !allOn; });
+      syncBulk();
+    });
+    var bdBtn = $('#tdBulkDel');
+    if (bdBtn) bdBtn.addEventListener('click', function () {
+      var chks = $$('.td-csel:checked'); if (!chks.length) return;
+      var items = chks.map(function (cb) { var u = unitById(cb.getAttribute('data-u')), c = u && tdCand(u, cb.getAttribute('data-id')); return (u && c) ? { u: u, c: c } : null; }).filter(Boolean);
+      if (!items.length) return;
+      confirmBox('Xóa ' + items.length + ' hồ sơ ứng viên đã chọn?', 'Xóa hẳn thông tin, lịch phỏng vấn, đánh giá và CV của các ứng viên này. Không khôi phục được.', 'Xóa ' + items.length + ' hồ sơ', function () {
+        items.forEach(function (x) { tdDelCand(x.u, x.c, true); });
+        items.map(function (x) { return x.u; }).filter(function (u, i, a) { return a.indexOf(u) === i; }).forEach(function (u) {
+          tdSave(u, 'Xóa nhanh ' + items.filter(function (x) { return x.u === u; }).length + ' hồ sơ ứng viên');
+        });
+        render(); toast('Đã xóa ' + items.length + ' hồ sơ ứng viên', 'ok');
+      });
+    });
+  };
+  ACTS['td-c-del'] = function (a, id) {
+    var u = unitById(a.getAttribute('data-u')), c = u && tdCand(u, id); if (!c) return;
+    confirmBox('Xóa hồ sơ ' + c.name + '?', 'Xóa hẳn thông tin, lịch phỏng vấn, đánh giá và CV của ứng viên này. Không khôi phục được.', 'Xóa hồ sơ', function () {
+      tdDelCand(u, c); render(); toast('Đã xóa hồ sơ ' + c.id, 'ok');
+    });
   };
   ACTS['td-uk'] = function (a, id) { var f = ps('tdu', {}); if (id === 'live' || id === 'new' || id === 'iv' || !id) { f.k = ''; f.st = id || 'live'; } else f.k = f.k === id ? '' : id; f.rqs = []; f.co = ''; f.star = false; f.scroll = 1; render(); };
   ACTS['td-ust'] = function (a, id) { var f = ps('tdu', {}); f.st = id; f.k = ''; render(); };
@@ -33102,42 +33303,204 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     return svApi('email-cfg').then(function (j) { MAIL.st = ''; if (j.ok) { MAIL.cfg = j; MAIL.err = ''; } else MAIL.err = j.loi || 'Chưa đọc được thiết lập email.'; mailDraw(); return MAIL.cfg; });
   }
   function mailOn() { return !!(SV && MAIL.cfg && MAIL.cfg.on); }
+  function mailFlowSender(loai, cfgObj) {
+    var c = cfgObj || MAIL.cfg;
+    if (!c) return null;
+    var senders = Array.isArray(c.senders) && c.senders.length ? c.senders : (c.from ? [{ id: 'default', label: 'Email mặc định', from: c.from, name: c.name || '', reply: c.reply || '', isDefault: true }] : []);
+    if (!senders.length) return null;
+    var flows = c.flows || {};
+    var fid = flows[loai] || '';
+    if (fid) {
+      var found = senders.filter(function (s) { return s.id === fid; })[0];
+      if (found) return found;
+    }
+    return senders.filter(function (s) { return s.isDefault; })[0] || senders[0];
+  }
+  function mailOpenHub(sec) {
+    var f = ps('emaillog', { section: 'log', tab: 'batches', loai: '', st: '', q: '' });
+    f.section = sec || 'cfg';
+    go('emaillog');
+  }
+  var MAIL_FLOW_DEFS = [
+    { key: 'pin', title: 'Cấp / đặt lại mã PIN & Tài khoản', desc: 'Gửi thông tin đăng nhập App nhân viên (VD: dùng email Admin / Hệ thống).' },
+    { key: 'tuyendung', title: 'Tuyển dụng', desc: 'Mời phỏng vấn, mời nhận việc, cảm ơn, dời lịch (VD: dùng email Tuyển dụng).' },
+    { key: 'thuviec', title: 'Đánh giá thử việc', desc: 'Gửi phiếu tự đánh giá cho nhân viên và phiếu đánh giá cho trưởng bộ phận.' },
+    { key: 'khac', title: 'Email khác / mặc định', desc: 'Các thông báo khác hoặc khi luồng chưa chọn email riêng.' }
+  ];
   function mailGuide() {
     return '<details class="ml-guide"' + (MAIL.cfg && MAIL.cfg.on ? '' : ' open') + '><summary>Hướng dẫn nhanh – 5 bước, khoảng 15 phút</summary><ol>' +
       '<li><b>Tạo tài khoản Resend</b> tại <a href="https://resend.com/signup" target="_blank" rel="noopener">resend.com</a> bằng email công ty. Gói miễn phí gửi được khoảng 100 thư/ngày, 3.000 thư/tháng cho 1 tên miền <span class="faint">(theo trang giá của Resend – xem lại tại resend.com/pricing)</span>.</li>' +
       '<li><b>Xác minh tên miền công ty</b>: Domains → Add Domain → nhập tên miền (VD: tencongty.vn). Resend đưa ra vài bản ghi DNS – thêm đúng các bản ghi đó ở nơi quản lý tên miền (VD Cloudflare → DNS → Add record). Chờ tên miền chuyển sang <b>Verified</b> (thường vài phút, có khi đến 1–2 ngày).</li>' +
       '<li><b>Tạo khóa API</b>: API Keys → Create API Key → quyền <b>Sending access</b> → sao chép khóa bắt đầu bằng <span class="mono">re_</span> (khóa chỉ hiện 1 lần).</li>' +
-      '<li><b>Dán vào ô bên dưới</b>: khóa API, email gửi đi thuộc tên miền vừa xác minh (VD: tuyendung@tencongty.vn), tên hiển thị, email nhận thư trả lời → bấm <b>Lưu</b>.</li>' +
-      '<li><b>Gửi thử</b> đến email của anh/chị. Nhận được thư là xong – nút <b>Gửi qua email</b> ở Tuyển dụng sẽ gửi thật.</li></ol>' +
-      '<p class="faint" style="font-size:12px;margin:6px 0 0">Khóa lưu trên máy chủ riêng của đơn vị, không gửi ra trình duyệt; chỉ tài khoản Quản trị hệ thống thiết lập được. Muốn đổi khóa: tạo khóa mới ở Resend, dán vào, Lưu, rồi xóa khóa cũ trên Resend.</p></details>';
+      '<li><b>Thêm các địa chỉ email gửi đi</b> thuộc tên miền đã xác minh (VD: <span class="mono">admin@tencongty.vn</span>, <span class="mono">tuyendung@tencongty.vn</span>) và gán từng luồng email bên dưới → bấm <b>Lưu thiết lập email</b>.</li>' +
+      '<li><b>Gửi thử</b> cho từng email để kiểm tra. Chỉ cần 1 khóa API Resend cho tất cả email cùng tên miền.</li></ol>' +
+      '<p class="faint" style="font-size:12px;margin:6px 0 0">Khóa lưu trên máy chủ riêng của đơn vị, không gửi ra trình duyệt; chỉ tài khoản Quản trị hệ thống thiết lập được.</p></details>';
   }
   function mailCardHtml() {
-    var h = '<div class="card card-pad ml-card" id="mailCard"><div class="card-head"><div><h3>Gửi email tự động</h3><p>Gửi thư cho ứng viên (mời phỏng vấn, mời nhận việc, thông báo kết quả…) thẳng từ phần mềm, bằng địa chỉ email công ty, qua dịch vụ Resend.</p></div></div>';
+    var h = '<div class="card card-pad ml-card" id="mailCard"><div class="card-head"><div><h3>Gửi email tự động</h3><p>Cấu hình nhiều email gửi đi theo từng luồng (Admin, Tuyển dụng, Thử việc…), mẫu email mã PIN và lịch sử gửi đã được gom về trang <b>Quản lý Email</b>.</p></div></div>';
     if (!SV) return h + '<div class="notice"><span class="fo-tag" style="margin:0">Có ở bản đầy đủ</span><div style="font-size:13px">Bản này chạy trên trình duyệt nên không giữ khóa gửi thư an toàn được. Bản đầy đủ (máy chủ riêng của đơn vị) gửi email tự động; ở đây vẫn sao chép thư gửi Zalo / SMS hoặc in được.</div></div></div>';
     if (!MAIL.cfg && !MAIL.err) { setTimeout(function () { mailLoad(); }, 0); return h + '<p class="muted" id="mlBody">Đang đọc thiết lập…</p></div>'; }
     return h + '<div id="mlBody">' + mailBody() + '</div></div>';
   }
   function mailBody() {
     if (MAIL.err && !MAIL.cfg) return '<div class="notice warn">' + ic('info') + '<div>' + esc(MAIL.err) + ' <button class="btn btn-sm" data-act="ml-reload">Thử lại</button></div></div>';
+    var c = MAIL.cfg || {}, senders = Array.isArray(c.senders) ? c.senders : (c.from ? [{ id: 'default', label: 'Mặc định', from: c.from, name: c.name || '', isDefault: true }] : []);
+    var stt = c.on
+      ? '<div class="ml-st on">' + ic('check', 15) + '<span>Đang bật – <b>' + senders.length + '</b> địa chỉ email gửi đi' + (c.dom ? ' (@' + esc(c.dom) + ')' : '') + '</span></div>'
+      : '<div class="ml-st">' + ic('info', 15) + '<span>Chưa thiết lập – các nút Gửi qua email chưa gửi được.</span></div>';
+    var summary = '';
+    if (c.on) {
+      summary = '<div style="margin:10px 0 12px;font-size:13px;display:grid;gap:4px">' +
+        MAIL_FLOW_DEFS.slice(0, 3).map(function (fl) {
+          var s = mailFlowSender(fl.key, c);
+          return '<div><span class="faint">' + esc(fl.title) + ':</span> <b>' + esc(s ? (s.label ? s.label + ' (' + s.from + ')' : s.from) : '—') + '</b></div>';
+        }).join('') +
+      '</div>';
+    }
+    return stt + summary + '<div class="link-row" style="margin:10px 0 0;gap:8px"><button class="btn btn-sm btn-primary" data-act="ml-open-hub">Mở Quản lý Email &amp; Luồng gửi</button><button class="btn btn-sm" data-act="ml-open-log">Xem lịch sử gửi</button></div>';
+  }
+  function mailHubCfgHtml() {
+    if (!SV) return '<div class="card card-pad"><div class="notice"><span class="fo-tag" style="margin:0">Có ở bản đầy đủ</span><div>Gửi email tự động qua Resend chỉ hoạt động ở bản đầy đủ có máy chủ riêng.</div></div></div>';
+    if (!MAIL.cfg && !MAIL.err) {
+      setTimeout(function () { mailLoad().then(function () { render(); }); }, 0);
+      return '<div class="card card-pad"><p class="muted">Đang đọc cấu hình email…</p></div>';
+    }
+    if (MAIL.err && !MAIL.cfg) return '<div class="card card-pad"><div class="notice warn">' + ic('info') + '<div>' + esc(MAIL.err) + ' <button class="btn btn-sm" data-act="ml-reload">Thử lại</button></div></div></div>';
     var c = MAIL.cfg || {}, adm = !!c.admin;
-    var stt = c.on ? '<div class="ml-st on">' + ic('check', 15) + '<span>Đang bật – gửi từ <b>' + esc(c.name ? c.name + ' <' + c.from + '>' : c.from) + '</b>' + (c.reply ? ' · thư trả lời về ' + esc(c.reply) : '') + '</span></div>' : '<div class="ml-st">' + ic('info', 15) + '<span>Chưa thiết lập – nút Gửi qua email ở Tuyển dụng chưa gửi được.</span></div>';
-    if (!adm) return stt + '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Chỉ tài khoản Quản trị hệ thống thiết lập được phần này.</p>';
-    return stt + mailGuide() + '<div class="form-grid ml-form">' +
-      '<div class="field"><label for="mlKey">Khóa API Resend' + (c.key ? ' <span class="faint">(đang dùng ' + esc(c.key) + ')</span>' : '') + '</label><input class="input mono" id="mlKey" type="password" autocomplete="off" placeholder="' + (c.key ? 'Để trống nếu giữ khóa hiện tại' : 're_…') + '"></div>' +
-      (c.autoDom ? '' : '<div class="field"><label for="mlDom">Tên miền của đơn vị</label><input class="input" id="mlDom" value="' + esc(c.dom || '') + '" placeholder="tencongty.vn"><span class="ml-red">Máy chủ đang chạy trên địa chỉ workers.dev nên phần mềm không tự nhận được tên miền – nhập tên miền riêng đã xác minh ở Resend.</span></div>') +
-      '<div class="field"><label for="mlFrom">Email gửi đi</label><span class="ml-red">Email gửi đi phải thuộc tên miền của đơn vị' + (c.dom ? ' (<b>@' + esc(c.dom) + '</b>)' : '') + ' và tên miền này đã xác minh ở Resend.</span><input class="input" id="mlFrom" type="email" value="' + esc(c.from || '') + '" placeholder="tuyendung@' + esc(c.dom || 'tencongty.vn') + '"></div>' +
-      '<div class="field"><label for="mlName">Tên hiển thị</label><input class="input" id="mlName" value="' + esc(c.name || '') + '" placeholder="VD: Phòng Nhân sự – Công ty ABC"></div>' +
-      '<div class="field"><label for="mlRep">Email nhận thư trả lời <span class="faint">(không bắt buộc)</span></label><input class="input" id="mlRep" type="email" value="' + esc(c.reply || '') + '" placeholder="nhansu@tencongty.vn"></div></div>' +
-      '<div class="link-row ml-btns"><button class="btn btn-sm btn-primary" data-act="ml-save">Lưu</button>' + (c.on ? '<span class="ml-test"><input class="input" id="mlTo" type="email" placeholder="Email nhận thư thử"><button class="btn btn-sm" data-act="ml-test">Gửi thử</button></span><button class="btn btn-sm btn-danger-ghost" data-act="ml-off">Tắt gửi email</button>' : '') + '</div>' +
-      pinMailTplCardHtml();
+    var senders = Array.isArray(c.senders) && c.senders.length ? c.senders : (c.from ? [{ id: 'default', label: 'Email mặc định', from: c.from, name: c.name || '', reply: c.reply || '', isDefault: true }] : [{ id: 'admin', label: 'Email Admin', from: '', name: '', reply: '', isDefault: true }, { id: 'tuyendung', label: 'Email Tuyển dụng', from: '', name: '', reply: '', isDefault: false }]);
+    var flows = c.flows || {};
+    var stt = c.on
+      ? '<div class="ml-st on">' + ic('check', 15) + '<span>Đang bật – <b>' + senders.length + '</b> email gửi đi' + (c.dom ? ' · tên miền <b>@' + esc(c.dom) + '</b>' : '') + '</span></div>'
+      : '<div class="ml-st">' + ic('info', 15) + '<span>Chưa thiết lập – thêm khóa API Resend và ít nhất 1 email gửi đi để bật tính năng gửi email.</span></div>';
+
+    var h = '<div class="card card-pad" style="margin-bottom:16px">' + stt + (!adm ? '<p class="faint" style="font-size:13px;margin:10px 0 0">Chỉ tài khoản <b>Quản trị hệ thống</b> mới được chỉnh sửa cấu hình này. Dưới đây là cấu hình đang áp dụng:</p>' : mailGuide()) + '</div>';
+
+    // Card 1: Kết nối Resend & Tên miền
+    h += '<div class="card card-pad" style="margin-bottom:16px"><div class="card-head"><div><h3>1. Kết nối Resend &amp; Tên miền</h3><p>Chỉ cần 1 khóa API Resend cho tất cả địa chỉ email cùng tên miền.</p></div></div>' +
+      '<div class="form-grid ml-form">' +
+        '<div class="field"><label for="mlKey">Khóa API Resend' + (c.key ? ' <span class="faint">(đang dùng ' + esc(c.key) + ')</span>' : '') + '</label><input class="input mono" id="mlKey" type="password" autocomplete="off"' + (adm ? '' : ' disabled') + ' placeholder="' + (c.key ? 'Để trống nếu giữ khóa hiện tại' : 're_…') + '"></div>' +
+        (c.autoDom
+          ? '<div class="field"><label>Tên miền của đơn vị</label><input class="input" value="' + esc(c.dom || '') + '" disabled><span class="faint" style="font-size:12px">Tự nhận theo tên miền máy chủ.</span></div>'
+          : '<div class="field"><label for="mlDom">Tên miền của đơn vị</label><input class="input" id="mlDom"' + (adm ? '' : ' disabled') + ' value="' + esc(c.dom || '') + '" placeholder="tencongty.vn"><span class="ml-red">Nhập tên miền riêng đã xác minh trên Resend (VD: alphabooks.vn).</span></div>') +
+      '</div></div>';
+
+    // Card 2: Danh sách Email gửi đi
+    h += '<div class="card card-pad" style="margin-bottom:16px"><div class="card-head"><div><h3>2. Danh sách Email gửi đi</h3><p>Tạo nhiều email theo vai trò (VD: Email Admin gửi mã PIN, Email Tuyển dụng gửi ứng viên, Email Nhân sự…). Tất cả phải thuộc tên miền đã xác minh.</p></div>' +
+      (adm ? '<button class="btn btn-sm" id="mlAddSender">+ Thêm email gửi đi</button>' : '') + '</div>' +
+      '<div id="mlSendersList" style="display:grid;gap:12px">' +
+        senders.map(function (s, idx) { return mailSenderRowHtml(s, idx, c.dom, adm, senders.length); }).join('') +
+      '</div></div>';
+
+    // Card 3: Phân công luồng gửi email
+    h += '<div class="card card-pad" style="margin-bottom:16px"><div class="card-head"><div><h3>3. Phân công luồng gửi email</h3><p>Chọn địa chỉ email sẽ tự động sử dụng cho từng nghiệp vụ trong hệ thống.</p></div></div>' +
+      '<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">' +
+        MAIL_FLOW_DEFS.map(function (fl) {
+          var curSid = flows[fl.key] || '';
+          return '<div class="field"><label for="mlFlow_' + fl.key + '">' + esc(fl.title) + '</label>' +
+            '<select class="input ml-flow-sel" id="mlFlow_' + fl.key + '" data-flow="' + fl.key + '"' + (adm ? '' : ' disabled') + '>' +
+              '<option value="">Theo email mặc định</option>' +
+              senders.map(function (s) {
+                return '<option value="' + esc(s.id) + '"' + (s.id === curSid ? ' selected' : '') + '>' + esc((s.label || s.id) + (s.from ? ' (' + s.from + ')' : '')) + '</option>';
+              }).join('') +
+            '</select>' +
+            '<span class="faint" style="font-size:12px">' + esc(fl.desc) + '</span></div>';
+        }).join('') +
+      '</div></div>';
+
+    // Action bar + Gửi thử
+    if (adm) {
+      h += '<div class="card card-pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
+        '<div class="link-row" style="margin:0;gap:8px"><button class="btn btn-primary" data-act="ml-save">Lưu thiết lập email</button>' +
+        (c.on ? '<button class="btn btn-danger-ghost" data-act="ml-off">Tắt gửi email</button>' : '') + '</div>' +
+        (c.on ? '<div class="ml-test" style="margin:0"><select class="input" id="mlTestSnd" style="max-width:210px">' + senders.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc((s.label || s.id) + ' (' + s.from + ')') + '</option>'; }).join('') + '</select><input class="input" id="mlTo" type="email" placeholder="Email nhận thư thử"><button class="btn" data-act="ml-test">Gửi thử</button></div>' : '') +
+      '</div>';
+    }
+    return h;
+  }
+  function mailSenderRowHtml(s, idx, dom, adm, total) {
+    var sid = s.id || ('snd_' + (idx + 1));
+    return '<div class="ml-snd-row" data-sid="' + esc(sid) + '" style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg2,rgba(0,0,0,.015))">' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer"><input type="radio" name="mlDefSnd" value="' + esc(sid) + '"' + (s.isDefault ? ' checked' : '') + (adm ? '' : ' disabled') + '> Email mặc định</label>' +
+        (adm && total > 1 ? '<button class="btn btn-sm btn-danger-ghost ml-del-snd" type="button">Xóa</button>' : '') +
+      '</div>' +
+      '<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">' +
+        '<div class="field"><label>Tên gợi nhớ / Vai trò</label><input class="input ml-s-lbl"' + (adm ? '' : ' disabled') + ' value="' + esc(s.label || '') + '" placeholder="VD: Email Tuyển dụng"></div>' +
+        '<div class="field"><label>Email gửi đi (@' + esc(dom || 'tencongty.vn') + ')</label><input class="input ml-s-from" type="email"' + (adm ? '' : ' disabled') + ' value="' + esc(s.from || '') + '" placeholder="tuyendung@' + esc(dom || 'tencongty.vn') + '"></div>' +
+        '<div class="field"><label>Tên hiển thị</label><input class="input ml-s-name"' + (adm ? '' : ' disabled') + ' value="' + esc(s.name || '') + '" placeholder="VD: Tuyển dụng – Alpha Books"></div>' +
+        '<div class="field"><label>Email nhận phản hồi <span class="faint">(tùy chọn)</span></label><input class="input ml-s-rep" type="email"' + (adm ? '' : ' disabled') + ' value="' + esc(s.reply || '') + '" placeholder="nhansu@tencongty.vn"></div>' +
+      '</div>' +
+    '</div>';
+  }
+  function mailCollectSenders() {
+    var rows = $$('#mlSendersList .ml-snd-row');
+    return rows.map(function (row, idx) {
+      var sid = row.getAttribute('data-sid') || ('snd_' + (idx + 1));
+      var rd = $('input[name="mlDefSnd"]', row);
+      return {
+        id: sid,
+        label: ($('.ml-s-lbl', row) && $('.ml-s-lbl', row).value.trim()) || ('Email ' + (idx + 1)),
+        from: ($('.ml-s-from', row) && $('.ml-s-from', row).value.trim().toLowerCase()) || '',
+        name: ($('.ml-s-name', row) && $('.ml-s-name', row).value.trim()) || '',
+        reply: ($('.ml-s-rep', row) && $('.ml-s-rep', row).value.trim().toLowerCase()) || '',
+        isDefault: !!(rd && rd.checked)
+      };
+    });
+  }
+  function mailRefreshFlowSelects() {
+    var senders = mailCollectSenders();
+    $$('.ml-flow-sel').forEach(function (sel) {
+      var cur = sel.value;
+      sel.innerHTML = '<option value="">Theo email mặc định</option>' + senders.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (s.id === cur ? ' selected' : '') + '>' + esc((s.label || s.id) + (s.from ? ' (' + s.from + ')' : '')) + '</option>';
+      }).join('');
+    });
+    var ts = $('#mlTestSnd');
+    if (ts) {
+      var curT = ts.value;
+      ts.innerHTML = senders.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (s.id === curT ? ' selected' : '') + '>' + esc((s.label || s.id) + (s.from ? ' (' + s.from + ')' : '')) + '</option>';
+      }).join('');
+    }
+  }
+  function mailHubBind() {
+    var addBtn = $('#mlAddSender'), box = $('#mlSendersList');
+    if (addBtn && box && !addBtn._b) {
+      addBtn._b = 1;
+      addBtn.addEventListener('click', function () {
+        var cur = mailCollectSenders();
+        var nid = 'snd_' + Date.now().toString(36).slice(-5);
+        var dom = (MAIL.cfg && MAIL.cfg.dom) || ($('#mlDom') && $('#mlDom').value.trim()) || '';
+        cur.push({ id: nid, label: 'Email mới (' + (cur.length + 1) + ')', from: '', name: '', reply: '', isDefault: false });
+        box.innerHTML = cur.map(function (s, idx) { return mailSenderRowHtml(s, idx, dom, true, cur.length); }).join('');
+        mailRefreshFlowSelects();
+      });
+    }
+    if (box && !box._b) {
+      box._b = 1;
+      box.addEventListener('click', function (ev) {
+        var del = ev.target.closest('.ml-del-snd'); if (!del) return;
+        var row = del.closest('.ml-snd-row'); if (!row) return;
+        var sid = row.getAttribute('data-sid');
+        var cur = mailCollectSenders().filter(function (s) { return s.id !== sid; });
+        if (!cur.length) return;
+        if (!cur.some(function (s) { return s.isDefault; })) cur[0].isDefault = true;
+        var dom = (MAIL.cfg && MAIL.cfg.dom) || ($('#mlDom') && $('#mlDom').value.trim()) || '';
+        box.innerHTML = cur.map(function (s, idx) { return mailSenderRowHtml(s, idx, dom, true, cur.length); }).join('');
+        mailRefreshFlowSelects();
+      });
+      box.addEventListener('input', function (ev) {
+        if (ev.target && (ev.target.classList.contains('ml-s-lbl') || ev.target.classList.contains('ml-s-from'))) mailRefreshFlowSelects();
+      });
+    }
   }
   var ML_TPL_SEL = '';
-  function pinMailTplCardHtml() {
+  function pinMailTplCardHtml(standalone) {
     var st = pinMailStore(), selId = ML_TPL_SEL && st.list.some(function (x) { return x.id === ML_TPL_SEL; }) ? ML_TPL_SEL : st.list[0].id;
     ML_TPL_SEL = selId;
     var cur = st.list.filter(function (x) { return x.id === selId; })[0] || st.list[0];
     setTimeout(pinMailBindTpl, 0);
-    return '<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
+    return '<div' + (standalone ? '' : ' style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"') + '>' +
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">' +
         '<div><h4 style="margin:0;font-size:15px">Mẫu email gửi mã PIN (Cấp mới / Đổi mật khẩu)</h4><p class="faint" style="margin:2px 0 0;font-size:12.5px">Sửa nội dung mẫu hoặc thêm mẫu mới; khi gửi mã PIN có thể chọn đúng mẫu cần dùng.</p></div>' +
         '<div class="link-row" style="margin:0;gap:6px"><button class="btn btn-sm" data-act="ml-tpl-add">+ Thêm mẫu</button>' + (st.list.length > 1 ? '<button class="btn btn-sm" data-act="ml-tpl-del">Xóa mẫu</button>' : '') + '<button class="btn btn-sm" data-act="ml-tpl-reset">Khôi phục mặc định</button></div>' +
@@ -33156,7 +33519,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   }
   function pinMailBindTpl() {
     var sel = $('#mlTplSel'); if (!sel || sel._b) return; sel._b = 1;
-    sel.addEventListener('change', function () { ML_TPL_SEL = sel.value; mailDraw(); });
+    sel.addEventListener('change', function () { ML_TPL_SEL = sel.value; if (curPage === 'emaillog') render(); else mailDraw(); });
   }
   ACTS['ml-tpl-save'] = function () {
     var st = pinMailStore(), id = ML_TPL_SEL || st.list[0].id;
@@ -33174,7 +33537,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     saveSettings();
     log('Cài đặt: lưu mẫu email mã PIN (' + name + ')');
     toast('Đã lưu mẫu email mã PIN', 'ok');
-    mailDraw();
+    if (curPage === 'emaillog') render(); else mailDraw();
   };
   ACTS['ml-tpl-add'] = function () {
     var st = pinMailStore(), base = st.list.filter(function (t) { return t.id === (ML_TPL_SEL || st.list[0].id); })[0] || st.list[0];
@@ -33185,7 +33548,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     ML_TPL_SEL = nid;
     saveSettings();
     toast('Đã thêm mẫu mới – sửa nội dung rồi bấm Lưu mẫu email', 'info');
-    mailDraw();
+    if (curPage === 'emaillog') render(); else mailDraw();
   };
   ACTS['ml-tpl-del'] = function () {
     var st = pinMailStore(); if (st.list.length <= 1) return;
@@ -33201,7 +33564,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       ML_TPL_SEL = list[0].id;
       saveSettings();
       toast('Đã xóa mẫu email', 'ok');
-      mailDraw();
+      if (curPage === 'emaillog') render(); else mailDraw();
     });
   };
   ACTS['ml-tpl-reset'] = function () {
@@ -33211,25 +33574,34 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       ML_TPL_SEL = 'new';
       saveSettings();
       toast('Đã khôi phục mẫu mặc định', 'ok');
-      mailDraw();
+      if (curPage === 'emaillog') render(); else mailDraw();
     });
   };
-  function mailDraw() { var b = $('#mlBody'); if (b) b.outerHTML = '<div id="mlBody">' + mailBody() + '</div>'; }
+  function mailDraw() { var b = $('#mlBody'); if (b) b.outerHTML = '<div id="mlBody">' + mailBody() + '</div>'; if (curPage === 'emaillog') render(); }
+  ACTS['ml-open-hub'] = function () { mailOpenHub('cfg'); };
+  ACTS['ml-open-log'] = function () { mailOpenHub('log'); };
   ACTS['ml-reload'] = function () { MAIL.err = ''; mailLoad(true); };
   ACTS['ml-save'] = function () {
-    var body = { key: $('#mlKey').value.trim(), from: $('#mlFrom').value.trim(), name: $('#mlName').value.trim(), reply: $('#mlRep').value.trim() };
     var c = MAIL.cfg || {}, dEl = $('#mlDom'), d = c.autoDom ? c.dom : (dEl ? dEl.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '') : '');
+    var senders = mailCollectSenders();
+    if (!senders.length) { toast('Cần ít nhất 1 địa chỉ email gửi đi', 'err'); return; }
+    var body = { key: ($('#mlKey') ? $('#mlKey').value.trim() : ''), senders: senders, flows: {} };
+    $$('.ml-flow-sel').forEach(function (sel) { body.flows[sel.getAttribute('data-flow')] = sel.value || ''; });
     if (!c.autoDom) { if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || /(^|\.)(workers|pages)\.dev$/.test(d)) { modal('Chưa có tên miền của đơn vị', '', '<p>Nhập tên miền riêng của đơn vị (VD: <b>tencongty.vn</b>) – tên miền đã thêm và xác minh ở Resend. Địa chỉ workers.dev không dùng để gửi email được.</p><div class="link-row" style="justify-content:flex-end"><button class="btn btn-primary" data-close>Đã hiểu</button></div>', true); return; } body.domain = d; }
-    var fd = (body.from.split('@')[1] || '').toLowerCase();
-    if (d && fd && fd !== d && fd.slice(-(d.length + 1)) !== '.' + d) { modal('Email gửi đi không thuộc tên miền của đơn vị', '', '<p>Email <b>' + esc(body.from) + '</b> không thuộc tên miền <b>@' + esc(d) + '</b>.</p><p>Resend chỉ gửi được từ tên miền đã xác minh. Dùng email dạng <b>tuyendung@' + esc(d) + '</b> (không cần hộp thư thật – chỉ cần tên miền đã xác minh). Không dùng Gmail/Yahoo… để gửi đi.</p><div class="link-row" style="justify-content:flex-end"><button class="btn btn-primary" data-close>Sửa lại</button></div>', true); var fe = $('#mlFrom'); if (fe) fe.focus(); return; }
+    for (var i = 0; i < senders.length; i++) {
+      var from = senders[i].from, fd = (from.split('@')[1] || '').toLowerCase();
+      if (!from) { toast('Chưa nhập email gửi đi ở dòng ' + (i + 1), 'err'); return; }
+      if (d && fd && fd !== d && fd.slice(-(d.length + 1)) !== '.' + d) { modal('Email gửi đi không thuộc tên miền của đơn vị', '', '<p>Email <b>' + esc(from) + '</b> không thuộc tên miền <b>@' + esc(d) + '</b>.</p><p>Resend chỉ gửi được từ tên miền đã xác minh. Dùng email dạng <b>tuyendung@' + esc(d) + '</b>. Không dùng Gmail/Yahoo… để gửi đi.</p><div class="link-row" style="justify-content:flex-end"><button class="btn btn-primary" data-close>Sửa lại</button></div>', true); return; }
+    }
     var b = busy('Đang lưu thiết lập email…');
-    svApi('email-cfg', body).then(function (j) { b.done(); if (!j.ok) { toast('Chưa lưu được', 'err', j.loi || ''); return; } log('Cài đặt: lưu thiết lập gửi email tự động (' + body.from + ')'); toast('Đã lưu thiết lập email', 'ok', 'Bấm Gửi thử để kiểm tra.'); mailLoad(true); });
+    svApi('email-cfg', body).then(function (j) { b.done(); if (!j.ok) { toast('Chưa lưu được', 'err', j.loi || ''); return; } log('Cài đặt: lưu ' + senders.length + ' email gửi đi & phân công luồng'); toast('Đã lưu thiết lập email', 'ok', 'Bấm Gửi thử để kiểm tra từng email.'); mailLoad(true); });
   };
-  ACTS['ml-off'] = function () { confirmBox('Tắt gửi email tự động?', 'Xóa khóa API và email gửi đi trên máy chủ. Nút Gửi qua email ở Tuyển dụng sẽ không gửi được cho đến khi thiết lập lại.', 'Tắt', function () { svApi('email-cfg', { xoa: 1 }).then(function (j) { if (!j.ok) { toast('Chưa tắt được', 'err', j.loi || ''); return; } log('Cài đặt: tắt gửi email tự động'); toast('Đã tắt gửi email tự động', 'ok'); mailLoad(true); }); }); };
+  ACTS['ml-off'] = function () { confirmBox('Tắt gửi email tự động?', 'Xóa khóa API và danh sách email gửi đi trên máy chủ. Các nút Gửi qua email sẽ không gửi được cho đến khi thiết lập lại.', 'Tắt', function () { svApi('email-cfg', { xoa: 1 }).then(function (j) { if (!j.ok) { toast('Chưa tắt được', 'err', j.loi || ''); return; } log('Cài đặt: tắt gửi email tự động'); toast('Đã tắt gửi email tự động', 'ok'); mailLoad(true); }); }); };
   ACTS['ml-test'] = function () {
     var to = $('#mlTo').value.trim(); if (!to) { toast('Nhập email nhận thư thử', 'err'); return; }
+    var sid = ($('#mlTestSnd') && $('#mlTestSnd').value) || '';
     var b = busy('Đang gửi thư thử…');
-    mailSend(to, 'Thư thử – gửi email tự động từ Phần mềm quản lý nhân sự toàn diện', 'Xin chào,\n\nĐây là thư thử từ Phần mềm quản lý nhân sự toàn diện. Nhận được thư này nghĩa là thiết lập gửi email tự động đã hoạt động.\n\nTrân trọng.', { loai: 'test', empName: 'Thư thử' }).then(function (j) { b.done(); if (j.ok) toast('Đã gửi thư thử đến ' + to, 'ok', 'Kiểm tra hộp thư (cả mục Spam / Quảng cáo).'); else toast('Chưa gửi được', 'err', j.loi || ''); });
+    mailSend(to, 'Thư thử – gửi email tự động từ Phần mềm quản lý nhân sự toàn diện', 'Xin chào,\n\nĐây là thư thử từ Phần mềm quản lý nhân sự toàn diện. Nhận được thư này nghĩa là thiết lập gửi email tự động đã hoạt động.\n\nTrân trọng.', { loai: 'test', senderId: sid, empName: 'Thư thử' }).then(function (j) { b.done(); if (j.ok) toast('Đã gửi thư thử đến ' + to, 'ok', 'Kiểm tra hộp thư (cả mục Spam / Quảng cáo).'); else toast('Chưa gửi được', 'err', j.loi || ''); });
   };
   function mailSend(to, subject, text, meta) {
     if (!SV) return Promise.resolve({ ok: false, loi: 'Gửi email tự động có ở bản đầy đủ.' });
@@ -33241,12 +33613,13 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     if (!SV) { modal('Gửi email tự động có ở bản đầy đủ', '', '<p>Bản này chạy trên trình duyệt nên không gửi email trực tiếp được. Bấm <b>Sao chép gửi Zalo / SMS</b> hoặc <b>In / lưu PDF</b> – phần mềm ghi lại vào lịch sử ứng viên.</p><div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" data-close>Đã hiểu</button></div>', true); return; }
     mailLoad().then(function (c) {
       if (!c || !c.on) {
-        var m = modal('Chưa thiết lập gửi email tự động', '', '<p>Thư chưa được gửi. ' + (c && c.admin ? 'Thiết lập một lần ở <b>Cài đặt → Gửi email tự động</b> (có hướng dẫn 5 bước), sau đó bấm gửi lại.' : 'Nhờ tài khoản Quản trị hệ thống thiết lập ở <b>Cài đặt → Gửi email tự động</b>.') + '</p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Để sau</button>' + (c && c.admin ? '<button class="btn btn-primary" id="mlGo">Mở Cài đặt</button>' : '') + '</div>', true);
-        var g = $('#mlGo', m); if (g) g.addEventListener('click', function () { m.close(); $$('.modal-bg').forEach(function (x) { x.remove(); }); go('caidat'); setTimeout(function () { var el = $('#mailCard'); if (el) el.scrollIntoView({ block: 'start' }); }, 300); });
+        var m = modal('Chưa thiết lập gửi email tự động', '', '<p>Thư chưa được gửi. ' + (c && c.admin ? 'Thiết lập một lần ở <b>Quản lý Email → Email gửi đi &amp; Luồng</b> (có hướng dẫn 5 bước), sau đó bấm gửi lại.' : 'Nhờ tài khoản Quản trị hệ thống thiết lập ở <b>Quản lý Email</b>.') + '</p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Để sau</button>' + (c && c.admin ? '<button class="btn btn-primary" id="mlGo">Mở Quản lý Email</button>' : '') + '</div>', true);
+        var g = $('#mlGo', m); if (g) g.addEventListener('click', function () { m.close(); $$('.modal-bg').forEach(function (x) { x.remove(); }); mailOpenHub('cfg'); });
         return;
       }
-      var b = busy('Đang gửi email đến ' + to + '…');
-      mailSend(to, subject, text, Object.assign({ loai: 'tuyendung' }, meta || {})).then(function (j) { b.done(); if (j.ok) { toast('Đã gửi email đến ' + to, 'ok'); okFn && okFn(); } else toast('Chưa gửi được email', 'err', j.loi || ''); });
+      var snd = mailFlowSender((meta && meta.loai) || 'tuyendung', c);
+      var b = busy('Đang gửi email đến ' + to + (snd ? ' (từ ' + snd.from + ')' : '') + '…');
+      mailSend(to, subject, text, Object.assign({ loai: 'tuyendung' }, meta || {})).then(function (j) { b.done(); if (j.ok) { toast('Đã gửi email đến ' + to, 'ok', snd ? ('Gửi từ ' + snd.from) : ''); okFn && okFn(); } else toast('Chưa gửi được email', 'err', j.loi || ''); });
     });
   }
 

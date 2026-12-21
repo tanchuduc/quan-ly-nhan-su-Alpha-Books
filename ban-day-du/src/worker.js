@@ -1297,6 +1297,11 @@ const MIGRATE_V22 = [
   `CREATE INDEX IF NOT EXISTS mail_log_batch ON mail_log(batch_id, id)`,
   `CREATE INDEX IF NOT EXISTS mail_log_to ON mail_log(to_email)`
 ];
+const MIGRATE_V23 = ['ALTER TABLE mail_log ADD COLUMN from_email TEXT'];
+const MIGRATE_V24 = [
+  `CREATE TABLE IF NOT EXISTS topcv_log (id INTEGER PRIMARY KEY AUTOINCREMENT, tao INTEGER NOT NULL, event TEXT, status TEXT NOT NULL, cand_id TEXT, name TEXT, email TEXT, phone TEXT, job_id TEXT, job_title TEXT, ma TEXT, err TEXT, raw TEXT)`,
+  `CREATE INDEX IF NOT EXISTS topcv_log_tao ON topcv_log(tao DESC)`
+];
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1370,6 +1375,14 @@ async function ensureSchema(db) {
   if (sv < 22) {
     for (const sql of MIGRATE_V22) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '22') ON CONFLICT(k) DO UPDATE SET v = '22'").run();
+  }
+  if (sv < 23) {
+    for (const sql of MIGRATE_V23) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '23') ON CONFLICT(k) DO UPDATE SET v = '23'").run();
+  }
+  if (sv < 24) {
+    for (const sql of MIGRATE_V24) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '24') ON CONFLICT(k) DO UPDATE SET v = '24'").run();
   }
   schemaOk = true;
 }
@@ -1769,10 +1782,176 @@ async function xcAllow(db, BY, me, tv, demo) {
   if (BY[me] && BY[me].truong) return { ok: true, ppl, LC };
   return { ok: false, ly: 'Chỉ trưởng bộ phận xếp ca cho bộ phận mình.' };
 }
+function parseMailSenders(c) {
+  let list = [];
+  try { const arr = JSON.parse(String(c.mail_senders || '[]')); if (Array.isArray(arr)) list = arr.filter(x => x && x.from); } catch (e) { list = []; }
+  if (!list.length && c.mail_from) {
+    list = [{ id: 'default', label: 'Email mặc định', from: String(c.mail_from), name: String(c.mail_name || ''), reply: String(c.mail_reply || ''), isDefault: true }];
+  }
+  return list.map((x, idx) => ({
+    id: String(x.id || ('snd_' + (idx + 1))).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || ('snd_' + (idx + 1)),
+    label: String(x.label || '').replace(/[\r\n<>"]/g, '').trim().slice(0, 60) || ('Email ' + (idx + 1)),
+    from: String(x.from || '').trim().toLowerCase(),
+    name: String(x.name || '').replace(/[<>"\r\n]/g, '').trim().slice(0, 80),
+    reply: String(x.reply || '').trim().toLowerCase(),
+    isDefault: !!x.isDefault
+  }));
+}
+function parseMailFlows(c) {
+  let f = {};
+  try { const obj = JSON.parse(String(c.mail_flows || '{}')); if (obj && typeof obj === 'object' && !Array.isArray(obj)) f = obj; } catch (e) { f = {}; }
+  return { pin: String(f.pin || ''), tuyendung: String(f.tuyendung || ''), thuviec: String(f.thuviec || ''), khac: String(f.khac || '') };
+}
+function resolveMailSender(c, loai, senderId) {
+  const senders = parseMailSenders(c);
+  if (!senders.length) return null;
+  const flows = parseMailFlows(c);
+  if (senderId) { const byArg = senders.find(s => s.id === senderId); if (byArg) return byArg; }
+  const flowSid = flows[loai];
+  if (flowSid) { const byFlow = senders.find(s => s.id === flowSid); if (byFlow) return byFlow; }
+  return senders.find(s => s.isDefault) || senders[0];
+}
+async function topcvWebhook(db, req, url) {
+  if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
+  const cfg = await getCfg(db), now = Date.now();
+  const rawTxt = await req.text().catch(() => '');
+  let raw = {};
+  try { raw = rawTxt ? JSON.parse(rawTxt) : {}; } catch (e) { raw = {}; }
+  const expectedKey = String(cfg.topcv_key || '').trim();
+  if (expectedKey) {
+    const hdrKeys = ['x-api-key', 'x-topcv-api-key', 'api-key', 'x-secret-key', 'secret-key', 'secret', 'x-topcv-secret', 'x-topcv-signature', 'x-signature'];
+    let hKey = '';
+    for (const hk of hdrKeys) { const v = req.headers.get(hk); if (v && String(v).trim()) { hKey = String(v).trim(); break; } }
+    const auth = req.headers.get('authorization') || '';
+    const bearer = /^Bearer\s+(.+)$/i.test(auth) ? auth.replace(/^Bearer\s+/i, '').trim() : auth.trim();
+    const qKey = url.searchParams.get('key') || url.searchParams.get('api_key') || url.searchParams.get('secret') || url.searchParams.get('secret_key') || '';
+    const bKey = (raw && (raw.secret_key || raw.api_key || raw.secret || raw.token)) || '';
+    const candidates = [hKey, bearer, qKey, bKey].map(x => String(x || '').trim()).filter(Boolean);
+    if (!candidates.includes(expectedKey)) {
+      const hdrList = [];
+      req.headers.forEach((v, k) => { if (/key|secret|auth|sig|tok|topcv/i.test(k)) hdrList.push(k + '=' + String(v).slice(0, 12) + '…'); });
+      await db.prepare('INSERT INTO topcv_log (tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(now, 'auth_err', 'err', '', '', '', '', '', '', '', 'Sai/thiếu Secret key. Headers: ' + (hdrList.join(', ') || 'none'), rawTxt.slice(0, 8000)).run().catch(() => { });
+      return tdJ({ ok: false, msg: 'Invalid API Key' }, 401);
+    }
+  }
+  const d = (raw && raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) ? raw.data : (raw || {});
+  const pickStr = (arr, max) => { for (const v of arr) { if (v != null && String(v).trim()) return String(v).trim().slice(0, max || 200); } return ''; };
+  const event = pickStr([raw.event, raw.type, d.event], 80) || 'webhook';
+  const candId = pickStr([d.candidate_id, d.id, raw.candidate_id, d.apply_id], 80);
+  const name = pickStr([d.candidate_name, d.fullname, d.full_name, d.name], 100).replace(/\s+/g, ' ');
+  const email = pickStr([d.candidate_email, d.email], 120);
+  const phone = pickStr([d.candidate_phone, d.phone, d.phone_number, d.mobile, d.sdt], 30).replace(/[^\d+]/g, '');
+  const jobObj = (d.job && typeof d.job === 'object') ? d.job : {};
+  const appObj = (d.application && typeof d.application === 'object') ? d.application : {};
+  const jobId = pickStr([jobObj.job_id, jobObj.id, d.job_id, d.campaign_id, raw.job_id], 80);
+  const jobTitle = pickStr([jobObj.job_title, jobObj.title, jobObj.name, d.job_title, d.position, raw.job_title], 150);
+  const cvUrl = pickStr([d.download_url, appObj.download_url, appObj.cv_url, d.cv_url, d.cv_file, d.file_cv, d.cv_pdf, typeof d.cv === 'string' ? d.cv : ''], 500);
+  const cvOnlineUrl = pickStr([appObj.cv_online_url, d.cv_online_url, d.profile_url], 500);
+  const cover = pickStr([appObj.cover_letter, d.cover_letter, d.note, d.description], 1000);
+  const isTest = /test/i.test(event) || (!name && !email && !phone);
+  let ma = '', status = isTest ? 'test' : 'ok', errTxt = '';
+
+  if (!isTest) {
+    if (candId && jobId) {
+      const dup = await db.prepare("SELECT ma FROM topcv_log WHERE cand_id = ? AND job_id = ? AND status = 'ok' AND tao > ? LIMIT 1").bind(candId, jobId, now - 7 * 864e5).first();
+      if (dup && dup.ma) {
+        status = 'dup';
+        await db.prepare('INSERT INTO topcv_log (tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(now, event, status, candId, name, email, phone, jobId, jobTitle, dup.ma, 'Trùng hồ sơ trong 7 ngày', rawTxt.slice(0, 8000)).run();
+        return tdJ({ ok: true, status: 'dup', ma: dup.ma });
+      }
+    }
+    let cvBuf = null, cvType = '', cvName = '';
+    const b64Raw = String(d.cv_base64 || appObj.cv_base64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (b64Raw && /^[A-Za-z0-9+/=]+$/.test(b64Raw) && b64Raw.length <= 7000000) {
+      try {
+        const u8 = b64ToBytes(b64Raw);
+        if (u8.length > 0 && u8.length <= TD_CV_MAX) {
+          const det = tdCvType(u8);
+          if (det) {
+            cvBuf = u8; cvType = det;
+            const ext = det === 'application/pdf' ? '.pdf' : det === 'image/png' ? '.png' : det === 'image/webp' ? '.webp' : '.jpg';
+            cvName = String(d.cv_name || '').replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 80) || (('CV_TopCV_' + (name || candId || 'ung_vien').replace(/[^a-zA-Z0-9_-]+/g, '_')).slice(0, 80) + ext);
+          }
+        }
+      } catch (e) { }
+    }
+    if (!cvBuf && /^https?:\/\//i.test(cvUrl)) {
+      try {
+        const rs = await fetch(cvUrl, { headers: { 'user-agent': 'AlphaBooks-HRM/1.0' } });
+        if (rs.ok) {
+          const ab = await rs.arrayBuffer();
+          if (ab.byteLength > 0 && ab.byteLength <= TD_CV_MAX) {
+            const u8 = new Uint8Array(ab);
+            const det = tdCvType(u8);
+            if (det) {
+              cvBuf = u8; cvType = det;
+              const ext = det === 'application/pdf' ? '.pdf' : det === 'image/png' ? '.png' : det === 'image/webp' ? '.webp' : '.jpg';
+              cvName = ('CV_TopCV_' + (name || candId || 'ung_vien').replace(/[^a-zA-Z0-9_-]+/g, '_')).slice(0, 80) + ext;
+            }
+          }
+        } else errTxt = 'Tải CV từ TopCV lỗi HTTP ' + rs.status;
+      } catch (e) { errTxt = 'Không tải được file CV từ TopCV'; }
+    }
+    ma = 'TCV' + now.toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+    const parts = cvBuf ? (Math.ceil(cvBuf.length / TD_PART) || 1) : 0;
+    const expParts = [jobTitle ? ('Vị trí TopCV: ' + jobTitle + (jobId ? ' (ID: ' + jobId + ')' : '')) : '', cover, cvOnlineUrl ? ('CV Online TopCV: ' + cvOnlineUrl) : ''].filter(Boolean);
+    const duLieu = {
+      job: jobId || jobTitle,
+      topcv_job_id: jobId,
+      topcv_job_title: jobTitle,
+      topcv_cand_id: candId,
+      cv_online_url: cvOnlineUrl,
+      name: name || email || phone || 'Ứng viên TopCV',
+      phone,
+      email,
+      exp: expParts.join('\n').slice(0, 1000),
+      src: 'TopCV',
+      consentAt: new Date(now).toISOString(),
+      consentText: 'Ứng viên đồng ý chia sẻ hồ sơ ứng tuyển qua TopCV'
+    };
+    const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .bind(ma, 'TOPCV', jobId.slice(0, 120), JSON.stringify(duLieu), cvName, cvType, cvBuf ? cvBuf.length : 0, parts, 'topcv-webhook', now)];
+    for (let i = 0; i < parts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, cvBuf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
+    await db.batch(st);
+
+    if (cfg.topcv_auto_mail === '1' && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email) && cfg.mail_key) {
+      const sender = resolveMailSender(cfg, 'tuyendung', '');
+      if (sender && sender.from) {
+        const rep = s => String(s || '').replace(/\{\{ten\}\}/g, name || 'bạn').replace(/\{\{vi_tri\}\}/g, jobTitle || 'vị trí ứng tuyển').replace(/\{\{cong_ty\}\}/g, 'Alpha Books');
+        const subj = rep(cfg.topcv_mail_subj || 'Xác nhận đã nhận hồ sơ ứng tuyển {{vi_tri}} – {{cong_ty}}').replace(/[\r\n]+/g, ' ').slice(0, 250);
+        const text = rep(cfg.topcv_mail_body || 'Chào {{ten}},\n\nCảm ơn bạn đã ứng tuyển vị trí {{vi_tri}} qua TopCV tại {{cong_ty}}.\nBộ phận Tuyển dụng đã tiếp nhận hồ sơ của bạn và sẽ liên hệ lại trong thời gian sớm nhất nếu hồ sơ phù hợp.\n\nTrân trọng,\nBộ phận Tuyển dụng').slice(0, 10000);
+        const h = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const msg = { from: sender.name ? sender.name + ' <' + sender.from + '>' : sender.from, to: [email], subject: subj, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
+        if (sender.reply) msg.reply_to = sender.reply;
+        try {
+          const rMail = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.mail_key, 'content-type': 'application/json' }, body: JSON.stringify(msg) });
+          const jMail = await rMail.json().catch(() => ({}));
+          const batchId = 'tcv_' + now + '_' + randHex(3);
+          const mSt = rMail.ok ? 'ok' : 'err';
+          await db.prepare('INSERT INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 0)')
+            .bind(batchId, now, 'topcv', 'Tự động (TopCV)', 'tuyendung', 'Xác nhận nhận CV TopCV: ' + (name || email), '', rMail.ok ? 1 : 0, rMail.ok ? 0 : 1).run();
+          await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, from_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)')
+            .bind(batchId, now, 'topcv', 'Tự động (TopCV)', 'tuyendung', '', ma, name || '', email, subj, mSt, rMail.ok ? '' : String(jMail.message || rMail.status).slice(0, 300), String(jMail.id || ''), sender.from).run();
+        } catch (e) { }
+      }
+    }
+    if (cfg.tele_tok && cfg.tele_chat) {
+      const tMsg = `📥 <b>[CV MỚI TỪ TOPCV]</b>\n👤 <b>Ứng viên:</b> ${htmlEsc(name || '—')}\n💼 <b>Vị trí:</b> ${htmlEsc(jobTitle || jobId || '—')}\n📞 ${htmlEsc(phone || '—')} · ✉️ ${htmlEsc(email || '—')}`;
+      fetch(`https://api.telegram.org/bot${cfg.tele_tok}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: cfg.tele_chat, text: tMsg, parse_mode: 'HTML' }) }).catch(() => { });
+    }
+  }
+  await db.prepare('INSERT INTO topcv_log (tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(now, event, status, candId, name, email, phone, jobId, jobTitle, ma, errTxt, rawTxt.slice(0, 8000)).run();
+  await db.prepare('DELETE FROM topcv_log WHERE id NOT IN (SELECT id FROM topcv_log ORDER BY id DESC LIMIT 100)').run().catch(() => { });
+  return tdJ({ ok: true, status, ma, msg: isTest ? 'TopCV webhook test received' : 'Received' });
+}
 /* ---------- API ---------- */
 async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
+  if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
     if (isDemo(env, url)) return json({ ok: false, msg: 'Bản thử dùng cổng thử recruit.quantritute.com.' }, 404);
@@ -2294,6 +2473,10 @@ async function api(req, env, url) {
           xuLy = now;
           if (!tiepNhan) tiepNhan = now;
           logList.push({ at: now, who: who, act: 'Xử lý hoàn tất' });
+        } else if (tt === 'tu_choi') {
+          xuLy = now;
+          if (!tiepNhan) tiepNhan = now;
+          logList.push({ at: now, who: who, act: 'Từ chối yêu cầu' });
         } else if (tt === 'moi') {
           logList.push({ at: now, who: who, act: 'Mở lại yêu cầu' });
         }
@@ -2306,6 +2489,15 @@ async function api(req, env, url) {
 
       await db.prepare("UPDATE gop_y SET trang_thai = ?, ghi_chu = ?, cap_nhat = ?, tiep_nhan_luc = ?, xu_ly_luc = ?, nguoi_xu_ly = ?, nhat_ky = ? WHERE id = ?")
         .bind(newTt, newGc, now, tiepNhan, xuLy, who, JSON.stringify(logList), id).run();
+
+      if (tt && tt !== cur.trang_thai && cur.ma && (tt === 'dang_xu_ly' || tt === 'da_xu_ly' || tt === 'tu_choi')) {
+        later(req, pushTo(db, cfg, url.origin, [cur.ma], {
+          t: tt === 'dang_xu_ly' ? 'Góp ý của bạn đang được xử lý' : tt === 'tu_choi' ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
+          b: (cur.loai ? cur.loai + ' · ' : '') + (newGc || String(cur.noi_dung || '').slice(0, 80)),
+          u: '/',
+          tag: 'gy-' + id
+        }));
+      }
 
       return json({ ok: true });
     }
@@ -2361,18 +2553,67 @@ async function api(req, env, url) {
       const autoDom = regDomain(new URL(req.url).hostname), dom = autoDom || String(cfg.mail_domain || '');
       if (req.method === 'POST') {
         if (!U.sys) return bad('Chỉ tài khoản Quản trị hệ thống được thiết lập gửi email.', 403);
-        if (body.xoa) { await setCfg(db, { mail_key: '', mail_from: '', mail_name: '', mail_reply: '' }); return json({ ok: true }); }
+        if (body.xoa) { await setCfg(db, { mail_key: '', mail_from: '', mail_name: '', mail_reply: '', mail_senders: '', mail_flows: '' }); return json({ ok: true }); }
         const o = {}, k = String(body.key || '').trim();
         if (k) { if (!/^re_[A-Za-z0-9_]{8,}$/.test(k)) return bad('Khóa API Resend chưa đúng – khóa bắt đầu bằng re_ (tạo ở resend.com → API Keys).'); o.mail_key = k; }
         if (!k && !cfg.mail_key) return bad('Chưa nhập khóa API Resend.');
-        const from = String(body.from || '').trim().toLowerCase(); if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(from)) return bad('Email gửi đi chưa đúng (VD: tuyendung@tencongty.vn).');
-        const rep = String(body.reply || '').trim().toLowerCase(); if (rep && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(rep)) return bad('Email nhận phản hồi chưa đúng.');
-        let d = autoDom; if (!d) { d = String(body.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || /(^|\.)(workers|pages)\.dev$/.test(d)) return bad('Nhập tên miền riêng của đơn vị (VD: tencongty.vn).'); o.mail_domain = d; }
-        const fd = from.split('@')[1]; if (fd !== d && !fd.endsWith('.' + d)) return bad('Email gửi đi phải thuộc tên miền của đơn vị (@' + d + '). Email ' + from + ' không thuộc tên miền này.');
-        o.mail_from = from; o.mail_name = String(body.name || '').trim().replace(/[<>"\r\n]/g, '').slice(0, 80); o.mail_reply = rep;
-        await setCfg(db, o); return json({ ok: true });
+        let d = autoDom; if (!d) { d = String(body.domain || cfg.mail_domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || /(^|\.)(workers|pages)\.dev$/.test(d)) return bad('Nhập tên miền riêng của đơn vị (VD: tencongty.vn).'); o.mail_domain = d; }
+        const emailRe = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+        let rawSenders = Array.isArray(body.senders) ? body.senders : null;
+        if (!rawSenders && body.from) {
+          rawSenders = [{ id: 'default', label: 'Email mặc định', from: body.from, name: body.name || '', reply: body.reply || '', isDefault: true }];
+        }
+        if (!rawSenders || !rawSenders.length) return bad('Cần ít nhất 1 địa chỉ email gửi đi.');
+        const senders = [], usedIds = new Set();
+        for (let i = 0; i < rawSenders.length; i++) {
+          const it = rawSenders[i] || {};
+          const from = String(it.from || '').trim().toLowerCase();
+          if (!emailRe.test(from)) return bad('Email gửi đi chưa đúng (dòng ' + (i + 1) + ', VD: tuyendung@tencongty.vn).');
+          const rep = String(it.reply || '').trim().toLowerCase();
+          if (rep && !emailRe.test(rep)) return bad('Email nhận phản hồi chưa đúng (' + from + ').');
+          const fd = from.split('@')[1];
+          if (fd !== d && !fd.endsWith('.' + d)) return bad('Email gửi đi phải thuộc tên miền của đơn vị (@' + d + '). Email ' + from + ' không thuộc tên miền này.');
+          let sid = String(it.id || ('snd_' + (i + 1))).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || ('snd_' + (i + 1));
+          while (usedIds.has(sid)) sid = sid.slice(0, 34) + '_' + (i + 1);
+          usedIds.add(sid);
+          senders.push({
+            id: sid,
+            label: String(it.label || '').replace(/[\r\n<>"]/g, '').trim().slice(0, 60) || ('Email ' + (i + 1)),
+            from,
+            name: String(it.name || '').replace(/[<>"\r\n]/g, '').trim().slice(0, 80),
+            reply: rep,
+            isDefault: !!it.isDefault
+          });
+        }
+        if (!senders.some(s => s.isDefault)) senders[0].isDefault = true;
+        else { let seenDef = false; senders.forEach(s => { if (s.isDefault) { if (seenDef) s.isDefault = false; else seenDef = true; } }); }
+        const defSender = senders.find(s => s.isDefault) || senders[0];
+        const rawFlows = (body.flows && typeof body.flows === 'object') ? body.flows : parseMailFlows(cfg);
+        const flows = {};
+        for (const fk of ['pin', 'tuyendung', 'thuviec', 'khac']) {
+          const fv = String(rawFlows[fk] || '');
+          flows[fk] = usedIds.has(fv) ? fv : '';
+        }
+        o.mail_from = defSender.from; o.mail_name = defSender.name; o.mail_reply = defSender.reply;
+        o.mail_senders = JSON.stringify(senders);
+        o.mail_flows = JSON.stringify(flows);
+        await setCfg(db, o); return json({ ok: true, senders, flows });
       }
-      return json({ ok: true, on: !!(cfg.mail_key && cfg.mail_from), key: cfg.mail_key ? 're_…' + String(cfg.mail_key).slice(-4) : '', from: cfg.mail_from || '', name: cfg.mail_name || '', reply: cfg.mail_reply || '', dom: dom, autoDom: !!autoDom, admin: !!U.sys });
+      const senders = parseMailSenders(cfg), flows = parseMailFlows(cfg);
+      const defSender = senders.find(s => s.isDefault) || senders[0] || {};
+      return json({
+        ok: true,
+        on: !!(cfg.mail_key && senders.length),
+        key: cfg.mail_key ? 're_…' + String(cfg.mail_key).slice(-4) : '',
+        from: defSender.from || cfg.mail_from || '',
+        name: defSender.name || cfg.mail_name || '',
+        reply: defSender.reply || cfg.mail_reply || '',
+        senders,
+        flows,
+        dom: dom,
+        autoDom: !!autoDom,
+        admin: !!U.sys
+      });
     }
     const mailCleanStr = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
     const mailTypeNorm = v => ['pin', 'thuviec', 'tuyendung', 'test', 'khac'].includes(String(v || '')) ? String(v) : 'khac';
@@ -2385,8 +2626,8 @@ async function api(req, env, url) {
       try {
         await db.prepare('INSERT OR IGNORE INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)')
           .bind(batchId, now, U.ma || '', U.ten || '', loai, tieuDe, cty, Math.max(1, Number(opts.tong || 1))).run();
-        await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(batchId, now, U.ma || '', U.ten || '', loai, cty, mailCleanStr(opts.empId, 60), mailCleanStr(opts.empName, 120), mailCleanStr(opts.to, 200), mailCleanStr(opts.subject, 250), Number(opts.hasAttach || 0), st, mailCleanStr(opts.error, 400), mailCleanStr(opts.resendId, 120)).run();
+        await db.prepare('INSERT INTO mail_log (batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, from_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(batchId, now, U.ma || '', U.ten || '', loai, cty, mailCleanStr(opts.empId, 60), mailCleanStr(opts.empName, 120), mailCleanStr(opts.to, 200), mailCleanStr(opts.subject, 250), Number(opts.hasAttach || 0), st, mailCleanStr(opts.error, 400), mailCleanStr(opts.resendId, 120), mailCleanStr(opts.fromEmail, 160)).run();
         const col = st === 'ok' ? 'ok_n' : (st === 'skip' ? 'skip_n' : 'err_n');
         await db.prepare(`UPDATE mail_batch SET ${col} = ${col} + 1 WHERE id = ?`).bind(batchId).run();
       } catch (e) { /* không làm hỏng luồng gửi thư nếu ghi log lỗi */ }
@@ -2410,17 +2651,19 @@ async function api(req, env, url) {
       return json({ ok: true, batchId });
     }
     if (r === 'email-gui' && req.method === 'POST') {
-      if (!cfg.mail_key || !cfg.mail_from) return bad('Chưa thiết lập gửi email tự động. Vào Cài đặt → Gửi email tự động.');
+      const loai = mailTypeNorm(body.loai);
+      const sender = resolveMailSender(cfg, loai, String(body.senderId || ''));
+      if (!cfg.mail_key || !sender || !sender.from) return bad('Chưa thiết lập gửi email tự động. Vào Cài đặt hệ thống → Quản lý Email để thiết lập.');
       const to = String(body.to || '').trim(); if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(to)) return bad('Email người nhận chưa đúng.');
       const subject = String(body.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 250), text = String(body.text || '').slice(0, 50000);
       if (!subject || !text.trim()) return bad('Thiếu tiêu đề hoặc nội dung thư.');
       const h = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const msg = { from: cfg.mail_name ? cfg.mail_name + ' <' + cfg.mail_from + '>' : cfg.mail_from, to: [to], subject, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
-      if (cfg.mail_reply) msg.reply_to = cfg.mail_reply;
+      const msg = { from: sender.name ? sender.name + ' <' + sender.from + '>' : sender.from, to: [to], subject, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
+      if (sender.reply) msg.reply_to = sender.reply;
       // 1.0.10: tệp đính kèm (phiếu đánh giá thử việc…) – tối đa 3 tệp, tổng ~3 MB
       let attachCount = 0;
       if (Array.isArray(body.files) && body.files.length) { const fs2 = body.files.slice(0, 3).filter(f => f && f.name && typeof f.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(f.data)); if (fs2.reduce((t, f) => t + f.data.length, 0) > 4200000) return bad('Tệp đính kèm quá lớn (tối đa khoảng 3 MB).'); if (fs2.length) { msg.attachments = fs2.map(f => ({ filename: String(f.name).replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 120), content: f.data })); attachCount = fs2.length; } }
-      const logMeta = { batchId: body.batchId, batchTitle: body.batchTitle, loai: body.loai, cty: body.cty, empId: body.empId, empName: body.empName, to, subject, hasAttach: attachCount };
+      const logMeta = { batchId: body.batchId, batchTitle: body.batchTitle, loai, cty: body.cty, empId: body.empId, empName: body.empName, to, subject, hasAttach: attachCount, fromEmail: sender.from };
       let rs, j = {};
       try { rs = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.mail_key, 'content-type': 'application/json' }, body: JSON.stringify(msg) }); j = await rs.json().catch(() => ({})); }
       catch (e) {
@@ -2464,7 +2707,7 @@ async function api(req, env, url) {
       else if (st === 'err') conds.push("status IN ('err','bounced','complained','delayed')");
       else if (st) { conds.push('status = ?'); binds.push(st); }
       if (q) { conds.push('(LOWER(COALESCE(emp_id,"")) LIKE ? OR LOWER(COALESCE(emp_name,"")) LIKE ? OR LOWER(COALESCE(to_email,"")) LIKE ? OR LOWER(COALESCE(subject,"")) LIKE ?)'); const lk = '%' + q + '%'; binds.push(lk, lk, lk, lk); }
-      const list = (await db.prepare(`SELECT id, batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, delivery_at FROM mail_log WHERE ${conds.join(' AND ')} ORDER BY id DESC LIMIT 300`).bind(...binds).all()).results;
+      const list = (await db.prepare(`SELECT id, batch_id, tao, nguoi_ma, nguoi_ten, loai, cty, emp_id, emp_name, to_email, subject, has_attach, status, error_msg, resend_id, delivery_at, from_email FROM mail_log WHERE ${conds.join(' AND ')} ORDER BY id DESC LIMIT 300`).bind(...binds).all()).results;
       return json({ ok: true, mode: 'items', stats, list });
     }
     if (r === 'email-sync' && req.method === 'POST') {
@@ -2534,6 +2777,53 @@ async function api(req, env, url) {
       await db.prepare('INSERT INTO mail_batch (id, tao, nguoi_ma, nguoi_ten, loai, tieu_de, cty, tong, ok_n, err_n, skip_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)')
         .bind(batchId, now, U.ma || '', U.ten || 'Hệ thống', 'khac', 'Đồng bộ lịch sử cũ từ Resend (' + newItems.length + ' thư)', '', newItems.length, okN, errN).run();
       return json({ ok: true, added: newItems.length, total: list.length });
+    }
+    if (r === 'topcv-cfg') {
+      if (req.method === 'POST') {
+        if (body.regen) {
+          const nk = 'tcv_' + randHex(16);
+          await setCfg(db, { topcv_key: nk });
+          return json({ ok: true, key: nk });
+        }
+        const o = {};
+        if (typeof body.key === 'string') o.topcv_key = body.key.trim().slice(0, 120);
+        if (body.autoMail !== undefined) o.topcv_auto_mail = body.autoMail ? '1' : '0';
+        if (typeof body.mailSubj === 'string') o.topcv_mail_subj = body.mailSubj.slice(0, 250);
+        if (typeof body.mailBody === 'string') o.topcv_mail_body = body.mailBody.slice(0, 10000);
+        await setCfg(db, o);
+        return json({ ok: true });
+      }
+      if (!cfg.topcv_key) { const nk = 'tcv_' + randHex(16); await setCfg(db, { topcv_key: nk }); cfg.topcv_key = nk; }
+      const logs = (await db.prepare('SELECT id, tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw FROM topcv_log ORDER BY id DESC LIMIT 20').all()).results || [];
+      const pend = await db.prepare("SELECT COUNT(*) AS n FROM td_ho_so WHERE tok = 'TOPCV'").first();
+      return json({
+        ok: true,
+        key: cfg.topcv_key || '',
+        webhookUrl: url.origin + '/api/topcv/webhook',
+        autoMail: cfg.topcv_auto_mail === '1',
+        mailSubj: cfg.topcv_mail_subj || 'Xác nhận đã nhận hồ sơ ứng tuyển {{vi_tri}} – {{cong_ty}}',
+        mailBody: cfg.topcv_mail_body || 'Chào {{ten}},\n\nCảm ơn bạn đã ứng tuyển vị trí {{vi_tri}} qua TopCV tại {{cong_ty}}.\nBộ phận Tuyển dụng đã tiếp nhận hồ sơ của bạn và sẽ liên hệ lại trong thời gian sớm nhất nếu hồ sơ phù hợp.\n\nTrân trọng,\nBộ phận Tuyển dụng',
+        pending: Number(pend && pend.n || 0),
+        logs
+      });
+    }
+    if (r === 'topcv-pull' && req.method === 'GET') {
+      const rs = await db.prepare("SELECT ma, job, du_lieu, cv_ten, cv_loai, cv_size, tao FROM td_ho_so WHERE tok = 'TOPCV' ORDER BY tao LIMIT 30").all();
+      return json({ ok: true, ds: (rs.results || []).map(x => ({ ma: x.ma, job: x.job, d: JSON.parse(x.du_lieu || '{}'), cv: { name: x.cv_ten, type: x.cv_loai, size: x.cv_size }, tao: x.tao })) });
+    }
+    if (r === 'topcv-cv' && req.method === 'GET') {
+      const ma = String(url.searchParams.get('ma') || '');
+      const h = await db.prepare("SELECT cv_loai FROM td_ho_so WHERE ma = ? AND tok = 'TOPCV'").bind(ma).first();
+      if (!h) return bad('Không còn CV', 404);
+      const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(ma).all();
+      const bufs = (ps.results || []).map(x => new Uint8Array(x.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
+      return new Response(out, { headers: { 'content-type': TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox" } });
+    }
+    if (r === 'topcv-da-lay' && req.method === 'POST') {
+      const mas = (Array.isArray(body.ma) ? body.ma : []).map(String).slice(0, 50);
+      const own = mas.length ? (await db.prepare("SELECT ma FROM td_ho_so WHERE tok = 'TOPCV' AND ma IN (" + mas.map(() => '?').join(',') + ')').bind(...mas).all()).results.map(x => x.ma) : [];
+      await tdDelHs(db, own);
+      return json({ ok: true, xoa: own.length });
     }
     const kskOk = QS && (QS.sys || QS.q.ksk === 'x' || QS.q.ksk === 's'), kskFile = x => { if (x.k.indexOf('kho:') !== 0 || !x.meta) return false; try { return (typeof x.meta === 'string' ? JSON.parse(x.meta) : x.meta).kho === 'ksk'; } catch (e) { return false; } }; // 10/12/2026 1.0.11: file giấy khám sức khỏe – chỉ tài khoản có quyền Khám sức khỏe định kỳ
     if (r === 'du-lieu') return json({ ok: true, now, list: (await db.prepare('SELECT k, ver, at, nguoi, z, meta, size FROM qt_kv ORDER BY k').all()).results.filter(x => !(x.k.indexOf('unit:') === 0 && !QS.unitOk(x.k.slice(5))) && !(kskFile(x) && !kskOk)).map(x => ({ ...x, ver: QS.pb.length && x.k.indexOf('unit:') === 0 ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null })) }); // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
@@ -2725,8 +3015,14 @@ async function api(req, env, url) {
     if (vao && ngay === today && hm2min(vao) > hm2min(vnHM(now))) return bad('Giờ vào chưa tới.');
     if (!ly) return bad('Ghi lý do quên chấm để người duyệt nắm.');
     { const d0 = dayT(ngay, 0), ps = (await punchesBetween(db, d0, d0 + 864e5, s.nv.ma)).filter(r => !r.huy).sort((a, b) => a.t - b.t), first = ps[0], last = (ps.length > 1 && ps[ps.length - 1].t - ps[0].t >= 15 * 60e3) ? ps[ps.length - 1] : null;
-      if (vao && first) return bad('Ngày này đã có lượt chấm vào lúc ' + vnHM(first.t) + ' – chỉ giải trình phần bị thiếu. Giờ chấm sai: dùng "Báo sai ngày này".');
-      if (ra && last) return bad('Ngày này đã có lượt chấm ra lúc ' + vnHM(last.t) + ' – chỉ giải trình phần bị thiếu. Giờ chấm sai: dùng "Báo sai ngày này".'); }
+      if (first && last) {
+        if (vao) return bad('Ngày này đã có lượt chấm vào lúc ' + vnHM(first.t) + ' – chỉ giải trình phần bị thiếu. Giờ chấm sai: dùng "Báo sai ngày này".');
+        if (ra) return bad('Ngày này đã có lượt chấm ra lúc ' + vnHM(last.t) + ' – chỉ giải trình phần bị thiếu. Giờ chấm sai: dùng "Báo sai ngày này".');
+      } else if (first) {
+        if (vao && ra) return bad('Ngày này đã có 1 lượt chấm lúc ' + vnHM(first.t) + ' – chỉ nhập giờ vào hoặc giờ ra bị thiếu.');
+        if (vao && first.t - dayT(ngay, hm2min(vao)) < 15 * 60e3) return bad('Giờ vào giải trình phải trước lượt chấm hiện có (' + vnHM(first.t) + ') ít nhất 15 phút. Giờ chấm sai: dùng "Báo sai ngày này".');
+        if (ra && dayT(ngay, hm2min(ra)) - first.t < 15 * 60e3) return bad('Giờ ra giải trình phải sau lượt chấm hiện có (' + vnHM(first.t) + ') ít nhất 15 phút. Giờ chấm sai: dùng "Báo sai ngày này".');
+      } }
     const trung = await db.prepare("SELECT so FROM giai_trinh WHERE ma = ? AND ngay = ? AND trang_thai IN ('Chờ duyệt','Đã duyệt')").bind(s.nv.ma, ngay).first();
     if (trung) return bad('Đã có giải trình ' + trung.so + ' cho ngày này.');
     { const mx = HS && HS.bs ? Math.max(0, Math.round(+HS.bs.max || 0)) : 0; // dùng chung giới hạn tự báo sai, bổ sung công mỗi tháng
@@ -2930,6 +3226,7 @@ async function api(req, env, url) {
       o.lt_cfg = dkCfgOf(HS, 'lt'); o.dc_cfg = dkCfgOf(HS, 'dc'); o.tu_cfg = dkCfgOf(HS, 'tu'); o.ms_cfg = dkCfgOf(HS, 'ms'); /* 1.0.12 */ { const BY2 = await hsLite(db, demo), nm = m => (BY2[m] || {}).ten || m; // 25/11/2026 1.0.5: đơn làm thêm, đổi ca của tôi + đơn đổi ca chờ tôi đồng ý
         o.dk = (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE (ma = ? OR ma_doi = ?) AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results.map(x => ({ ...x, ten: nm(x.ma), ten_doi: x.ma_doi ? nm(x.ma_doi) : '' })); }
       o.gt_cfg = gtCfgOf(HS); o.gt = (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ma = ? AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results; // 25/11/2026 1.0.5
+      o.gop_y = (await db.prepare("SELECT id, loai, noi_dung, trang_thai, ghi_chu, nguoi_xu_ly, tao, tiep_nhan_luc, xu_ly_luc, cap_nhat FROM gop_y WHERE ma = ? AND trang_thai IN ('dang_xu_ly', 'da_xu_ly', 'tu_choi') ORDER BY COALESCE(cap_nhat, tao) DESC LIMIT 20").bind(s.nv.ma).all()).results;
       if (HS) { HS.hop_dong = (HS.hop_dong || []).map(h => ({ ...h, html: h.html ? 1 : 0 })); o.hs = HS; o.kho = (await db.prepare('SELECT id, kho, ref, ten, loai, size, at FROM kho_file WHERE ma = ? ORDER BY at DESC LIMIT 200').bind(s.nv.ma).all()).results;
         if (demo && !o.kho.length) o.kho = demoScans(s.nv.ma, HS).map(x => ({ id: x.id, kho: x.kho, ref: x.ref, ten: x.ten, loai: 'image/svg+xml', size: 2400, at: now, mau: 1 })); }
       {
@@ -3570,7 +3867,7 @@ async function api(req, env, url) {
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -3829,8 +4126,8 @@ function fmtShort(t) { const q = vnParts(t); return q.h + ':' + q.mi + ' ' + q.d
 const SW_JS = `self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { t: 'Chấm công', b: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.t || 'Chấm công', { body: d.b || '', icon: '/icon.png', badge: '/icon.png', tag: d.tag || undefined, data: { u: d.u || '/' } }));
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { t: 'Alpha Books HR', b: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.t || 'Alpha Books HR', { body: d.b || '', icon: '/icon.png', badge: '/icon.png', tag: d.tag || undefined, data: { u: d.u || '/' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = new URL((e.notification.data && e.notification.data.u) || '/', self.location.origin).href;
@@ -3839,7 +4136,7 @@ self.addEventListener('notificationclick', e => {
 async function brCfg(env) { try { await ensureSchema(env.DB); return await getCfg(env.DB); } catch (e) { return {}; } } // 16/11/2026: thương hiệu riêng (br_ten, br_logo) lưu từ Cài đặt → Thương hiệu
 function brJs(c) { return JSON.stringify({ name: c.br_ten || '', logo: c.br_logo ? '/logo.' + ((/^data:image\/(png|webp|jpeg|svg\+xml)/.exec(c.br_logo) || [])[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg') : '', cty: c.ten_cty || '' }).replace(/</g, '\\u003c'); }
 function htmlEsc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
-const MANIFEST = JSON.stringify({ name: 'Alpha Books · Chấm công', short_name: 'Alpha Books', start_url: '/', scope: '/', display: 'standalone', background_color: '#FBF7F2', theme_color: '#F47830', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] });
+const MANIFEST = JSON.stringify({ name: 'Alpha Books HR · Cổng thông tin nhân sự', short_name: 'Alpha Books HR', start_url: '/', scope: '/', display: 'standalone', background_color: '#FBF7F2', theme_color: '#F47830', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] });
 function b64ToBytes(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(), geolocation=()' };
 
@@ -3861,7 +4158,7 @@ export default {
     try {
       if (url.pathname.startsWith('/api/')) return withMay(await api(req, env, url));
       if (url.pathname === '/sw.js') return new Response(SW_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/' } }); // 16/11: thông báo đẩy
-      if (url.pathname === '/manifest.webmanifest') { const m = JSON.parse(MANIFEST), c = isDemo(env, url) ? {} : await brCfg(env); const nm = (c.br_ten || c.ten_cty || '').slice(0, 40); if (nm) { m.name = nm; m.short_name = nm.slice(0, 24); } const lg = /^data:image\/(png|webp|jpeg);base64,/.exec(c.br_logo || ''); if (lg) m.icons.unshift({ src: '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1]), sizes: 'any', type: 'image/' + lg[1] }); return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'max-age=600' } }); }
+      if (url.pathname === '/manifest.webmanifest') { const m = JSON.parse(MANIFEST), c = isDemo(env, url) ? {} : await brCfg(env); const nm = (c.br_ten || c.ten_cty || '').slice(0, 40); if (nm) { const hr = /HR/i.test(nm) ? nm : nm + ' HR'; m.name = hr + ' · Cổng thông tin nhân sự'; m.short_name = hr.slice(0, 24); } const lg = /^data:image\/(png|webp|jpeg);base64,/.exec(c.br_logo || ''); if (lg) m.icons.unshift({ src: '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1]), sizes: 'any', type: 'image/' + lg[1] }); return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'max-age=600' } }); }
       if (/^\/logo\.(png|webp|jpg|svg)$/.test(url.pathname)) { const c = await brCfg(env), lg = /^data:(image\/[a-z+]+);base64,(.*)$/.exec(c.br_logo || ''); if (!lg) return new Response('', { status: 404 }); return new Response(b64ToBytes(lg[2]), { headers: { 'content-type': lg[1], 'cache-control': 'max-age=600' } }); }
       if (url.pathname === '/icon.png') return new Response(b64ToBytes(ICON_PNG_B64), { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
       if (url.pathname === '/font/tay-latin.woff2' || url.pathname === '/font/tay-vi.woff2') return new Response(b64ToBytes(url.pathname === '/font/tay-vi.woff2' ? TAY_VI : TAY_LATIN), { headers: { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=2592000, immutable' } });
@@ -3901,16 +4198,39 @@ export default {
         const presetCss = pubTheme.active && pubTheme.preset !== 'default'
           ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-8">\n'
           : '';
-        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-5">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-8">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-8"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-5"></script>\n</head>');
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-8">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-8">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-8"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
       }
-      if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
+      if (!isDemo(env, url)) {
+        const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || '');
+        const brand = nm || 'Alpha Books';
+        const hrBrand = /HR/i.test(brand) ? brand : brand + ' HR';
+        const pageTitle = route === 'ql' ? 'Quản lý · ' + hrBrand : hrBrand + ' · Cổng thông tin nhân sự';
+        const pageDesc = 'Cổng thông tin nhân sự nội bộ ' + brand + ' — Chấm công, đơn từ, bảng công, đào tạo và kết nối nội bộ.';
+        const ogImg = (lg && lg[1] !== 'svg+xml') ? (url.origin + '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1])) : (url.origin + '/icon.png');
+        const metaTags = '<title>' + htmlEsc(pageTitle) + '</title>\n'
+          + '<meta name="description" content="' + htmlEsc(pageDesc) + '">\n'
+          + '<meta property="og:type" content="website">\n'
+          + '<meta property="og:site_name" content="' + htmlEsc(hrBrand) + '">\n'
+          + '<meta property="og:title" content="' + htmlEsc(pageTitle) + '">\n'
+          + '<meta property="og:description" content="' + htmlEsc(pageDesc) + '">\n'
+          + '<meta property="og:url" content="' + htmlEsc(url.origin + url.pathname) + '">\n'
+          + '<meta property="og:image" content="' + htmlEsc(ogImg) + '">\n'
+          + '<meta property="og:locale" content="vi_VN">\n'
+          + '<meta name="twitter:card" content="summary">\n'
+          + '<meta name="twitter:title" content="' + htmlEsc(pageTitle) + '">\n'
+          + '<meta name="twitter:description" content="' + htmlEsc(pageDesc) + '">';
+        html = html.replace('<title>Alpha Books HR · Cổng thông tin nhân sự</title>', metaTags);
+        if (nm) html = html.replace('content="Alpha Books HR">', 'content="' + htmlEsc(hrBrand.slice(0, 24)) + '">');
+        if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); }
+        html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>');
+      } // 16/11/2026: thương hiệu riêng + Open Graph khi chia sẻ link
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {
         const og = route === 'ql'
           ? { t: 'Trang quản lý chấm công – bản chạy thử', d: 'Thiết lập mạng Wi‑Fi văn phòng, xem lượt chấm của nhân viên. Dữ liệu mẫu, dùng thử miễn phí – Quản trị tử tế.', i: '/og-ql.jpg', u: '/quan-ly' }
           : { t: 'App cho nhân viên – bản chạy thử', d: 'Chấm công, xem công từng ngày, gửi đơn nghỉ cho quản lý duyệt, xem lương cả năm, hồ sơ của mình – ngay trên điện thoại. Dữ liệu mẫu, dùng thử miễn phí – Quản trị tử tế.', i: '/og-nv.jpg?v=0511', u: '/' };
         const o = url.origin;
-        html = html.replace('<title>Chấm công</title>', '<title>' + og.t + '</title>\n<meta name="description" content="' + og.d + '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Quản trị tử tế">\n<meta property="og:title" content="' + og.t + '">\n<meta property="og:description" content="' + og.d + '">\n<meta property="og:url" content="' + o + og.u + '">\n<meta property="og:image" content="' + o + og.i + '?v=0811">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:locale" content="vi_VN">\n<meta name="twitter:card" content="summary_large_image">');
+        html = html.replace('<title>Alpha Books HR · Cổng thông tin nhân sự</title>', '<title>' + og.t + '</title>\n<meta name="description" content="' + og.d + '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Quản trị tử tế">\n<meta property="og:title" content="' + og.t + '">\n<meta property="og:description" content="' + og.d + '">\n<meta property="og:url" content="' + o + og.u + '">\n<meta property="og:image" content="' + o + og.i + '?v=0811">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:locale" content="vi_VN">\n<meta name="twitter:card" content="summary_large_image">');
       }
       return withMay(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
     } catch (e) {

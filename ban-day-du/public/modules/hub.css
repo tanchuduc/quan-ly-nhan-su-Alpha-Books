@@ -117,15 +117,19 @@
 .hub-ms-head-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--mmut, var(--text-muted, #6E6259));
 }
 
 .hub-ms-more {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 0;
   background: transparent;
   padding: 2px 4px;
@@ -150,22 +154,37 @@
 
 .hub-ms-row {
   display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
   border-radius: 14px;
   background: var(--moff, var(--bg-surface-subtle, #FAF5EE));
   border: 1px solid var(--mline, var(--border-subtle, #EADFD2));
 }
 
+.hub-ms-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hub-ms-top[data-ms-open] {
+  cursor: pointer;
+}
+
+.hub-ms-top[data-ms-open]:hover .hub-ms-name {
+  color: var(--m, #D95F18);
+}
+
 .hub-ms-av {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--m, #D95F18);
   background: rgba(217, 95, 24, 0.13);
@@ -177,30 +196,60 @@
 }
 
 .hub-ms-name {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--mtx, var(--text-primary, #1C1917));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
-.hub-ms-meta {
-  font-size: 12px;
+.hub-ms-dept {
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--mmut, var(--text-muted, #6E6259));
   margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.hub-ms-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hub-ms-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #9A3412;
+  background: rgba(217, 95, 24, 0.1);
+}
+
+.hub-ms-tag.is-ky_niem {
+  color: #854D0E;
+  background: rgba(234, 179, 8, 0.16);
+}
+
+.hub-ms-tag.is-nhan_su_moi {
+  color: #166534;
+  background: rgba(22, 163, 74, 0.13);
 }
 
 .hub-ms-wish-btn {
   flex-shrink: 0;
+  margin-left: auto;
   border: 1px solid var(--mline, var(--border-subtle, #D5C7B6));
   background: var(--mcard, var(--bg-surface, #fff));
   color: var(--m, #D95F18);
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1283,29 +1332,6 @@
 
 .hub-ms-rail::-webkit-scrollbar {
   display: none;
-}
-
-.hub-ms-card {
-  flex: 0 0 245px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px solid var(--alpha-orange-border, #FAD4BE);
-  background: var(--bg-surface, #FFFFFF);
-  box-shadow: var(--shadow-sm, 0 2px 6px rgba(28, 25, 23, 0.06));
-}
-
-.hub-ms-card strong {
-  font-size: 14.5px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.hub-ms-card small {
-  font-size: 12.5px;
-  color: var(--text-muted, #665D54);
 }
 
 /* ==========================================================================

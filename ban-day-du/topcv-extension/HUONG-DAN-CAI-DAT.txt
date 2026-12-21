@@ -1,0 +1,22 @@
+HƯỚNG DẪN CÀI ĐẶT CHROME EXTENSION: ĐỒNG BỘ CV TOPCV → ALPHA BOOKS (0Đ)
+==========================================================================
+
+1. Cài đặt Extension lên trình duyệt Chrome / Edge (làm 1 lần):
+   - Mở Chrome, gõ lên thanh địa chỉ: chrome://extensions
+   - Bật công tắc "Developer mode" (Chế độ dành cho nhà phát triển) ở góc trên bên phải.
+   - Bấm nút "Load unpacked" (Tải tiện ích đã giải nén).
+   - Chọn thư mục: ban-day-du\topcv-extension
+
+2. Cấu hình kết nối (làm 1 lần):
+   - Bấm vào biểu tượng Extension trên thanh công cụ Chrome (có thể ghim icon lên cho tiện).
+   - Mở mục "Cài đặt kết nối Alpha Books":
+     * Webhook URL: https://hr.alphabooks.vn/api/topcv/webhook
+     * API Key: dán mã API Key lấy từ trang Alpha Books (Tuyển dụng -> Ngân hàng ứng viên -> Kết nối TopCV)
+   - Bấm "Lưu cài đặt".
+
+3. Sử dụng hàng ngày:
+   - Mở trang Quản lý CV / Danh sách ứng viên trên https://tuyendung.topcv.vn
+   - Bấm vào icon Extension -> bấm "Quét CV trang này".
+   - Tích chọn các ứng viên cần lấy (hoặc bấm "Chọn 10 gần nhất").
+   - Bấm "Đồng bộ sang Alpha Books".
+   - Quay lại trang Ngân hàng ứng viên trên hr.alphabooks.vn, hồ sơ sẽ tự động hiển thị!

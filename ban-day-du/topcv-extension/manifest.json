@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Alpha Books – Đồng bộ CV TopCV",
+  "version": "1.0.0",
+  "description": "Quét và đồng bộ nhanh CV ứng viên từ TopCV (tuyendung.topcv.vn) về hệ thống Tuyển dụng Alpha Books (0đ).",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://tuyendung.topcv.vn/*",
+    "https://tuyendung-api.topcv.vn/*",
+    "https://hr.alphabooks.vn/*",
+    "https://quan-ly-nhan-su.tancd.workers.dev/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Đồng bộ CV TopCV → Alpha Books"
+  }
+}

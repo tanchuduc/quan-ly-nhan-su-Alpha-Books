@@ -151,9 +151,23 @@ export async function handleMilestonesApi(ctx) {
     if (p.endsWith('/wish')) {
       const nd = typeof body.nd === 'string' ? body.nd.trim() : '', icon = body.icon ?? '🎉';
       if (!nd || [...nd].length > 300 || !icons.includes(icon) || typeof body.card_id !== 'string') fail('Lời chúc hoặc biểu tượng không hợp lệ.');
-      if (!await stmt(db, 'SELECT id FROM milestone_card WHERE id = ?', body.card_id).first()) fail('Không tìm thấy cột mốc.', 404);
+      const card = await stmt(db, 'SELECT id, ma, loai FROM milestone_card WHERE id = ?', body.card_id).first();
+      if (!card) fail('Không tìm thấy cột mốc.', 404);
       const wish = { card_id: body.card_id, from_ma: normalize(me.ma), from_ten: me.ten || '', nd, icon, at: now };
       const result = await stmt(db, 'INSERT INTO milestone_wish (card_id, from_ma, from_ten, nd, icon, at) VALUES (?, ?, ?, ?, ?, ?)', wish.card_id, wish.from_ma, wish.from_ten, nd, icon, now).run();
+      const targetMa = normalize(card.ma);
+      if (targetMa && targetMa !== wish.from_ma && ctx.pushTo) {
+        try {
+          const sender = wish.from_ten || wish.from_ma;
+          const preview = [...nd].length > 80 ? [...nd].slice(0, 77).join('') + '…' : nd;
+          await ctx.pushTo(db, ctx.cfg || {}, ctx.url?.origin || new URL(ctx.req.url).origin, [targetMa], {
+            t: 'Bạn nhận được lời chúc mới!',
+            b: `${icon} ${sender} đã gửi lời chúc đến bạn: "${preview}"`,
+            u: '/?tab=hub',
+            tag: `ms_wish_${card.id}`
+          });
+        } catch { /* Notifications are best effort; wish has already been saved. */ }
+      }
       return json({ ok: true, wish: { id: result.meta.last_row_id, ...wish } });
     }
     const iso = ctx.isoVN || isoVN, today = iso(now);

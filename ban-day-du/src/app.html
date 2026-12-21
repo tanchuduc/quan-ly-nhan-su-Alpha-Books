@@ -9,11 +9,11 @@
 <script>try{var _de=document.documentElement,_m=document.getElementById('meta-cs'),_tc=document.querySelector('meta[name=theme-color]');if(_de.getAttribute('data-season')){_de.setAttribute('data-theme','light');if(_m)_m.content='light only';if(_tc)_tc.content='#FAF6F6';}else{var _t=localStorage.getItem('qtt-theme');if(_t==='light'||_t==='dark')_de.setAttribute('data-theme',_t);if(_m)_m.content=_t==='light'?'light only':(_t==='dark'||(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light dark';}}catch(e){}</script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Chấm công">
+<meta name="apple-mobile-web-app-title" content="Alpha Books HR">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
-<title>Chấm công</title>
+<title>Alpha Books HR · Cổng thông tin nhân sự</title>
 <style>/* Be Vietnam Pro – Fontsource, SIL OFL 1.1 */
 @font-face {
   font-family: 'Be Vietnam Pro';
@@ -2081,6 +2081,25 @@ function allNotis(st) {
     });
   });
 
+  // Góp ý & Báo lỗi nội bộ (st.gop_y)
+  (st.gop_y || []).forEach(function (g) {
+    var isDang = g.trang_thai === 'dang_xu_ly', isXong = g.trang_thai === 'da_xu_ly', isTc = g.trang_thai === 'tu_choi';
+    if (!isDang && !isXong && !isTc) return;
+    var id = 'gy-' + g.id + '-' + g.trang_thai;
+    if (del.indexOf(id) >= 0) return;
+    list.push({
+      id: id,
+      nhom: 'nv',
+      loai: 'don',
+      status: isXong ? 'ok' : isTc ? 'err' : 'warn',
+      tieu_de: isDang ? 'Góp ý của bạn đang được xử lý' : isTc ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
+      noi_dung: (g.loai ? '[' + g.loai + '] ' : '') + (g.ghi_chu ? g.ghi_chu : (g.noi_dung || '').slice(0, 120)),
+      at: g.xu_ly_luc || g.tiep_nhan_luc || g.cap_nhat || g.tao || st.now,
+      doc_at: seen.indexOf(id) >= 0 ? 1 : 0,
+      tab: ''
+    });
+  });
+
   // Đơn chờ duyệt nếu là quản lý (st.duyet)
   if ((st.duyet || []).length) {
     var idDuyet = 'duyet-' + st.duyet.length + '-' + st.duyet[0].so;
@@ -3821,12 +3840,12 @@ function nvBind(st, X) {
     // 25/11/2026 (1.0.5): giải trình quên chấm – ngày thiếu giờ vào / ra (ngày làm việc, trong 2 tháng gần đây)
     var gtX = gtNeed(iso), gtD = (st.gt || []).filter(function (g) { return g.ngay === iso && g.trang_thai !== 'Đã hủy'; })[0], gtOk = (st.gt_cfg || {}).on && !gtD && iso <= X.tIso && iso >= gtMin() && (!gtX.vao || !gtX.ra) && t !== 'hol' && t !== 'paid' && t !== 'bh' && t !== 'unpaid' && (k || ps.length || ct || gtWork(iso));
     // 05/12/2026 (1.0.10 – góp ý: vừa chấm vào 11:56 app đã mời "Giải trình quên chấm ra"): hôm nay đã vào, chưa ra → chỉ cho giải trình quên chấm ra sau giờ kết thúc ca
-    if (gtOk && iso === X.tIso && gtX.vao && !gtX.ra && !caHet(iso)) gtOk = false;
+    if (gtOk && iso === X.tIso && ((gtX.vao && !gtX.ra) || gtX.one) && !caHet(iso)) gtOk = false;
     var xmL = xmLate(iso, ct, gtX);
     // 20/11/2026: giới hạn số ngày báo sai, bổ sung công mỗi tháng theo quy định công ty
     var bsMx = X.HS && X.HS.bs ? +X.HS.bs.max || 0 : 0, bsDa = (st.bao_sai || []).filter(function (b) { return b.ngay.slice(0, 7) === iso.slice(0, 7) && b.ngay !== iso; }).length, bsHet = bsMx > 0 && !bs && bsDa >= bsMx;
     openSheet(THU[isoDow(iso)] + ', ' + vnD(iso), '<dl class="kv2 nvx-dd">' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' + (choDb ? '<div class="msg warn" style="margin:12px 0 0"><b>Có lượt chấm sau lần cập nhật bảng công (' + fTime(c.chot) + ' ' + fDate(c.chot).slice(0, 5) + ')</b><br><span class="small">Ký hiệu, đi muộn, tăng ca của ngày này sẽ được tính lại khi phòng nhân sự đồng bộ phần mềm. Bạn không cần báo sai.</span></div>' : '') +
-      (gtD ? gtCard(gtD, true) : '') + (xmL ? '<button type="button" class="btn pri full" id="xm-gt" style="margin-top:12px">' + ni('xm', 17) + 'Giải trình / xin đi muộn ' + xmL.phut + ' phút</button>' : '') + (gtOk && !bsHet ? '<button type="button" class="btn pri full" id="gt-mo" style="margin-top:12px">' + ni('form', 17) + 'Giải trình quên chấm ' + (!gtX.vao && !gtX.ra ? 'vào, ra' : !gtX.vao ? 'vào' : 'ra') + '</button>' : '') +
+      (gtD ? gtCard(gtD, true) : '') + (xmL ? '<button type="button" class="btn pri full" id="xm-gt" style="margin-top:12px">' + ni('xm', 17) + 'Giải trình / xin đi muộn ' + xmL.phut + ' phút</button>' : '') + (gtOk && !bsHet ? '<button type="button" class="btn pri full" id="gt-mo" style="margin-top:12px">' + ni('form', 17) + 'Giải trình quên chấm ' + (!gtX.vao && !gtX.ra ? (gtX.one ? 'vào / ra' : 'vào, ra') : !gtX.vao ? 'vào' : 'ra') + '</button>' : '') +
       (bs ? '<div class="msg warn" style="margin:12px 0 0"><b>Bạn đã báo sai ngày này</b> (' + fTime(bs.tao) + ' ' + fDate(bs.tao).slice(0, 5) + '): ' + esc(bs.noi_dung) + '<br><span class="small">HCNS &amp; Quản lý sẽ thấy cảnh báo ở ô công ngày này trong bảng tổng hợp công.</span></div>' : '') +
       (iso <= X.tIso && bsMx > 0 ? '<p class="small muted" style="margin:10px 0 0">Công ty cho báo sai, bổ sung công tối đa <b>' + bsMx + ' ngày/tháng</b> – tháng này bạn đã dùng ' + (bsDa + (bs ? 1 : 0)) + '/' + bsMx + '.</p>' : '') +
       (iso <= X.tIso && bsHet ? '<div class="msg warn" style="margin:10px 0 0">Tháng này bạn đã dùng hết ' + bsMx + ' lượt báo sai, bổ sung công. Trường hợp đặc biệt báo quản lý hoặc nhân sự để sửa trực tiếp.</div>' : '') +
@@ -3862,21 +3881,27 @@ function nvBind(st, X) {
   function caHet(iso) { var ca = xmCa(st, X.HS, iso); if (!ca || !ca.ra || !ca.vao) return false; var ra = hmM(ca.ra); if (ra === null || ra <= hmM(ca.vao)) return false; return hmM(fTime(Date.now())) >= ra; }
   // 05/12/2026 (1.0.10): ngày có đi muộn → nút "Giải trình / xin đi muộn" mở đơn Xin đi muộn điền sẵn (chỉ khi công ty bật đơn, cho gửi sau, còn hạn, chưa có đơn)
   function xmLate(iso, ct, gx) {
-    var XC = st.xm_cfg || {}; if (!XC.on || XC.han === 'truoc' || iso > X.tIso || !gx.vao) return null;
+    var XC = st.xm_cfg || {}, v0 = gx && (gx.vao || gx.one); if (!XC.on || XC.han === 'truoc' || iso > X.tIso || !v0) return null;
     if (XC.han === 'n' ? iso < isoAdd(X.tIso, -(+XC.n || 0)) : iso !== X.tIso) return null;
     if ((st.xm || []).some(function (x) { return x.ngay === iso && x.kieu === 'muon' && x.trang_thai !== 'Đã hủy' && x.trang_thai !== 'Từ chối'; })) return null;
     var ca = xmCa(st, X.HS, iso), ph = ct && ct[2] ? +ct[2] : 0;
-    if (!ph && ca && ca.vao) { var v = hmM(gx.vao), a = hmM(ca.vao) - (+ca.som || 0), r = hmM(ca.ra); if (r !== null && r <= hmM(ca.vao)) r += 1440; if (v !== null && r !== null && v > a && v < (hmM(ca.vao) + r) / 2) ph = v - a; } // chưa có bảng công gửi về: tính theo lượt chấm + giờ ca
-    return ph > 0 ? { phut: ph, vao: gx.vao } : null;
+    if (!ph && ca && ca.vao) { var v = hmM(v0), a = hmM(ca.vao) - (+ca.som || 0), r = hmM(ca.ra); if (r !== null && r <= hmM(ca.vao)) r += 1440; if (v !== null && r !== null && v > a && v < (hmM(ca.vao) + r) / 2) ph = v - a; } // chưa có bảng công gửi về: tính theo lượt chấm + giờ ca
+    return ph > 0 ? { phut: ph, vao: v0 } : null;
   }
   function gtNeed(iso) { // giờ vào / ra đã có của ngày: First-in / Last-out + bảng công đã gửi
-    var o = { vao: '', ra: '' };
+    var o = { vao: '', ra: '', one: '' };
     var dayP = (st.thang || []).filter(function (r) { return fDate(r.t) === vnD(iso); }).sort(function (a, b) { return a.t - b.t; });
-    if (dayP.length) {
+    if (dayP.length > 1 && (dayP[dayP.length - 1].t - dayP[0].t) >= 15 * 60e3) {
       o.vao = fTime(dayP[0].t);
-      if (dayP.length > 1 && (dayP[dayP.length - 1].t - dayP[0].t) >= 15 * 60e3) o.ra = fTime(dayP[dayP.length - 1].t);
+      o.ra = fTime(dayP[dayP.length - 1].t);
+    } else if (dayP.length) {
+      o.one = fTime(dayP[0].t);
     }
-    var c = (st.cong || []).filter(function (x) { return x.ym === iso.slice(0, 7); })[0], ct = c && c.du_lieu && c.du_lieu.ct ? c.du_lieu.ct[iso.slice(8)] : null; if (ct) { if (!o.vao && ct[0]) o.vao = ct[0]; if (!o.ra && ct[1]) o.ra = ct[1]; }
+    var c = (st.cong || []).filter(function (x) { return x.ym === iso.slice(0, 7); })[0], ct = c && c.du_lieu && c.du_lieu.ct ? c.du_lieu.ct[iso.slice(8)] : null;
+    if (ct) {
+      if (o.one && ct[0] && ct[1]) { o.vao = ct[0]; o.ra = ct[1]; o.one = ''; }
+      else if (!o.one) { if (!o.vao && ct[0]) o.vao = ct[0]; if (!o.ra && ct[1]) o.ra = ct[1]; }
+    }
     return o;
   }
   function gtImgs(g) { var h = ''; for (var i = 0; i < (+g.anh || 0); i++) h += '<a href="/api/gt-anh?so=' + encodeURIComponent(g.so) + '&i=' + i + '" target="_blank" rel="noopener"><img alt="Ảnh minh chứng ' + (i + 1) + '" loading="lazy" src="/api/gt-anh?so=' + encodeURIComponent(g.so) + '&i=' + i + '"></a>'; return h ? '<div class="gt-imgs">' + h + '</div>' : ''; }
@@ -3890,7 +3915,7 @@ function nvBind(st, X) {
     var G = st.gt_cfg || {}, nd = st.nguoi_duyet || [], pics = [];
     openSheet('Giải trình quên chấm công', '<div class="nvx-form"><div id="g-quota"></div><label class="lbl" for="g-ngay">Ngày quên chấm</label>' + vnDateBox('g-ngay', iso0 || X.tIso) + '<div class="xm-ca" id="g-ca" aria-live="polite"></div>' +
       '<div class="nvx-2 tight"><div><label class="lbl" for="g-vao">Giờ vào thực tế</label><input type="time" id="g-vao" step="60"></div><div><label class="lbl" for="g-ra">Giờ ra thực tế</label><input type="time" id="g-ra" step="60"></div></div>' +
-      '<p class="nvx-note">Chỉ điền giờ bị thiếu. Người duyệt đồng ý thì giờ này được cộng vào bảng công.</p>' +
+      '<p class="nvx-note">Chỉ điền giờ bị thiếu (nếu ngày đã có 1 lượt máy chấm, chỉ điền Giờ vào hoặc Giờ ra; nếu điền Giờ vào, lượt máy chấm sẽ tự chuyển thành Giờ ra). Người duyệt đồng ý thì giờ này được cộng vào bảng công.</p>' +
       '<label class="lbl" for="g-ly">Lý do</label><textarea id="g-ly" rows="2" maxlength="300"></textarea>' +
       '<label class="lbl">Ảnh minh chứng ' + (G.anh ? '<b class="bad-t">(bắt buộc)</b>' : '(không bắt buộc)') + ' · tối đa 3 ảnh</label><div class="gt-ph" id="g-ph"></div>' +
       '<label class="btn full gt-add" id="g-add" for="g-file">' + ni('cam', 18) + 'Chụp hoặc chọn ảnh</label><input type="file" id="g-file" accept="image/*" multiple hidden>' +
@@ -3898,17 +3923,41 @@ function nvBind(st, X) {
       '<label class="lbl">Người duyệt</label><div class="nvx-ro">' + ni('user', 16) + '<span><b>' + esc(nd.length ? nd.join(', ') : X.HS && X.HS.ql_ten ? X.HS.ql_ten : 'Phòng nhân sự') + '</b><small>' + (nd.length > 1 ? 'Một trong những người này duyệt là giải trình được xử lý' : 'Cùng người duyệt đơn nghỉ của bạn') + '</small></span></div>' +
       '<div id="g-res"></div><div class="nvx-2"><button type="button" class="btn" id="g-huy">Hủy</button><button type="button" class="btn pri" id="g-go">Gửi giải trình</button></div></div>');
     $('#g-huy').onclick = closeSheet; sh.querySelectorAll('.nvx-date').forEach(vnDateBind);
-    var upd = function () { var iso = vnIso($('#g-ngay').value), box = $('#g-ca'), v = $('#g-vao'), r = $('#g-ra'), qBox = $('#g-quota'); if (qBox) { var mq = monthQuotaInfo(st, (iso || X.tIso).slice(0, 7)); qBox.innerHTML = mq.bsMax > 0 ? '<div style="margin-bottom:8px">' + quotaBadgeHtml('giải trình quên chấm / báo sai công', mq.bsUsed, mq.bsMax, mq.mm) + '</div>' : ''; } if (!iso) { box.innerHTML = '<span class="muted">Nhập ngày dạng dd/mm/yyyy.</span>'; return; }
-      var n = gtNeed(iso), ca = xmCa(st, X.HS, iso); v.disabled = !!n.vao; r.disabled = !!n.ra; if (n.vao) v.value = ''; if (n.ra) r.value = '';
-      box.innerHTML = (ca ? '<span>' + ni('clock', 15) + 'Ca ngày ' + vnD(iso).slice(0, 5) + ': <b>' + esc(ca.vao + '–' + ca.ra) + '</b></span>' : '') + '<span class="gt-need"><span class="' + (n.vao ? '' : 'miss') + '">' + (n.vao ? 'Đã có giờ vào ' + esc(n.vao) : 'Thiếu giờ vào') + '</span><span class="' + (n.ra ? '' : 'miss') + '">' + (n.ra ? 'Đã có giờ ra ' + esc(n.ra) : 'Thiếu giờ ra') + '</span></span>' + (n.vao && n.ra ? '<b class="bad-t">Ngày này đã đủ giờ vào, ra. Giờ chấm sai: bấm vào ngày trong mục Công → Báo sai ngày này.</b>' : '');
-      if (ca && !n.vao && !v.value) v.value = ca.vao; if (ca && !n.ra && !r.value && iso < X.tIso) r.value = ca.ra; };
+    var curNeed = { vao: '', ra: '', one: '' };
+    var upd = function () { var iso = vnIso($('#g-ngay').value), box = $('#g-ca'), v = $('#g-vao'), r = $('#g-ra'), qBox = $('#g-quota'); if (qBox) { var mq = monthQuotaInfo(st, (iso || X.tIso).slice(0, 7)); qBox.innerHTML = mq.bsMax > 0 ? '<div style="margin-bottom:8px">' + quotaBadgeHtml('giải trình quên chấm / báo sai công', mq.bsUsed, mq.bsMax, mq.mm) + '</div>' : ''; } if (!iso) { curNeed = { vao: '', ra: '', one: '' }; box.innerHTML = '<span class="muted">Nhập ngày dạng dd/mm/yyyy.</span>'; return; }
+      var n = gtNeed(iso), ca = xmCa(st, X.HS, iso); curNeed = n; v.disabled = !!n.vao; r.disabled = !!n.ra; if (n.vao) v.value = ''; if (n.ra) r.value = '';
+      var needHtml = '';
+      if (n.one) {
+        needHtml = '<span class="gt-need"><span>Đã có 1 lượt chấm ' + esc(n.one) + '</span><span class="miss">Điền giờ vào hoặc giờ ra bị thiếu</span></span>';
+        if (ca) {
+          var caV = hmM(ca.vao), caR = hmM(ca.ra), oneM = hmM(n.one);
+          if (caV !== null && caR !== null && oneM !== null && !v.value && !r.value) {
+            var mid = (caV + (caR <= caV ? caR + 1440 : caR)) / 2;
+            if (oneM >= mid) v.value = ca.vao;
+            else if (iso < X.tIso) r.value = ca.ra;
+          }
+        }
+      } else {
+        needHtml = '<span class="gt-need"><span class="' + (n.vao ? '' : 'miss') + '">' + (n.vao ? 'Đã có giờ vào ' + esc(n.vao) : 'Thiếu giờ vào') + '</span><span class="' + (n.ra ? '' : 'miss') + '">' + (n.ra ? 'Đã có giờ ra ' + esc(n.ra) : 'Thiếu giờ ra') + '</span></span>' + (n.vao && n.ra ? '<b class="bad-t">Ngày này đã đủ giờ vào, ra. Giờ chấm sai: bấm vào ngày trong mục Công → Báo sai ngày này.</b>' : '');
+        if (ca && !n.vao && !v.value) v.value = ca.vao; if (ca && !n.ra && !r.value && iso < X.tIso) r.value = ca.ra;
+      }
+      box.innerHTML = (ca ? '<span>' + ni('clock', 15) + 'Ca ngày ' + vnD(iso).slice(0, 5) + ': <b>' + esc(ca.vao + '–' + ca.ra) + '</b></span>' : '') + needHtml; };
     ['input', 'change', 'blur'].forEach(function (ev) { $('#g-ngay').addEventListener(ev, upd); }); upd();
+    ['input', 'change'].forEach(function (ev) {
+      $('#g-vao').addEventListener(ev, function () { if (curNeed && curNeed.one && this.value) $('#g-ra').value = ''; });
+      $('#g-ra').addEventListener(ev, function () { if (curNeed && curNeed.one && this.value) $('#g-vao').value = ''; });
+    });
     var drawPics = function () { $('#g-ph').innerHTML = pics.map(function (d, i) { return '<span class="gt-th"><img alt="Ảnh ' + (i + 1) + '" src="' + d + '"><button type="button" data-gx="' + i + '" aria-label="Bỏ ảnh ' + (i + 1) + '">×</button></span>'; }).join(''); $('#g-add').hidden = pics.length >= 3; $('#g-ph').querySelectorAll('[data-gx]').forEach(function (b) { b.onclick = function () { pics.splice(+b.getAttribute('data-gx'), 1); drawPics(); }; }); };
     $('#g-file').onchange = function () { var fs = Array.prototype.slice.call(this.files || []).slice(0, 3 - pics.length), inp = this; $('#g-res').innerHTML = fs.length ? '<div class="msg">Đang nén ảnh…</div>' : '';
       fs.reduce(function (p, f) { return p.then(function () { return gtShrink(f).then(function (d) { if (pics.length < 3) pics.push(d); }); }); }, Promise.resolve()).then(function () { inp.value = ''; $('#g-res').innerHTML = ''; drawPics(); }, function (e) { inp.value = ''; $('#g-res').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; drawPics(); }); };
     $('#g-go').onclick = function () { var iso = vnIso($('#g-ngay').value), v = $('#g-vao'), r = $('#g-ra'), b = this, err = function (t, el) { $('#g-res').innerHTML = '<div class="msg err">' + t + '</div>'; if (el) el.focus(); };
       if (!iso) return err('Nhập ngày quên chấm theo dạng dd/mm/yyyy.', $('#g-ngay'));
       var vv = v.disabled ? '' : v.value, rr = r.disabled ? '' : r.value; if (!vv && !rr) return err('Nhập giờ vào hoặc giờ ra bị thiếu.', v.disabled ? r : v);
+      if (curNeed && curNeed.one) {
+        if (vv && rr) return err('Ngày này đã có 1 lượt chấm lúc ' + curNeed.one + ' – chỉ điền giờ vào hoặc giờ ra bị thiếu.', v);
+        if (vv && hmM(curNeed.one) - hmM(vv) < 15) return err('Giờ vào giải trình phải trước lượt máy chấm (' + curNeed.one + ') ít nhất 15 phút.', v);
+        if (rr && hmM(rr) - hmM(curNeed.one) < 15) return err('Giờ ra giải trình phải sau lượt máy chấm (' + curNeed.one + ') ít nhất 15 phút.', r);
+      }
       if (!$('#g-ly').value.trim()) return err('Ghi lý do quên chấm.', $('#g-ly'));
       if (G.anh && !pics.length) return err('Công ty yêu cầu kèm ít nhất 1 ảnh minh chứng.');
       b.disabled = true; b.textContent = 'Đang gửi…';
@@ -4437,7 +4486,8 @@ function boot(msg) {
   api('/api/trang-thai').then(function (st) {
     if (!st.ok) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><div class="msg err">' + esc(st.loi) + '</div><button class="btn" style="margin-top:12px" onclick="boot()">Thử lại</button></div></div>'; return; }
     if (!st.setup) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><h2 style="font-size:19px">Chưa cài đặt</h2><p class="muted">Người quản lý mở <b>/quan-ly</b> để cài đặt lần đầu.</p><a class="btn pri" href="/quan-ly">Mở trang quản lý</a></div></div>'; return; }
-    document.title = 'Chấm công' + (st.ten_cty ? ' · ' + st.ten_cty : '');
+    var _brand = (window.QTT_BR && window.QTT_BR.name) || st.ten_cty || 'Alpha Books';
+    document.title = (/HR/i.test(_brand) ? _brand : _brand + ' HR') + ' · Cổng thông tin nhân sự';
     if (window.AlphaTheme && st.theme) window.AlphaTheme.updateFromServer(st.theme, st.me && st.me.ma);
     if (!st.me) return loginView(st, hasPass() ? 'Đăng nhập để chấm công bằng mã QR vừa quét (trong vòng 2 phút).' : NVT.dtK ? 'Đăng nhập để mở khóa học / bài học được chia sẻ.' : '');
     if (st.me.doi_mk) return mkDoiView(st); // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
