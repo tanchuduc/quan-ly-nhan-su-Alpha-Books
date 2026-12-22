@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
   var hub = window.AlphaHub = window.AlphaHub || {};
   hub.modules = hub.modules || {};
@@ -12,7 +12,7 @@
     nhan_su_moi: { ico: '👋', label: 'Thành viên mới', wishes: ['Chào mừng bạn gia nhập đại gia đình Alpha Books!', 'Chúc bạn khởi đầu thật suôn sẻ và nhiều trải nghiệm hay!', 'Rất vui được đồng hành cùng bạn!'] },
   };
 
-  var root = null, cachedList = [], homeExpanded = false;
+  var root = null, cachedList = [], cachedToday = '', homeExpanded = false;
   var HOME_LIMIT = 3;
 
   function req(url, method, body) {
@@ -22,6 +22,14 @@
       body: body === undefined ? undefined : JSON.stringify(body)
     }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (d) { if (!d || !d.ok) throw new Error(); return d; });
+  }
+
+  function dayLabel(c) {
+    if (!c || typeof c.ngay !== 'string' || c.ngay.length < 10) return '';
+    if (c.ngay === cachedToday) return 'Hôm nay';
+    var t = Date.parse(cachedToday + 'T00:00:00Z'), n = Date.parse(c.ngay + 'T00:00:00Z');
+    if (isFinite(t) && isFinite(n) && t - n === 86400000) return 'Hôm qua';
+    return c.ngay.slice(8, 10) + '/' + c.ngay.slice(5, 7);
   }
 
   function cardSub(c) {
@@ -54,7 +62,7 @@
     container.innerHTML =
       '<section class="hub-ms-card">' +
         '<div class="hub-ms-head">' +
-          '<span class="hub-ms-head-title">🎉 Hôm nay có gì vui? (' + cachedList.length + ')</span>' +
+          '<span class="hub-ms-head-title">🎉 ' + (cachedList.every(function (c) { return c.ngay === cachedToday; }) ? 'Hôm nay có gì vui?' : 'Cột mốc gần đây') + ' (' + cachedList.length + ')</span>' +
           (hasMore ? '<button type="button" class="hub-ms-more" data-ms-toggle>' + (homeExpanded ? 'Thu gọn' : 'Xem tất cả ›') + '</button>' : '') +
         '</div>' +
         '<div class="hub-ms-list">' + shown.map(function (c) {
@@ -72,6 +80,7 @@
             '</div>' +
             '<div class="hub-ms-foot">' +
               '<span class="hub-ms-tag is-' + tagType + '">' + m.ico + ' ' + esc(cardSub(c)) + '</span>' +
+              '<span class="hub-ms-when" style="font-size:12px;opacity:.7;margin-left:auto;margin-right:8px">' + esc(dayLabel(c)) + '</span>' +
               '<button type="button" class="hub-ms-wish-btn' + (c.my_wished ? ' is-done' : '') + '" data-ms-open="' + esc(c.id) + '">' + esc(btnText) + '</button>' +
             '</div>' +
           '</div>';
@@ -82,7 +91,7 @@
   function mountHomeBanner(container) {
     if (!container) return;
     req('/api/hub/milestones').then(function (d) {
-      cachedList = Array.isArray(d.list) ? d.list : [];
+      cachedList = Array.isArray(d.list) ? d.list : []; cachedToday = d.today || cachedToday;
       renderHomeBanner(container);
       container.onclick = function (e) {
         if (e.target.closest('[data-ms-toggle]')) {
@@ -168,7 +177,7 @@
     });
 
     req('/api/hub/milestones').then(function (d) {
-      cachedList = Array.isArray(d.list) ? d.list : [];
+      cachedList = Array.isArray(d.list) ? d.list : []; cachedToday = d.today || cachedToday;
       var card = cachedList.find(function (x) { return x.id === cardId; }) || cachedList[0];
       render(card);
     }).catch(function () {
