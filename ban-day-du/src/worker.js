@@ -1496,12 +1496,22 @@ async function setCfg(db, obj) {
 }
 const COOKIE = { nv: 'qtt_nv', ql: 'qtt_ql', tram: 'qtt_tram', qt: 'qtt_qt' }; // 13/11: qt = phiên trang quản trị (Phần mềm quản lý nhân sự toàn diện trên máy chủ)
 const AGE = { nv: 180 * 864e2, ql: 12 * 3600, tram: 365 * 864e2, qt: 12 * 3600 };
+/* vá bảo mật: đếm nhập sai NGUYÊN TỬ (chống gửi song song để lách giới hạn 5 lần) */
+async function reserveFail(db, ma) { const r = await db.prepare('UPDATE nv SET fail = fail + 1 WHERE ma = ? RETURNING fail').bind(ma).first(); return r ? Number(r.fail) : 0; }
+async function lockIfMax(db, ma, now) { await db.prepare('UPDATE nv SET fail = 0, lock_until = ? WHERE ma = ? AND fail >= 5').bind(now + 15 * 60e3, ma).run(); }
+async function reserveQlFail(db) {
+  const rs = await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_fail', '0')"), db.prepare("UPDATE cfg SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT) WHERE k = 'ql_fail' RETURNING v")]);
+  const row = rs[1] && rs[1].results && rs[1].results[0]; return row ? Number(row.v) : 0;
+}
+async function lockQlIfMax(db, now) {
+  await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_lock', '0')"), db.prepare("UPDATE cfg SET v = ? WHERE k = 'ql_lock' AND CAST((SELECT v FROM cfg WHERE k = 'ql_fail') AS INTEGER) >= 5").bind(String(now + 15 * 60e3)), db.prepare("UPDATE cfg SET v = '0' WHERE k = 'ql_fail' AND CAST(v AS INTEGER) >= 5")]);
+}
 async function newSession(db, vai, ma, req) {
   const tok = randHex(32), now = Date.now();
   await db.prepare('INSERT INTO phien (tok, vai, ma, created, last, tb, may) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(await sha256(tok), vai, ma || null, now, now, shortUA(req.headers.get('user-agent')), req.may || null).run();
   return setCookie(COOKIE[vai], tok, AGE[vai]);
 }
-async function session(db, req, vai) {
+async function session(db, req, vai, allowTemp) {
   const tok = cookies(req)[COOKIE[vai]];
   if (!tok) return null;
   const row = await db.prepare('SELECT * FROM phien WHERE tok = ? AND vai = ?').bind(await sha256(tok), vai).first();
@@ -1509,8 +1519,13 @@ async function session(db, req, vai) {
   if ((vai === 'ql' || vai === 'qt') && row.created < Date.now() - AGE[vai] * 1000) return null;
   if (row.last < Date.now() - 3600e3) await db.prepare('UPDATE phien SET last = ? WHERE tok = ?').bind(Date.now(), row.tok).run();
   if (vai === 'nv') {
-    const nv = await db.prepare('SELECT ma, ten, active, ncc, qt, mk IS NOT NULL AS co_mk, mk_doi, pin_doi, cty, pb FROM nv WHERE ma = ?').bind(row.ma).first();
+    const nv = await db.prepare('SELECT ma, ten, active, ncc, qt, mk IS NOT NULL AS co_mk, mk_doi, pin_doi, pin_cap_at, cty, pb FROM nv WHERE ma = ?').bind(row.ma).first();
     if (!nv || !nv.active) return null;
+    // vá bảo mật: tài khoản còn PIN tạm (chưa tự đổi) -> hết hạn 48h là mất phiên; chưa đổi PIN thì chỉ được gọi API cho phép (allowTemp)
+    if (!nv.co_mk && !nv.pin_doi && nv.pin_cap_at) {
+      if (Date.now() - nv.pin_cap_at > 48 * 3600e3) { await db.prepare('DELETE FROM phien WHERE tok = ?').bind(row.tok).run(); return null; }
+      if (!allowTemp) return null;
+    }
     row.nv = nv;
   }
   return row;
@@ -2186,9 +2201,10 @@ async function api(req, env, url) {
         if (isActiveAdmin) return jc({ ok: false, loi: 'Tài khoản này đang có quyền quản trị – hãy đổi mật khẩu ở mục Phân quyền tài khoản.' }, 400);
         clearQt = true;
       }
-      if (old) await db.prepare('UPDATE nv SET pin = ?, salt = ?, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = ?' + (clearQt ? ', qt = NULL, mk = NULL, mk_salt = NULL, mk_doi = NULL' : '') + (body.cty ? ', cty = ?' : '') + ' WHERE ma = ?').bind(...(body.cty ? [h, salt, now, String(body.cty).slice(0, 120), ma] : [h, salt, now, ma])).run();
-      else { const ten = String(body.ten || '').trim().slice(0, 120); if (!ten) return jc({ ok: false, loi: 'Thiếu họ tên.' }, 400); await db.prepare("INSERT INTO nv (ma, ten, pin, salt, active, created, pb, nguon, cty, pin_cap_at) VALUES (?, ?, ?, ?, 1, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET pin = excluded.pin, salt = excluded.salt, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = excluded.pin_cap_at").bind(ma, ten, h, salt, now, String(body.pb || '').slice(0, 120), String(body.cty || '').slice(0, 120), now).run(); } // 17/11: chạy song song với "nhan-vien" (cấp hàng loạt) không còn mất PIN
-      await db.prepare(clearQt ? "DELETE FROM phien WHERE ma = ? AND vai IN ('nv','qt')" : "DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma).run();
+      let upStmt;
+      if (old) upStmt = db.prepare('UPDATE nv SET pin = ?, salt = ?, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = ?' + (clearQt ? ', qt = NULL, mk = NULL, mk_salt = NULL, mk_doi = NULL' : '') + (body.cty ? ', cty = ?' : '') + ' WHERE ma = ?').bind(...(body.cty ? [h, salt, now, String(body.cty).slice(0, 120), ma] : [h, salt, now, ma]));
+      else { const ten = String(body.ten || '').trim().slice(0, 120); if (!ten) return jc({ ok: false, loi: 'Thiếu họ tên.' }, 400); upStmt = db.prepare("INSERT INTO nv (ma, ten, pin, salt, active, created, pb, nguon, cty, pin_cap_at) VALUES (?, ?, ?, ?, 1, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET pin = excluded.pin, salt = excluded.salt, fail = 0, lock_until = 0, active = 1, pin_doi = NULL, pin_cap_at = excluded.pin_cap_at").bind(ma, ten, h, salt, now, String(body.pb || '').slice(0, 120), String(body.cty || '').slice(0, 120), now); } // 17/11: chạy song song với "nhan-vien" (cấp hàng loạt) không còn mất PIN
+      await db.batch([upStmt, db.prepare(clearQt ? "DELETE FROM phien WHERE ma = ? AND vai IN ('nv','qt')" : "DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma)]); // vá: đổi PIN + hủy phiên trong 1 transaction
       return jc({ ok: true });
     }
 
@@ -2419,10 +2435,10 @@ async function api(req, env, url) {
       if (ma === 'QUANTRI') {
         if (!isSetup) return bad('Máy chủ chưa cài đặt lần đầu. Mở trang /quan-ly để cài đặt.', 409);
         const lock = Number(cfg.ql_lock || 0); if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
+        if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
         if (!await checkPw(mk, cfg.ql_salt, cfg.ql_pin)) {
           await logReject(db, 'QUANTRI', ip, 'Đăng nhập sai: sai mật khẩu quản trị', req);
-          const f = Number(cfg.ql_fail || 0) + 1;
-          await setCfg(db, f >= 5 ? { ql_fail: 0, ql_lock: now + 15 * 60e3 } : { ql_fail: f });
+          await lockQlIfMax(db, now);
           return bad('Tên đăng nhập hoặc mật khẩu chưa đúng.', 401);
         }
         await setCfg(db, { ql_fail: 0, ql_lock: 0 });
@@ -2434,10 +2450,10 @@ async function api(req, env, url) {
         return bad('Tên đăng nhập hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được cấp quyền vào trang quản trị.', 401);
       }
       if (nv.lock_until > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((nv.lock_until - now) / 60e3) + ' phút hoặc nhờ quản trị viên mở khóa.', 429);
+      if (await reserveFail(db, ma) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút hoặc nhờ quản trị viên mở khóa.', 429);
       if (!await checkPw(mk, nv.mk_salt, nv.mk)) {
         await logReject(db, ma, ip, 'Đăng nhập sai: sai mật khẩu', req);
-        const f = nv.fail + 1;
-        await db.prepare('UPDATE nv SET fail = ?, lock_until = ? WHERE ma = ?').bind(f >= 5 ? 0 : f, f >= 5 ? now + 15 * 60e3 : 0, ma).run();
+        await lockIfMax(db, ma, now);
         return bad('Tên đăng nhập hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được cấp quyền vào trang quản trị.', 401);
       }
       await db.prepare('UPDATE nv SET fail = 0, lock_until = 0, login_at = ? WHERE ma = ?').bind(now, ma).run();
@@ -3205,7 +3221,7 @@ async function api(req, env, url) {
     return json({ ok: true, huy });
   }
   if (p === '/api/trang-thai') {
-    const s = await session(db, req, 'nv');
+    const s = await session(db, req, 'nv', true);
     const offices = await officeIPs(db, cfg, now);
     const o = { ok: true, ver: VER, demo, setup: isSetup, ten_cty: cfg.ten_cty, app_an: String(cfg.app_an || '').split(',').filter(Boolean), che_do: cfg.che_do, ip: cfg.hien_ip === '1' ? ip : null, ip_loai: ipKind(ip), wifi: matchOffice(ip, offices), co_ip_vp: offices.some(r => r.hieu_luc), theme: getPublicThemeConfig(cfg, now), now };
     if (s) {
@@ -3323,11 +3339,11 @@ async function api(req, env, url) {
     }
     // 13/11: tài khoản có quyền quản trị đăng nhập bằng mật khẩu (không dùng mã PIN nữa)
     const pinVal = useMk ? pin : pin.replace(/\s+/g, '');
+    if (!demo && await reserveFail(db, ma) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút hoặc nhờ kế toán mở khóa.', 429);
     if (useMk ? !await checkPw(pinVal, nv.mk_salt, nv.mk) : await hashPin(pinVal, nv.salt) !== nv.pin) {
       await logReject(db, ma, ip, 'Đăng nhập sai: ' + (useMk ? 'sai mật khẩu' : 'sai PIN'), req);
       if (demo) return bad('Sai mã PIN. Bản thử: mã PIN của mọi tài khoản mẫu là ' + DEMO_PIN + '.', 401);
-      const f = nv.fail + 1;
-      await db.prepare('UPDATE nv SET fail = ?, lock_until = ? WHERE ma = ?').bind(f >= 5 ? 0 : f, f >= 5 ? now + 15 * 60e3 : 0, ma).run();
+      await lockIfMax(db, ma, now);
       return bad(useMk ? 'Sai mã nhân viên hoặc mật khẩu. Tài khoản có quyền quản trị đăng nhập bằng mật khẩu, không dùng mã PIN.' : 'Sai mã nhân viên hoặc mã PIN.', 401);
     }
     await db.prepare('UPDATE nv SET fail = 0, lock_until = 0, login_at = ? WHERE ma = ?').bind(now, ma).run();
@@ -3341,10 +3357,10 @@ async function api(req, env, url) {
     if (await checkIpRateLimit(db, ip, now, 15, 600e3, 'Đăng nhập sai%')) return bad('Địa chỉ IP này đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.', 429);
     const lock = Number(cfg.ql_lock || 0);
     if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
+    if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
     if (!await checkPw(String(body.pin || ''), cfg.ql_salt, cfg.ql_pin)) {
       await logReject(db, 'quantri', ip, 'Đăng nhập sai: sai mật khẩu quản trị cũ', req);
-      const f = Number(cfg.ql_fail || 0) + 1;
-      await setCfg(db, f >= 5 ? { ql_fail: 0, ql_lock: now + 15 * 60e3 } : { ql_fail: f });
+      await lockQlIfMax(db, now);
       return bad('Mật khẩu quản trị hệ thống chưa đúng.', 401);
     }
     await setCfg(db, { ql_fail: 0, ql_lock: 0 });
@@ -3761,18 +3777,18 @@ async function api(req, env, url) {
     await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(s.nv.ma, m[1], now).run(); return json({ ok: true, at: now });
   }
   if (p === '/api/doi-pin' && req.method === 'POST') {
-    const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
+    const s = await session(db, req, 'nv', true); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (demo) return bad('Bản thử dùng chung mã PIN 123456 cho mọi người nên không đổi được. Khi triển khai riêng cho công ty, nhân viên tự đổi mã PIN ở đây.');
     if (s.nv.co_mk) { // 13/11: tài khoản có quyền quản trị – đổi mật khẩu (dùng chung cho app và trang quản trị)
       const cu = String(body.cu || ''), moi = String(body.moi || ''), e = pwBad(moi); if (e) return bad(e);
       const x = await db.prepare('SELECT mk, mk_salt FROM nv WHERE ma = ?').bind(s.nv.ma).first(); if (!x || !await checkPw(cu, x.mk_salt, x.mk)) return bad('Mật khẩu hiện tại chưa đúng.');
       if (await checkPw(moi, x.mk_salt, x.mk)) return bad('Mật khẩu mới cần khác mật khẩu đang dùng.');
-      const salt = randHex(16); await db.prepare('UPDATE nv SET mk = ?, mk_salt = ?, mk_doi = NULL WHERE ma = ?').bind(await hashPw(moi, salt), salt, s.nv.ma).run(); return json({ ok: true });
+      const salt = randHex(16); const rb = await db.batch([db.prepare('UPDATE nv SET mk = ?, mk_salt = ?, mk_doi = NULL WHERE ma = ? AND mk = ?').bind(await hashPw(moi, salt), salt, s.nv.ma, x.mk), db.prepare("DELETE FROM phien WHERE ma = ? AND vai IN ('nv','qt') AND tok <> ? AND EXISTS (SELECT 1 FROM nv WHERE ma = ? AND mk_salt = ?)").bind(s.nv.ma, s.tok, s.nv.ma, salt)]); if (!rb[0].meta || !rb[0].meta.changes) return bad('Có thao tác đổi mật khẩu khác đang chạy cùng lúc. Vui lòng thử lại.', 409); return json({ ok: true }); // vá bảo mật: đổi PIN/mật khẩu thì hủy mọi phiên khác
     }
     const cu = String(body.cu || ''), moi = String(body.moi || ''); if (!/^\d{4,8}$/.test(moi)) return bad('Mã PIN mới 4–8 chữ số.');
     if (moi === cu) return bad('Mã PIN mới cần khác mã PIN tạm đang dùng.');
     const nv = await db.prepare('SELECT pin, salt FROM nv WHERE ma = ?').bind(s.nv.ma).first(); if (!nv || await hashPin(cu, nv.salt) !== nv.pin) return bad('Mã PIN hiện tại chưa đúng.');
-    const salt = randHex(16); await db.prepare('UPDATE nv SET pin = ?, salt = ?, pin_doi = ?, pin_cap_at = NULL WHERE ma = ?').bind(await hashPin(moi, salt), salt, now, s.nv.ma).run(); return json({ ok: true });
+    const salt = randHex(16); const rb = await db.batch([db.prepare('UPDATE nv SET pin = ?, salt = ?, pin_doi = ?, pin_cap_at = NULL WHERE ma = ? AND pin = ?').bind(await hashPin(moi, salt), salt, now, s.nv.ma, nv.pin), db.prepare("DELETE FROM phien WHERE ma = ? AND vai IN ('nv','qt') AND tok <> ? AND EXISTS (SELECT 1 FROM nv WHERE ma = ? AND salt = ?)").bind(s.nv.ma, s.tok, s.nv.ma, salt)]); if (!rb[0].meta || !rb[0].meta.changes) return bad('Có thao tác đổi PIN khác đang chạy cùng lúc. Vui lòng thử lại.', 409); return json({ ok: true }); // vá bảo mật: đổi PIN/mật khẩu thì hủy mọi phiên khác
   }
   /* ----- 0.4.2: nhân viên xem hợp đồng, file kho của chính mình ----- */
   if (p === '/api/hop-dong') {
