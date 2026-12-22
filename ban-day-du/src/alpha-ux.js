@@ -229,48 +229,219 @@
   }
 
   /* ==========================================================================
-     5. Floating HCNS Copilot Button (Admin Portal /quan-tri only)
+     5. Trợ lý Alpha HR (Cổng Quản trị /quan-tri) – hỏi đáp cách dùng phần mềm
+     Gọi POST /api/tro-ly. Máy chủ chỉ gửi câu hỏi + tài liệu hướng dẫn cho AI,
+     KHÔNG gửi dữ liệu nhân sự/lương. Nhắc người dùng không nhập thông tin cá nhân.
      ========================================================================== */
   function injectHcnsCopilotFab() {
     if (window.location.pathname.indexOf('/quan-tri') !== 0) return;
     if (document.getElementById('alpha-hr-copilot-fab')) return;
 
-    var fab = document.createElement('a');
+    var history = [];
+    var busy = false;
+    var SUGGEST = [
+      'Nhân viên quên PIN thì làm thế nào?',
+      'Cách thiết lập người duyệt đơn cho một phòng ban?',
+      'Cách chốt công và gửi nhân viên xác nhận?',
+      'Nhân viên nghỉ việc cần làm gì trên phần mềm?'
+    ];
+
+    var fab = document.createElement('button');
+    fab.type = 'button';
     fab.id = 'alpha-hr-copilot-fab';
-    fab.href = 'https://workspace.alphabooks.vn/chat?with=916de8d2-c774-44e8-85d6-2de0eb7d8a2b';
-    fab.target = '_blank';
-    fab.rel = 'noopener noreferrer';
-    fab.title = 'Mở Trợ lý Alpha HR - HCNS trên Alpha Work OS';
+    fab.title = 'Hỏi Trợ lý Alpha HR về cách dùng phần mềm';
     fab.setAttribute('aria-label', 'Mở Trợ lý Alpha HR');
     function placeFab() {
       var isCompact = window.innerWidth <= 960;
       fab.style.right = isCompact ? '14px' : '20px';
       fab.style.bottom = isCompact ? '138px' : '88px';
+      if (panel) applyGeom();
     }
     fab.style.cssText =
-      'position: fixed; right: 20px; bottom: 88px; z-index: 99990;' +
+      'position: fixed; right: 20px; bottom: 88px; z-index: 99990; border: 0; cursor: pointer; font-family: inherit;' +
       'display: inline-flex; align-items: center; gap: 8px;' +
       'padding: 10px 16px; border-radius: 999px;' +
-      'background: #F47830; color: #ffffff; text-decoration: none;' +
+      'background: #F47830; color: #ffffff;' +
       'font-size: 13.5px; font-weight: 600; line-height: 1;' +
       'box-shadow: 0 10px 24px -4px rgba(244, 120, 48, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.12);' +
       'transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;';
-    placeFab();
-    window.addEventListener('resize', placeFab);
     fab.innerHTML =
       '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:99px;background:rgba(255,255,255,0.22);font-size:12px;">✨</span>' +
       '<span>Trợ lý Alpha HR</span>';
+    fab.onmouseenter = function () { fab.style.transform = 'translateY(-2px)'; fab.style.background = '#E0641C'; };
+    fab.onmouseleave = function () { fab.style.transform = 'translateY(0)'; fab.style.background = '#F47830'; };
 
-    fab.onmouseenter = function () {
-      fab.style.transform = 'translateY(-2px)';
-      fab.style.background = '#E0641C';
-    };
-    fab.onmouseleave = function () {
-      fab.style.transform = 'translateY(0)';
-      fab.style.background = '#F47830';
+    var panel = document.createElement('div');
+    panel.id = 'alpha-hr-copilot-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Trợ lý Alpha HR');
+    panel.style.cssText =
+      'position: fixed; left: 0; top: 0; z-index: 99991; width: 380px; height: 520px; display: none; flex-direction: column;' +
+      'background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; font-family: inherit;' +
+      'box-shadow: 0 24px 48px -12px rgba(15,23,42,.28), 0 6px 16px -4px rgba(15,23,42,.12);';
+    panel.innerHTML =
+      '<div data-x="head" title="Kéo để di chuyển · bấm đúp để phóng to/thu lại" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#F47830;color:#fff;cursor:move;user-select:none;touch-action:none;flex:none;">' +
+        '<div><div style="font-weight:700;font-size:14px;">✨ Trợ lý Alpha HR</div>' +
+        '<div style="font-size:11.5px;opacity:.9;margin-top:2px;">Hướng dẫn thao tác phần mềm cho HCNS</div></div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button type="button" data-x="min" title="Thu gọn" aria-label="Thu gọn" style="background:rgba(255,255,255,.2);border:0;color:#fff;width:28px;height:28px;border-radius:8px;font-size:16px;cursor:pointer;">–</button>' +
+          '<button type="button" data-x="max" title="Phóng to / thu lại" aria-label="Phóng to" style="background:rgba(255,255,255,.2);border:0;color:#fff;width:28px;height:28px;border-radius:8px;font-size:14px;cursor:pointer;">⤢</button>' +
+          '<button type="button" data-x="close" title="Đóng" aria-label="Đóng" style="background:rgba(255,255,255,.2);border:0;color:#fff;width:28px;height:28px;border-radius:8px;font-size:16px;cursor:pointer;">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div data-x="msgs" style="flex:1;overflow-y:auto;padding:12px 14px;background:#FAF7F2;min-height:0;font-size:13.5px;line-height:1.55;color:#1E293B;"></div>' +
+      '<div data-x="note" style="flex:none;padding:6px 12px;font-size:11px;color:#92400E;background:#FEF3C7;border-top:1px solid #FDE68A;">Trợ lý không xem được dữ liệu công ty. Vui lòng <b>không nhập lương hoặc thông tin cá nhân</b> của nhân viên.</div>' +
+      '<form data-x="form" style="flex:none;display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E2E8F0;background:#fff;">' +
+        '<input data-x="inp" type="text" maxlength="800" autocomplete="off" placeholder="Hỏi cách làm… vd: quên PIN, người duyệt đơn" style="flex:1;min-height:40px;padding:0 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:13.5px;font-family:inherit;">' +
+        '<button type="submit" data-x="send" style="min-width:64px;border:0;border-radius:10px;background:#F47830;color:#fff;font-weight:600;font-size:13px;cursor:pointer;">Gửi</button>' +
+      '</form>';
+
+    var msgs = panel.querySelector('[data-x="msgs"]');
+    var inp = panel.querySelector('[data-x="inp"]');
+    var send = panel.querySelector('[data-x="send"]');
+
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function fmt(t) {
+      return esc(t)
+        .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+        .replace(/`([^`\n]+)`/g, '<code style="background:#F1F5F9;padding:1px 5px;border-radius:5px;font-size:12.5px;">$1</code>')
+        .replace(/\n/g, '<br>');
+    }
+    function addMsg(role, text, isErr) {
+      var d = document.createElement('div');
+      var me = role === 'user';
+      d.style.cssText = 'margin:0 0 10px;display:flex;' + (me ? 'justify-content:flex-end;' : '');
+      d.innerHTML = '<div style="max-width:88%;padding:9px 12px;border-radius:12px;' +
+        (me ? 'background:#F47830;color:#fff;border-bottom-right-radius:4px;' : 'background:#fff;border:1px solid ' + (isErr ? '#FCA5A5' : '#E2E8F0') + ';border-bottom-left-radius:4px;' + (isErr ? 'color:#B91C1C;' : '')) + '">' + (me ? esc(text) : fmt(text)) + '</div>';
+      msgs.appendChild(d);
+      msgs.scrollTop = msgs.scrollHeight;
+      return d;
+    }
+    function welcome() {
+      addMsg('assistant', 'Xin chào! Mình hướng dẫn anh/chị cách thao tác trên phần mềm, ví dụ: "vào Nhân sự → … → bấm …". Nếu tài liệu chưa có quy định, mình sẽ nói rõ để anh/chị hỏi quản lý.');
+      var w = document.createElement('div');
+      w.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px;';
+      SUGGEST.forEach(function (q) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = q;
+        b.style.cssText = 'border:1px solid #F5C9A8;background:#FFF4EC;color:#9A3F0B;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;';
+        b.onclick = function () { w.remove(); ask(q); };
+        w.appendChild(b);
+      });
+      msgs.appendChild(w);
+    }
+    function ask(q) {
+      q = (q || '').trim();
+      if (!q || busy) return;
+      busy = true; send.disabled = true; send.style.opacity = '.6';
+      addMsg('user', q);
+      var wait = addMsg('assistant', 'Đang tra tài liệu…');
+      var h = history.slice(-6);
+      fetch('/api/tro-ly', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: q, h: h })
+      }).then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          wait.remove();
+          if (j && j.ok && j.tra_loi) {
+            addMsg('assistant', j.tra_loi);
+            history.push({ role: 'user', text: q }, { role: 'assistant', text: j.tra_loi });
+          } else {
+            addMsg('assistant', (j && j.loi) || 'Trợ lý chưa trả lời được. Anh/chị thử lại sau.', true);
+          }
+        })
+        .catch(function () { wait.remove(); addMsg('assistant', 'Không kết nối được máy chủ. Anh/chị kiểm tra mạng rồi thử lại.', true); })
+        .then(function () { busy = false; send.disabled = false; send.style.opacity = '1'; inp.focus(); });
+    }
+
+    panel.querySelector('[data-x="form"]').addEventListener('submit', function (e) {
+      e.preventDefault(); var v = inp.value; inp.value = ''; ask(v);
+    });
+    panel.querySelector('[data-x="close"]').onclick = function () { panel.style.display = 'none'; };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') panel.style.display = 'none'; });
+    fab.onclick = function () {
+      var open = panel.style.display === 'flex';
+      panel.style.display = open ? 'none' : 'flex';
+      if (!open) { collapsed = false; applyGeom(); }
+      if (!open) { if (!msgs.childNodes.length) welcome(); setTimeout(function () { inp.focus(); }, 50); }
     };
 
+    /* ---- Kéo thả, đổi cỡ, phóng to, thu gọn; nhớ vị trí trên máy này ---- */
+    var GK = 'alpha-copilot-geom', geom = null, maxed = false, collapsed = false;
+    try { geom = JSON.parse(localStorage.getItem(GK) || 'null'); } catch (e) { geom = null; }
+    function vw() { return window.innerWidth; }
+    function vh() { return window.innerHeight; }
+    function isSmall() { return vw() <= 700; }
+    function defGeom() { var w = Math.min(420, vw() - 16), h = Math.min(600, vh() - 170); return { w: w, h: h, x: vw() - w - 20, y: vh() - h - 140 }; }
+    function clampG(g) {
+      g.w = Math.max(320, Math.min(g.w, vw() - 8));
+      g.h = Math.max(260, Math.min(g.h, vh() - 8));
+      g.x = Math.max(4, Math.min(g.x, vw() - g.w - 4));
+      g.y = Math.max(4, Math.min(g.y, vh() - g.h - 4));
+      return g;
+    }
+    function saveGeom() { try { localStorage.setItem(GK, JSON.stringify(geom)); } catch (e) {} }
+    function applyGeom() {
+      var g;
+      if (isSmall()) { var hh = Math.min(vh() - 210, 600); g = { w: vw() - 16, h: hh, x: 8, y: vh() - hh - 190 }; }
+      else if (maxed) g = { x: 16, y: 16, w: vw() - 32, h: vh() - 32 };
+      else { if (!geom) geom = defGeom(); g = clampG(geom); }
+      panel.style.left = g.x + 'px'; panel.style.top = g.y + 'px'; panel.style.width = g.w + 'px';
+      panel.style.height = collapsed ? 'auto' : g.h + 'px';
+      ['msgs', 'note', 'form'].forEach(function (k) { panel.querySelector('[data-x="' + k + '"]').style.display = collapsed ? 'none' : (k === 'form' ? 'flex' : 'block'); });
+      panel.querySelector('[data-x="max"]').textContent = maxed ? '❐' : '⤢';
+      panel.querySelector('[data-x="min"]').textContent = collapsed ? '+' : '–';
+    }
+    function toggleMax() { if (isSmall()) return; maxed = !maxed; collapsed = false; applyGeom(); }
+    panel.querySelector('[data-x="max"]').onclick = toggleMax;
+    panel.querySelector('[data-x="min"]').onclick = function () { collapsed = !collapsed; applyGeom(); if (!collapsed) msgs.scrollTop = msgs.scrollHeight; };
+
+    var head = panel.querySelector('[data-x="head"]');
+    head.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) toggleMax(); });
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button') || isSmall() || maxed || e.button > 0) return;
+      e.preventDefault();
+      if (!geom) geom = defGeom();
+      var sx = e.clientX, sy = e.clientY, ox = geom.x, oy = geom.y;
+      head.setPointerCapture(e.pointerId);
+      function mv(ev) { geom.x = ox + ev.clientX - sx; geom.y = oy + ev.clientY - sy; applyGeom(); }
+      function up() { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); saveGeom(); }
+      head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
+    });
+
+    // 8 tay nắm đổi kích thước (4 cạnh + 4 góc)
+    [['n', 'left:10px;right:10px;top:0;height:6px;cursor:ns-resize'], ['s', 'left:10px;right:10px;bottom:0;height:6px;cursor:ns-resize'],
+     ['w', 'top:10px;bottom:10px;left:0;width:6px;cursor:ew-resize'], ['e', 'top:10px;bottom:10px;right:0;width:6px;cursor:ew-resize'],
+     ['nw', 'left:0;top:0;width:12px;height:12px;cursor:nwse-resize'], ['ne', 'right:0;top:0;width:12px;height:12px;cursor:nesw-resize'],
+     ['sw', 'left:0;bottom:0;width:12px;height:12px;cursor:nesw-resize'], ['se', 'right:0;bottom:0;width:12px;height:12px;cursor:nwse-resize']
+    ].forEach(function (d) {
+      var h = document.createElement('div');
+      h.style.cssText = 'position:absolute;z-index:3;touch-action:none;' + d[1];
+      h.addEventListener('pointerdown', function (e) {
+        if (isSmall() || maxed || collapsed || e.button > 0) return;
+        e.preventDefault(); e.stopPropagation();
+        if (!geom) geom = defGeom();
+        var sx = e.clientX, sy = e.clientY, o = { x: geom.x, y: geom.y, w: geom.w, h: geom.h }, dir = d[0];
+        h.setPointerCapture(e.pointerId);
+        function mv(ev) {
+          var dx = ev.clientX - sx, dy = ev.clientY - sy, MINW = 320, MINH = 260;
+          if (dir.indexOf('e') >= 0) geom.w = Math.max(MINW, o.w + dx);
+          if (dir.indexOf('s') >= 0) geom.h = Math.max(MINH, o.h + dy);
+          if (dir.indexOf('w') >= 0) { geom.w = Math.max(MINW, o.w - dx); geom.x = o.x + (o.w - geom.w); }
+          if (dir.indexOf('n') >= 0) { geom.h = Math.max(MINH, o.h - dy); geom.y = o.y + (o.h - geom.h); }
+          applyGeom();
+        }
+        function up() { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); saveGeom(); }
+        h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
+      });
+      panel.appendChild(h);
+    });
+
+    document.body.appendChild(panel);
     document.body.appendChild(fab);
+    placeFab();
+    window.addEventListener('resize', placeFab);
   }
 
   function initAlphaUX() {

@@ -7,14 +7,6 @@
       "destination": "https://quan-ly-nhan-su.tancd.workers.dev/"
     },
     {
-      "source": "/huong-dan/",
-      "destination": "https://quan-ly-nhan-su.tancd.workers.dev/huong-dan-nhan-vien"
-    },
-    {
-      "source": "/huong-dan",
-      "destination": "https://quan-ly-nhan-su.tancd.workers.dev/huong-dan-nhan-vien"
-    },
-    {
       "source": "/:path*",
       "destination": "https://quan-ly-nhan-su.tancd.workers.dev/:path*"
     }

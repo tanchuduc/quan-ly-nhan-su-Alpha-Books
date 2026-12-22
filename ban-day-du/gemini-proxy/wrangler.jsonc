@@ -1,0 +1,10 @@
+{
+  // Worker trung gian gọi Gemini API từ vùng được hỗ trợ (Mỹ). Triển khai: npx wrangler deploy (trong thư mục này)
+  "name": "gemini-proxy",
+  "account_id": "1f9a85aabb35d8ddeadec68eb9112492",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "placement": { "region": "aws:us-east-1" }
+}

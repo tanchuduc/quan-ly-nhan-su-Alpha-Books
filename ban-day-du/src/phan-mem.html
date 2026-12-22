@@ -4580,6 +4580,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     hd: '<path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9 12h7M9 16h5"/>',
     cc: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     np: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9 15l2 2 4-4"/>',
+    qlduyet: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9 15l2 2 4-4"/>',
     bl: '<rect x="2.5" y="6" width="19" height="12.5" rx="2"/><circle cx="12" cy="12.2" r="2.8"/><path d="M6 9.5v5.5M18 9.5v5.5"/>',
     dm: '<path d="M4 5h16M4 12h16M4 19h10"/>',
     dinhky: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M15 15.5a3 3 0 1 1-.9-2.1M15 12.3v2h-2"/>',
@@ -4646,6 +4647,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     { id: 'cc', g: 'tg', t: 'Tổng hợp công', st: 'ok', k: 'cham cong bang cong' },
     { id: 'ccwifi', g: 'tg', t: 'Chấm công Wi‑Fi', st: 'ok', k: 'cham cong wifi qr dien thoai' },
     { id: 'np', g: 'tg', t: 'Nghỉ phép', st: 'ok', k: 'don nghi phep quy phep' },
+    { id: 'qlduyet', g: 'tg', t: 'Quản lý duyệt đơn', st: 'ok', k: 'quan ly duyet don cham tre ton dong cho duyet lich su duyet' },
     { id: 'thietlapcc', g: 'tg', t: 'Thiết lập chấm công', st: 'ok', k: 'ca lam gio vao ra di muon', par: 1 }, // 11/11 09:12 anh: 3 module con
     { id: 'tlchung', g: 'tg', p: 'thietlapcc', t: 'Thiết lập chung', st: 'ok', k: 'thiet lap chung ky hieu cong lich nghi le tet' },
     { id: 'tlvp', g: 'tg', p: 'thietlapcc', t: 'Khối văn phòng', st: 'ok', k: 'thiet lap cham cong khoi van phong gio hanh chinh ca lam viec lich lam viec quy dinh tinh cong ngoai le di muon' },
@@ -8653,15 +8655,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
   /* ================== HƯỚNG DẪN · VIDEO · GÓP Ý ================== */
   var DEMO_VIDEO = '', TOOL_SLUG = 'quan-ly-nhan-su';
-  ACTS.guide = function () {
-    var steps = [
-      ['Nạp dữ liệu', ['Chọn <b>thư mục dữ liệu</b> (Chrome/Edge ghi nhớ thư mục, lần sau chỉ cần <b>Quét lại thư mục</b>), hoặc chọn các file Excel, hoặc kéo thả. Chưa có dữ liệu thì bấm <b>Dùng dữ liệu mẫu</b>.', 'Phần mềm nhận ra file theo <b>tên cột</b>, tự tìm dòng tiêu đề, bỏ dòng tổng cộng, chữ ký. Trang <b>Nhập dữ liệu</b> cho biết đã đọc được bảng nào, thiếu cột nào.', 'Nhiều công ty/chi nhánh: <b>Thêm công ty</b>, mỗi đơn vị một thư mục; ô Đơn vị ở thanh trên để chọn hoặc xem gộp.']],
-      ['Chọn ngày tham chiếu', ['Mọi số liệu "sắp hết hạn", "đang làm", "đã quá hạn" tính theo ô <b>Tính đến</b> ở thanh trên. Mặc định là hôm nay; xem lại dữ liệu cũ thì chọn ngày cố định.']],
-      ['Xử lý việc cần làm', ['Trang <b>Việc cần xử lý</b> gom các cảnh báo đối chiếu từ nhiều file: hợp đồng, thử việc, tăng ca, phép, thai sản, lệch công – lương… kèm căn cứ pháp lý.', 'Bấm tên người để mở hồ sơ; xử lý xong bấm <b>Đã xử lý</b> (có thể ghi chú).', 'Ngưỡng và cách tính công chỉnh trong <b>Cài đặt</b> cho đúng quy chế đơn vị.']],
-      ['Tra cứu, nạp tháng mới, xuất báo cáo', ['Các trang Nhân viên, Hợp đồng, Chấm công, Nghỉ phép, Bảng lương: lọc, sắp xếp (bấm tiêu đề cột), <b>Xuất Excel</b> phần đang lọc.', 'Có file chấm công/bảng lương tháng mới: <b>Nhập dữ liệu → Nạp file tháng mới</b>, phần mềm kiểm tra trước rồi mới chép vào thư mục.', '<b>Xuất báo cáo</b>: báo cáo nhân sự tháng nhiều sheet để gửi lãnh đạo.']]
-    ];
-    modal('Hướng dẫn sử dụng', 'Phần mềm quản lý nhân sự toàn diện · ' + dataWhere(1), '<div style="margin-bottom:14px"><a class="btn btn-primary" href="/huong-dan#p-hcns" target="_blank" rel="noopener">Mở Cổng Tài liệu Bàn giao &amp; Hướng dẫn có ảnh minh họa ↗</a></div><ol class="guide-steps">' + steps.map(function (s, i) { return '<li><span class="gn">' + (i + 1) + '</span><div><h4>' + s[0] + '</h4><ul>' + s[1].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div></li>'; }).join('') + '</ol><p class="faint">Nếu gặp lỗi: Cài đặt → Nhật ký → Tải file nhật ký và gửi cho người hỗ trợ (số CCCD, tài khoản đã được che).</p>', true);
-  };
+  ACTS.guide = function () { window.open('https://hr.alphabooks.vn/huong-dan-hr', '_blank', 'noopener'); };
   ACTS.video = function () {
     modal('Video demo', 'Phần mềm quản lý nhân sự toàn diện', DEMO_VIDEO ? '<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(DEMO_VIDEO) + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video demo"></iframe></div>' : '<div class="empty" style="padding:20px"><img src="' + DOM_SRC + '" alt="Minh họa" style="width:70px"><h2>Video demo đang được hoàn thiện</h2><p>Trong lúc chờ, anh/chị xem Hướng dẫn sử dụng hoặc bấm "Dùng dữ liệu mẫu" để thử ngay.</p><button class="btn" data-act="guide">Mở Hướng dẫn sử dụng</button></div>', true);
   };
@@ -15065,6 +15059,15 @@ if (f.view === 'cv') {
         { t: 'Xin nghỉ (ngày)', f: function (g) { return Math.round((g.leavePaid + g.leaveOther) * 10) / 10; }, r: 1, h: function (g) { var lv = Math.round((g.leavePaid + g.leaveOther) * 10) / 10; return lv ? ccNum(lv) + (g.leaveOther ? ' <small class="faint">(' + ccNum(g.leavePaid) + 'p/' + ccNum(g.leaveOther) + 'k)</small>' : '') : '0'; } },
         { t: 'Vắng / Thiếu', f: function (g) { return g.absent; }, r: 1, h: function (g) { return g.absent ? '<span class="tag tag-bad">' + g.absent + '</span>' : '0'; } }
       ]), pbRows, { title: 'Thong ke chuyen can theo phong ban ' + HR.ymLabel(f.m) });
+    var nvNormQ = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); };
+    var nvQ = nvNormQ(f.dNvQ).trim(), nvStF = f.dNvSt || '', nvTotal = perNv.length;
+    if (nvQ) perNv = perNv.filter(function (x) { return nvNormQ(x.p.id + ' ' + x.p.name + ' ' + x.dept).indexOf(nvQ) >= 0; });
+    if (nvStF) perNv = perNv.filter(function (x) { return nvStF === 'late' ? x.late > 0 : nvStF === 'absent' ? x.absent > 0 : nvStF === 'leave' ? (x.leavePaid + x.leaveOther) > 0 : (x.late === 0 && x.absent === 0 && x.ontime > 0); });
+    var nvFltBar = '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px">' +
+      '<input type="search" class="input" id="dshNvQ" placeholder="Tìm mã NV, tên hoặc phòng ban…" value="' + esc(f.dNvQ || '') + '" autocomplete="off" style="flex:1;min-width:220px;max-width:340px">' +
+      '<select class="input" id="dshNvSt" style="width:auto">' + [['', 'Tất cả nhân sự'], ['late', 'Có đi muộn'], ['absent', 'Có vắng / thiếu chấm công'], ['leave', 'Có xin nghỉ'], ['ok', 'Đúng giờ hoàn toàn']].map(function (o) { return '<option value="' + o[0] + '"' + (nvStF === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      ((nvQ || nvStF) ? '<span class="faint" style="font-size:12.5px">Hiện ' + perNv.length + '/' + nvTotal + ' người</span><button type="button" class="btn btn-sm" id="dshNvClr">Xóa lọc</button>' : '') +
+    '</div>';
     perNv.sort(function (a, b) { return b.late - a.late || b.lateMin - a.lateMin || b.absent - a.absent || a.p.name.localeCompare(b.p.name, 'vi'); });
     var timeFltBar = span === 'day' ? '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px;padding:8px 12px;background:var(--surface-2,#f8fafc);border-radius:8px">' +
       '<span class="faint" style="font-size:12.5px">Lọc giờ ngày ' + HR.vnDate(dFrom) + ':</span>' +
@@ -15074,7 +15077,7 @@ if (f.view === 'cv') {
       '<label class="row small" style="gap:4px">đến <input type="time" class="input" id="dshOutT" value="' + esc(f.dOutTo || '') + '" style="width:auto;min-height:28px;padding:2px 6px"></label>' +
       (hasTimeFlt ? '<button type="button" class="btn btn-sm" id="dshTimeClr">Xóa lọc giờ</button>' : '') +
     '</div>' : '';
-    var nvTbl = '<h3 style="font-size:15px;margin:16px 0 8px">Chi tiết theo nhân sự (' + perNv.length + ' người) <span class="faint" style="font-weight:400;font-size:12.5px">· bấm vào nhân sự để xem bảng chấm công chi tiết & lọc giờ vào/ra</span></h3>' + timeFltBar +
+    var nvTbl = '<h3 style="font-size:15px;margin:16px 0 8px">Chi tiết theo nhân sự (' + perNv.length + ' người) <span class="faint" style="font-weight:400;font-size:12.5px">· bấm vào nhân sự để xem bảng chấm công chi tiết & lọc giờ vào/ra</span></h3>' + nvFltBar + timeFltBar +
       table('bc-dsh-nv', (useAll ? [{ t: 'Công ty', f: function (x) { return shortUnit(x.u.name); } }] : []).concat([
         { t: 'Mã NV', f: function (x) { return x.p.id; }, mono: 1 },
         { t: 'Họ và tên', f: function (x) { return x.p.name; }, h: function (x) { return '<button type="button" class="link-btn" data-dshnv="' + x.u.id + '|' + esc(x.p.id) + '" style="font-weight:600;text-align:left">' + esc(x.p.name) + '</button>'; }, cls: 'nowrap' },
@@ -15246,6 +15249,10 @@ if (f.view === 'cv') {
       if (outF) outF.addEventListener('change', function () { PS.bc.dOutFrom = outF.value; refresh(); });
       if (outT) outT.addEventListener('change', function () { PS.bc.dOutTo = outT.value; refresh(); });
       if (tClr) tClr.addEventListener('click', function () { PS.bc.dInFrom = PS.bc.dInTo = PS.bc.dOutFrom = PS.bc.dOutTo = ''; refresh(); });
+      var nvQi = $('#dshNvQ'), nvSts = $('#dshNvSt'), nvClr = $('#dshNvClr');
+      if (nvQi) { var nvTm; nvQi.addEventListener('input', function () { clearTimeout(nvTm); nvTm = setTimeout(function () { PS.bc.dNvQ = nvQi.value; var pos = nvQi.selectionStart; refresh(); var n2 = $('#dshNvQ'); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} } }, 250); }); }
+      if (nvSts) nvSts.addEventListener('change', function () { PS.bc.dNvSt = nvSts.value; refresh(); });
+      if (nvClr) nvClr.addEventListener('click', function () { PS.bc.dNvQ = ''; PS.bc.dNvSt = ''; refresh(); });
       $$('[data-dshnv]', $('#bArea')).forEach(function (b) {
         b.addEventListener('click', function () {
           var pts = b.getAttribute('data-dshnv').split('|'), u = unitById(pts[0]);
@@ -15523,6 +15530,97 @@ if (f.view === 'cv') {
     var q = (u.data.QP || []).filter(function (x) { return x['Mã NV'] === id; })[0], fk = q ? Object.keys(q).filter(function (k) { return /^Tổng phép năm/.test(k); })[0] : null;
     return { base: base, yrs: yrs, tn: tn, months: months, total: total, used: used, plan: plan, wait: wait, left: regLeft + cLeft, regLeft: regLeft, off: off, adj: ad, carry: C.on ? { inn: cIn, used: cUsed, left: cLeft, lost: cLost, exp: cExp, src: cSrc } : null, note: note, file: q ? { total: +q[fk] || 0, used: +q['Đã nghỉ'] || 0, left: +q['Còn lại'] || 0 } : null };
   }
+  /* ----- 22/12/2026: QUẢN LÝ DUYỆT ĐƠN – quản lý nào đang tồn đơn, đơn nào chờ lâu, lịch sử duyệt của từng quản lý.
+     Gom 4 loại đơn: nghỉ (DON), làm thêm giờ/đổi ca (wf.dk), giải trình quên chấm (wf.gt), đi muộn – về sớm (wf.xm).
+     Đơn chờ: người duyệt được giao = trường nguoi_duyet (nhiều người cách nhau dấu phẩy). Đơn đã xử lý: nguoi_duyet = người đã bấm duyệt/từ chối. ----- */
+  var QL_LOAI = { lt: 'Làm thêm giờ', dc: 'Đổi ca' };
+  function qlNguong() { var v = 0; try { v = +localStorage.getItem('hr_ql_nguong'); } catch (e) { } return v > 0 ? v : 2; }
+  function qlDays(a, b) { if (!a || !b || a.length < 10 || b.length < 10) return null; var x = Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10)), y = Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)); return Math.round((y - x) / 86400000); }
+  function qlRows() {
+    var out = [];
+    selUnits().forEach(function (u) {
+      var nv = nvIndex(u);
+      function add(loai, so, ma, ten, pb, tao, tt, ng, nd, nd2) { out.push({ u: u, loai: loai, so: so, ma: ma, ten: ten || ma, pb: pb || '', tao: tao, tt: tt, ng: String(ng || '').trim(), nd: nd || '', mo: nd2 }); }
+      (u.data.DON || []).forEach(function (d) { if (npAn(u, d['Số đơn'])) return; add('Đơn nghỉ' + (d['Loại nghỉ'] ? ' · ' + d['Loại nghỉ'] : ''), d['Số đơn'], d['Mã NV'], d['Họ và tên'], d['Phòng ban'], String(d['Ngày tạo đơn'] || '').slice(0, 10), d['Trạng thái'], d['Người duyệt'], String(d['Ngày duyệt'] || '').slice(0, 10), 1); });
+      function wf(list, loaiF) { list.forEach(function (x) { var e = nv[x.ma] || {}; add(loaiF(x), x.so, x.ma, e['Họ và tên'], e['Phòng ban'], x.tao ? wfIso(x.tao) : '', x.trang_thai, x.nguoi_duyet, String(x.ngay_duyet || '').slice(0, 10), 0); }); }
+      wf(ccDkList(u), function (x) { return QL_LOAI[x.kieu] || 'Đơn khác'; });
+      wf(gtList(u), function () { return 'Giải trình quên chấm'; });
+      wf(xmList(u), function (x) { return x.kieu === 'muon' ? 'Xin đi muộn' : 'Xin về sớm'; });
+    });
+    return out;
+  }
+  function qlBuild() {
+    var R = refDate(), NG = qlNguong(), M = {}, rows = qlRows();
+    function get(n) { return M[n] = M[n] || { name: n, pend: [], done: [] }; }
+    rows.forEach(function (r) {
+      if (r.tt === 'Chờ duyệt') {
+        r.wait = qlDays(r.tao, R); if (r.wait === null || r.wait < 0) r.wait = 0;
+        var names = r.ng ? r.ng.split(/\s*,\s*/).filter(Boolean) : ['(Chưa giao người duyệt)'];
+        r.nhieu = names.length > 1;
+        names.forEach(function (n) { get(n).pend.push(r); });
+      } else if (r.tt === 'Đã duyệt' || r.tt === 'Từ chối') {
+        r.took = qlDays(r.tao, r.nd); if (r.took !== null && r.took < 0) r.took = 0;
+        get(r.ng || '(Không rõ người duyệt)').done.push(r);
+      }
+    });
+    var list = Object.keys(M).map(function (k) {
+      var g = M[k]; g.pend.sort(function (a, b) { return b.wait - a.wait; });
+      g.done.sort(function (a, b) { return a.nd < b.nd ? 1 : a.nd > b.nd ? -1 : 0; });
+      g.late = g.pend.filter(function (r) { return r.wait > NG; }).length;
+      g.max = g.pend.length ? g.pend[0].wait : 0;
+      var ts = g.done.filter(function (r) { return r.took !== null; }).map(function (r) { return r.took; });
+      g.avg = ts.length ? ts.reduce(function (a, b) { return a + b; }, 0) / ts.length : null;
+      g.no = g.done.filter(function (r) { return r.tt === 'Từ chối'; }).length;
+      return g;
+    });
+    list.sort(function (a, b) { return (b.late - a.late) || (b.pend.length - a.pend.length) || (b.max - a.max); });
+    return { list: list, ng: NG, R: R };
+  }
+  PAGES.qlduyet = function () {
+    if (!S.units.length) return pageHead('Quản lý duyệt đơn') + noData('dữ liệu');
+    var B = qlBuild(), tp = 0, tl = 0, top = null;
+    B.list.forEach(function (g) { tp += g.pend.length; tl += g.late; if (g.late && (!top || g.max > top.max)) top = g; });
+    var head = pageHead('Quản lý duyệt đơn', 'Quản lý nào đang tồn đơn, chờ bao lâu, đã duyệt những gì. Gồm đơn nghỉ, làm thêm giờ, đổi ca, giải trình quên chấm, đi muộn – về sớm.');
+    var kpi = '<div class="org-kpi"><div class="' + (tp ? 'k-warn' : '') + '"><b>' + tp + '</b><span>đơn đang chờ duyệt</span></div>' +
+      '<div class="' + (tl ? 'k-warn' : '') + '"><b>' + tl + '</b><span>đơn chờ quá ' + B.ng + ' ngày</span></div>' +
+      '<div><b>' + B.list.filter(function (g) { return g.late; }).length + '</b><span>quản lý đang duyệt chậm</span></div>' +
+      '<div><b>' + (top ? top.max + ' ngày' : '–') + '</b><span>' + (top ? 'chờ lâu nhất · ' + esc(top.name) : 'chờ lâu nhất') + '</span></div></div>';
+    var flt = '<div class="card card-pad" style="margin-bottom:12px;display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div class="field"><label for="qlNg">Tính là chậm khi đơn chờ quá (ngày)</label><input class="input" id="qlNg" type="number" min="1" max="30" value="' + B.ng + '" style="width:120px"></div><p class="faint" style="font-size:12.5px;margin:0">Tính từ ngày nhân viên gửi đơn đến ngày ' + esc(HR.vnDate(B.R)) + '. Bấm tên quản lý để xem đơn đang chờ và lịch sử duyệt.</p></div>';
+    return head + kpi + flt + '<div id="qlArea"></div>';
+  };
+  BINDS.qlduyet = function () {
+    function refresh() {
+      var B = qlBuild();
+      $('#qlArea').innerHTML = B.list.length ? table('ql-gv', [
+        { t: 'Quản lý', f: function (g) { return g.name; }, h: function (g) { return '<a href="#" class="plink" data-act="ql-ct" data-id="' + esc(g.name) + '"><b>' + esc(g.name) + '</b></a>'; } },
+        { t: 'Đang chờ', f: function (g) { return g.pend.length; }, r: 1, h: function (g) { return g.pend.length ? '<b>' + g.pend.length + '</b>' : '<span class="faint">0</span>'; } },
+        { t: 'Chờ quá hạn', f: function (g) { return g.late; }, r: 1, h: function (g) { return g.late ? '<span class="tag tag-bad">' + g.late + ' đơn</span>' : '<span class="faint">0</span>'; } },
+        { t: 'Chờ lâu nhất (ngày)', f: function (g) { return g.max; }, r: 1, h: function (g) { return g.pend.length ? '<span class="' + (g.max > B.ng ? 'down' : '') + '">' + g.max + '</span>' : '<span class="faint">–</span>'; } },
+        { t: 'Đã xử lý', f: function (g) { return g.done.length; }, r: 1 },
+        { t: 'Từ chối', f: function (g) { return g.no; }, r: 1 },
+        { t: 'Duyệt trung bình (ngày)', f: function (g) { return g.avg === null ? '' : Math.round(g.avg * 10) / 10; }, r: 1, h: function (g) { return g.avg === null ? '<span class="faint">–</span>' : nfmt(Math.round(g.avg * 10) / 10); } },
+        { t: '', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (g) { return '<button class="btn btn-sm" data-act="ql-ct" data-id="' + esc(g.name) + '">Xem chi tiết</button>'; } }
+      ], B.list, { title: 'Quản lý duyệt đơn' }) : '<div class="card card-pad faint">Chưa có đơn nào để thống kê.</div>';
+    }
+    var el = $('#qlNg'); if (el) el.addEventListener('change', function () { var v = Math.max(1, Math.min(30, Math.round(+el.value) || 2)); try { localStorage.setItem('hr_ql_nguong', String(v)); } catch (e) { } render(); });
+    REFRESH = refresh; refresh();
+  };
+  ACTS['ql-ct'] = function (a, name) {
+    var B = qlBuild(), g = B.list.filter(function (x) { return x.name === name; })[0]; if (!g) return;
+    function dm(s) { return s ? HR.vnDate(s).slice(0, 10) : '–'; }
+    function tb(head, rows) { return '<div class="tbl-wrap" style="max-height:320px"><table class="tbl"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
+    var pr = g.pend.map(function (r) {
+      return '<tr><td>' + esc(r.loai) + '</td><td class="mono">' + esc(r.so) + '</td><td>' + personLink(r.u, r.ma, r.ten) + (r.pb ? '<small class="faint" style="display:block">' + esc(r.pb) + '</small>' : '') + '</td><td>' + dm(r.tao) + '</td><td><span class="tag ' + (r.wait > B.ng ? 'tag-bad' : 'tag-warn') + '">' + r.wait + ' ngày</span></td><td>' + (r.nhieu ? '<span class="faint">giao chung nhiều người</span>' : '') + '</td><td>' + (r.mo ? '<button class="btn btn-sm btn-primary" data-act="np-ok" data-id="' + r.u.id + '|' + esc(r.so) + '">Duyệt</button>' : '<a href="#np" data-go="np">Mở trang Nghỉ phép</a>') + '</td></tr>';
+    });
+    var hr = g.done.slice(0, 200).map(function (r) {
+      return '<tr><td>' + esc(r.loai) + '</td><td class="mono">' + esc(r.so) + '</td><td>' + personLink(r.u, r.ma, r.ten) + '</td><td>' + dm(r.tao) + '</td><td>' + dm(r.nd) + '</td><td>' + (r.took === null ? '–' : r.took + ' ngày') + '</td><td><span class="tag ' + (r.tt === 'Đã duyệt' ? 'tag-ok' : 'tag-mute') + '">' + esc(r.tt) + '</span></td></tr>';
+    });
+    var body = '<h3 style="margin:0 0 8px;font-size:15px">Đang chờ duyệt (' + g.pend.length + ')' + (g.late ? ' · <span class="down">' + g.late + ' đơn chờ quá ' + B.ng + ' ngày</span>' : '') + '</h3>' +
+      (pr.length ? tb(['Loại đơn', 'Số đơn', 'Người gửi', 'Ngày gửi', 'Đã chờ', 'Ghi chú', ''], pr) : '<p class="faint">Không có đơn nào đang chờ.</p>') +
+      '<h3 style="margin:18px 0 8px;font-size:15px">Lịch sử duyệt (' + g.done.length + (g.done.length > 200 ? ', hiện 200 đơn gần nhất' : '') + ')</h3>' +
+      (hr.length ? tb(['Loại đơn', 'Số đơn', 'Người gửi', 'Ngày gửi', 'Ngày duyệt', 'Thời gian xử lý', 'Kết quả'], hr) : '<p class="faint">Chưa có đơn nào đã xử lý.</p>');
+    modal('Duyệt đơn · ' + g.name, g.pend.length + ' đơn chờ · ' + g.done.length + ' đơn đã xử lý' + (g.avg === null ? '' : ' · duyệt trung bình ' + nfmt(Math.round(g.avg * 10) / 10) + ' ngày'), body);
+  };
   PAGES.np = function () {
     if (!S.units.length) return pageHead('Nghỉ phép') + noData('dữ liệu');
     var f = ps('np2', { tab: 'don', st: 'Chờ duyệt', q: '', loai: '', dept: '', ym: '', kieu: '' }), R = refDate();

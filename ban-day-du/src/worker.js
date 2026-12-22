@@ -21,7 +21,8 @@ import { TAY_LATIN, TAY_VI } from './font-tay.js'; // 12/11: phông viết tay c
 import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Facebook/Zalo cho bản chạy thử
 import HRM_HTML from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân sự toàn diện bản xem trước (build/index.html chép sang khi node build.js)
 import HUONG_DAN_HTML from './huong-dan.html';
-import HUONG_DAN_NV_HTML from './huong-dan-nhan-vien.html';
+import HUONG_DAN_HR_HTML from './huong-dan-hr.html';
+import { troLy } from './tro-ly.js'; // Trợ lý Alpha HR (hỏi đáp cách dùng, KHÔNG đọc dữ liệu nhân sự)
 import { ALPHA_THEME_CSS, ALPHA_UX_JS } from './alpha-assets.js'; // Alpha Books Enterprise Design Tokens & UX Polish
 import { getThemeAdminConfig, getPublicThemeConfig, parseThemeConfig, validateThemeInput } from './theme-config.js';
 
@@ -418,7 +419,7 @@ async function xmChoDuyet(db, by, me) {
    Cấu hình kèm hồ sơ mỗi người (ho_so.du_lieu.gt = { on, anh: 1 = bắt buộc ảnh }); chưa có cấu hình: BẬT, ảnh không bắt buộc. Dùng chung giới hạn
    "tự báo sai, bổ sung công tối đa … ngày/tháng" (HS.bs.max). */
 function gtCfgOf(HS) { const g = HS && HS.gt; return g && typeof g === 'object' ? { on: g.on ? 1 : 0, anh: g.anh ? 1 : 0 } : { on: 1, anh: 0 }; }
-const GT_COLS = 'so, ma, ngay, vao, ra, ly_do, anh, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc';
+const GT_COLS = 'so, ma, ngay, vao, ra, ly_do, anh, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc, cap_nhat';
 async function gtChoDuyet(db, by, me) {
   const pend = (await db.prepare("SELECT g.so, g.ma, n.ten, n.pb, g.ngay, g.vao, g.ra, g.ly_do, g.anh, g.tao, g.duyet_ma FROM giai_trinh g LEFT JOIN nv n ON n.ma = g.ma WHERE g.trang_thai = 'Chờ duyệt' AND g.ma != ? ORDER BY g.ngay LIMIT 400").bind(me).all()).results;
   return pend.filter(d => duocDuyet(by, me, d)).slice(0, 40).map(d => { const cung = nguoiDuyet(by, d.ma).filter(x => x !== me).map(x => by[x].ten); const { duyet_ma, ...o } = d; return { ...o, gt: 1, loai: 'Giải trình quên chấm', tu: d.ngay, den: d.ngay, cung }; });
@@ -454,7 +455,7 @@ async function gtSyncUpd(db, cfg, url, req, body, now, okMa) { // phần mềm d
    Người duyệt = người duyệt đơn nghỉ. Phần mềm kéo về (đổi ca được duyệt → phần mềm cập nhật lịch xếp ca; làm thêm được duyệt → căn cứ tính giờ tăng ca).
    Cấu hình kèm hồ sơ: HS.lt = { on }, HS.dc = { on } (chưa đặt: bật). */
 function dkCfgOf(HS, k) { const g = HS && HS[k]; if (k === 'tu' || k === 'ms') return g && typeof g === 'object' ? { on: g.on ? 1 : 0, max: +g.max > 0 ? Math.round(+g.max) : 0 } : { on: 0, max: 0 }; /* 1.0.12: đề xuất tạm ứng (tu), mua sắm (ms) – chưa gửi cấu hình: tắt */ return g && typeof g === 'object' ? { on: g.on ? 1 : 0 } : { on: 1 }; }
-const DK_COLS = 'so, kieu, ma, ngay, tu, den, gio, ca_cu, ca_moi, ma_doi, doi_ok, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc';
+const DK_COLS = 'so, kieu, ma, ngay, tu, den, gio, ca_cu, ca_moi, ma_doi, doi_ok, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc, cap_nhat';
 function dkTen(k) { return k === 'dc' ? 'Đơn đổi ca' : k === 'tu' ? 'Đề xuất tạm ứng' : k === 'ms' ? 'Đề xuất mua sắm' : 'Đơn làm thêm giờ'; }
 function dkMoney(v) { return Math.round(+v || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
 async function dkChoDuyet(db, by, me) {
@@ -1971,6 +1972,16 @@ async function api(req, env, url) {
     if (response !== null) return response;
   }
 
+  /* ----- 22/12/2026: Trợ lý Alpha HR – chỉ tài khoản quản trị; không truy vấn D1, chỉ gửi câu hỏi + tài liệu hướng dẫn cho AI ----- */
+  if (p === '/api/tro-ly') {
+    if (req.method !== 'POST') return bad('Chỉ hỗ trợ POST.', 405);
+    if (demo) return bad('Bản thử không có Trợ lý.', 404);
+    const U = await qtUser(db, req);
+    if (!U) return json({ ok: false, loi: 'Phiên đăng nhập đã hết – đăng nhập lại Cổng Quản trị.' }, 401);
+    const r = await troLy({ env, U, body, docs: { hr: HUONG_DAN_HR_HTML, nv: HUONG_DAN_HTML }, now });
+    return json(r.body, r.status);
+  }
+
   /* ----- BẢN THỬ: API công khai cho Phần mềm quản lý nhân sự toàn diện (bản thử, chạy file trên máy người dùng) ----- */
   if (p.startsWith('/api/demo/')) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -3157,25 +3168,29 @@ async function api(req, env, url) {
     if (!H.cty && ctyFb) H.cty = ctyFb;
     const rows = (await db.prepare('SELECT id, cty, den FROM tb ORDER BY at DESC LIMIT 400').all()).results;
     const mine = rows.filter(r => tbHop(r, ma, H)).map(r => r.id);
-    let ids;
+    const isNvNotiId = v => /^(don|xm|dk|dk-ask|gt|gy|phieu|cong|duyet)-/.test(v);
+    let ids = [], nvIds = [];
     if (body.tat_ca) {
       ids = mine;
+      if (Array.isArray(body.nv_ids)) nvIds = body.nv_ids.map(x => String(x || '').trim()).filter(isNvNotiId).slice(0, 100);
     } else {
       const reqId = String(body.id || '').trim();
       if (!reqId) ids = [];
+      else if (isNvNotiId(reqId)) nvIds = [reqId];
       else if (mine.includes(reqId)) ids = [reqId];
       else {
         const hit = rows.find(r => r.id === reqId) || await db.prepare('SELECT id, cty, den FROM tb WHERE id = ?').bind(reqId).first();
         ids = (hit && (!hit.cty || !H.cty || hit.cty === H.cty)) ? [reqId] : [];
       }
+      if (Array.isArray(body.nv_ids)) nvIds = nvIds.concat(body.nv_ids.map(x => String(x || '').trim()).filter(isNvNotiId)).slice(0, 100);
     }
     const st = [];
-    for (const id of ids) {
+    for (const id of ids.concat(nvIds)) {
       if (body.xoa) st.push(db.prepare('INSERT INTO tb_doc (ma, id, doc_at, xoa) VALUES (?, ?, ?, 1) ON CONFLICT(ma, id) DO UPDATE SET xoa = 1, doc_at = COALESCE(tb_doc.doc_at, excluded.doc_at)').bind(ma, id, now));
       else st.push(db.prepare('INSERT INTO tb_doc (ma, id, doc_at, xoa) VALUES (?, ?, ?, 0) ON CONFLICT(ma, id) DO UPDATE SET doc_at = COALESCE(tb_doc.doc_at, excluded.doc_at)').bind(ma, id, now));
     }
     if (body.xoa_da_doc) st.push(db.prepare('UPDATE tb_doc SET xoa = 1 WHERE ma = ? AND doc_at IS NOT NULL').bind(ma));
-    for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50)); return json({ ok: true, n: ids.length });
+    for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50)); return json({ ok: true, n: ids.length + nvIds.length });
   }
   if (p === '/api/an-don' && req.method === 'POST') { // 07/12/2026 1.0.10: xóa đơn khỏi danh sách của mình – người gửi xóa đơn đang chờ thì hủy luôn
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
@@ -3200,7 +3215,7 @@ async function api(req, env, url) {
       const mStart = Date.UTC(m.y, Number(m.m) - 1, 1) - VN;
       o.thang = (await punchesBetween(db, mStart, d0 + 864e5, s.nv.ma)).filter(r => !r.huy).map(r => ({ t: r.t, loai: r.loai, cach: r.cach }));
       o.me.ncc = !!s.nv.ncc; o.ket_noi = !!cfg.sync_key;
-      o.don = (await db.prepare('SELECT so, loai, tu, den, so_ngay, buoi, ly_do, ke_hoach, trang_thai, ly_do_tc, nguoi_duyet, ngay_duyet, ban_giao FROM don WHERE ma = ? ORDER BY tu DESC LIMIT 15').bind(s.nv.ma).all()).results;
+      o.don = (await db.prepare('SELECT so, loai, tu, den, so_ngay, buoi, ly_do, ke_hoach, trang_thai, ly_do_tc, nguoi_duyet, ngay_duyet, ban_giao, tao, cap_nhat FROM don WHERE ma = ? ORDER BY tu DESC LIMIT 15').bind(s.nv.ma).all()).results;
       {
         const ymNow = isoVN(now).slice(0, 7);
         const onlRows = (await db.prepare("SELECT so_ngay, buoi, tu, den FROM don WHERE ma = ? AND loai = 'Làm việc Online' AND trang_thai IN ('Chờ duyệt','Đã duyệt') AND substr(tu, 1, 7) = ?").bind(s.nv.ma, ymNow).all()).results || [];
@@ -3222,7 +3237,7 @@ async function api(req, env, url) {
         }
       }
       const HS = await hsOf(db, s.nv.ma, demo); o.xm_cfg = xmCfgOf(HS, demo); // 16/11: đơn xin đi muộn / về sớm
-      if (o.xm_cfg.on) o.xm = (await db.prepare('SELECT so, ngay, kieu, gio, phut, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc FROM xin_muon WHERE ma = ? AND ngay >= ? ORDER BY ngay DESC, tao DESC LIMIT 30').bind(s.nv.ma, isoVN(now - 92 * 864e5)).all()).results;
+      if (o.xm_cfg.on) o.xm = (await db.prepare('SELECT so, ngay, kieu, gio, phut, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc, cap_nhat FROM xin_muon WHERE ma = ? AND ngay >= ? ORDER BY ngay DESC, tao DESC LIMIT 30').bind(s.nv.ma, isoVN(now - 92 * 864e5)).all()).results;
       o.lt_cfg = dkCfgOf(HS, 'lt'); o.dc_cfg = dkCfgOf(HS, 'dc'); o.tu_cfg = dkCfgOf(HS, 'tu'); o.ms_cfg = dkCfgOf(HS, 'ms'); /* 1.0.12 */ { const BY2 = await hsLite(db, demo), nm = m => (BY2[m] || {}).ten || m; // 25/11/2026 1.0.5: đơn làm thêm, đổi ca của tôi + đơn đổi ca chờ tôi đồng ý
         o.dk = (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE (ma = ? OR ma_doi = ?) AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results.map(x => ({ ...x, ten: nm(x.ma), ten_doi: x.ma_doi ? nm(x.ma_doi) : '' })); }
       o.gt_cfg = gtCfgOf(HS); o.gt = (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ma = ? AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results; // 25/11/2026 1.0.5
@@ -3246,9 +3261,17 @@ async function api(req, env, url) {
         o.lich = { ky: LC.ky, mode: LC.mode, ca: LC.ca, kh: LC.kh, cn: LC.cn || [], can: LC.can || {}, mo: LC.mode === 'nv' ? LC.mo.filter(k => k.han >= t0) : [], hom_nay: t0,
           d: (await db.prepare('SELECT ngay, ca, cn FROM lich WHERE ma = ? AND ngay BETWEEN ? AND ? ORDER BY ngay').bind(s.nv.ma, a, b).all()).results.map(r => ({ ngay: r.ngay, ca: r.ca, cn: jsonOr(r.cn) })),
           dk: (await db.prepare('SELECT ngay, ca, t, cn FROM dk_ca WHERE ma = ? AND ngay >= ? ORDER BY ngay').bind(s.nv.ma, t0).all()).results.map(r => ({ ngay: r.ngay, ca: r.ca, t: r.t, cn: jsonOr(r.cn) })) }; }
-      o.phieu = (await db.prepare('SELECT ym, du_lieu, xem_at, hoi FROM phieu WHERE ma = ? ORDER BY ym DESC LIMIT 60').bind(s.nv.ma).all()).results.map(r => ({ ym: r.ym, xem_at: r.xem_at, du_lieu: JSON.parse(r.du_lieu || '{}'), hoi: JSON.parse(r.hoi || '[]') }));
+      o.phieu = (await db.prepare('SELECT ym, du_lieu, gui, xem_at, hoi FROM phieu WHERE ma = ? ORDER BY ym DESC LIMIT 60').bind(s.nv.ma).all()).results.map(r => ({ ym: r.ym, gui_at: r.gui || null, xem_at: r.xem_at, du_lieu: JSON.parse(r.du_lieu || '{}'), hoi: JSON.parse(r.hoi || '[]') }));
       { const BY2 = await hsLite(db, demo), H2 = BY2[s.nv.ma] || { cty: (HS && HS.cty) || '', pb: (HS && HS.pb) || s.nv.pb || '' }, ctyV = H2.cty || (HS && HS.cty) || cfg.ten_cty; // 16/11: thông báo + kho thông tin chung
-        const doc = {}; (await db.prepare('SELECT id, doc_at, xoa FROM tb_doc WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => { doc[r.id] = r; });
+        const doc = {}, nvSeen = [], nvDel = [];
+        (await db.prepare('SELECT id, doc_at, xoa FROM tb_doc WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => {
+          doc[r.id] = r;
+          if (/^(don|xm|dk|dk-ask|gt|gy|phieu|cong|duyet)-/.test(r.id)) {
+            if (r.doc_at) nvSeen.push(r.id);
+            if (r.xoa) nvDel.push(r.id);
+          }
+        });
+        o.tb_nv = { seen: nvSeen, del: nvDel };
         o.tb = (await db.prepare('SELECT id, cty, tieu_de, noi_dung, anh IS NOT NULL AS co_anh, popup, den, loai, ref, nguoi, at FROM tb ORDER BY at DESC LIMIT 300').all()).results.filter(r => tbHop(r, s.nv.ma, H2) && !(doc[r.id] && doc[r.id].xoa)).slice(0, 100).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, popup: r.popup, loai: r.loai, ref: r.ref, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] ? doc[r.id].doc_at : null }));
         const vr = await db.prepare('SELECT du_lieu FROM vb WHERE cty = ?').bind(ctyV).first(); if (vr) { try { const V = JSON.parse(vr.du_lieu); V.ds = (V.ds || []).filter(x => x && x.tt !== 'Dự thảo'); o.vb = V; } catch (e) { } } }
       o.cty = (o.hs && o.hs.cty) || (s.nv && s.nv.cty) || cfg.ten_cty; // 11/11 15:32: tên công ty của chính người đăng nhập (bản thử có 2 công ty mẫu)
@@ -4167,7 +4190,10 @@ export default {
       if (url.pathname === '/alpha-theme.css') return new Response(ALPHA_THEME_CSS, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
       if (url.pathname === '/alpha-ux.js') return new Response(ALPHA_UX_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
       if (/^\/huong-dan\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-      if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return new Response(HUONG_DAN_NV_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
+      // 22/12/2026: /huong-dan = hướng dẫn DUY NHẤT cho nhân viên (đã gửi toàn công ty); /huong-dan-hr = cẩm nang bàn giao & vận hành cho HCNS/Admin; /huong-dan-nhan-vien đã bỏ -> chuyển về /huong-dan
+      // TẠM THỜI: vercel.json (gốc repo) đang rewrite /huong-dan → worker /huong-dan-nhan-vien; chuyển hướng ở đây sẽ gây vòng lặp. Sau khi vercel.json bỏ 2 rewrite đó, đổi lại thành Response.redirect(url.origin + '/huong-dan', 301).
+      if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
+      if (/^\/huong-dan-hr\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HR_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
       if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
       if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return new Response(HRM_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)

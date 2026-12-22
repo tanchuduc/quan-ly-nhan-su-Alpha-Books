@@ -23,5 +23,7 @@
   ],
   // Gửi báo cáo định kỳ: máy chủ tự kiểm tra 15 phút/lần, đến giờ thì gửi
   "triggers": { "crons": ["*/15 * * * *"] },
+  // Trợ lý Alpha HR: ưu tiên Gemini (wrangler secret put GEMINI_API_KEY); nếu chưa có khóa thì dùng Workers AI bên dưới
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }
