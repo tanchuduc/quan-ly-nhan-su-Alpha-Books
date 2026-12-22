@@ -276,7 +276,7 @@
   /* ==========================================================================
      2. Admin Portal (/quan-tri) — Native Sidebar Group + Inline #page
      ========================================================================== */
-  var adminSeq = 0, activeAdmin = null, adminAuthChecked = false, adminAuthed = false;
+  var adminSeq = 0, activeAdmin = null, adminAuthChecked = false, adminAuthed = false, adminAuthLastTry = 0;
 
   hub.mountAdminInline = function (name, innerHtml) {
     var pageEl = document.getElementById('page');
@@ -320,12 +320,18 @@
   function injectAdminSidebar() {
     var nav = document.getElementById('nav');
     if (!nav || nav.querySelector('[data-hub-admin-group]')) return;
-    if (!adminAuthChecked) {
+    if (!adminAuthed) {
+      // Kiểm tra quyền có thể chạy khi chưa đăng nhập / mạng lỗi tạm thời: cho phép thử lại (giãn 3s) thay vì khóa vĩnh viễn.
+      var nowTs = Date.now();
+      if (adminAuthChecked || nowTs - adminAuthLastTry < 3000) return;
       adminAuthChecked = true;
+      adminAuthLastTry = nowTs;
       fetch('/api/qt/hub/directory/config', { credentials: 'same-origin' }).then(function (res) {
         adminAuthed = res.ok;
+        adminAuthChecked = false;
+        adminAuthLastTry = Date.now();
         if (adminAuthed) injectAdminSidebar();
-      }).catch(function () {});
+      }).catch(function () { adminAuthChecked = false; adminAuthLastTry = Date.now(); });
       return;
     }
     if (!adminAuthed) return;
