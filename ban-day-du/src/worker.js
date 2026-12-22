@@ -1303,6 +1303,7 @@ const MIGRATE_V24 = [
   `CREATE TABLE IF NOT EXISTS topcv_log (id INTEGER PRIMARY KEY AUTOINCREMENT, tao INTEGER NOT NULL, event TEXT, status TEXT NOT NULL, cand_id TEXT, name TEXT, email TEXT, phone TEXT, job_id TEXT, job_title TEXT, ma TEXT, err TEXT, raw TEXT)`,
   `CREATE INDEX IF NOT EXISTS topcv_log_tao ON topcv_log(tao DESC)`
 ];
+const MIGRATE_V25 = ['ALTER TABLE gop_y ADD COLUMN tra_loi TEXT', 'ALTER TABLE gop_y ADD COLUMN tra_loi_luc INTEGER']; // 22/12/2026: câu trả lời gửi cho nhân viên (tách khỏi ghi_chu nội bộ)
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1384,6 +1385,10 @@ async function ensureSchema(db) {
   if (sv < 24) {
     for (const sql of MIGRATE_V24) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '24') ON CONFLICT(k) DO UPDATE SET v = '24'").run();
+  }
+  if (sv < 25) {
+    for (const sql of MIGRATE_V25) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '25') ON CONFLICT(k) DO UPDATE SET v = '25'").run();
   }
   schemaOk = true;
 }
@@ -2478,6 +2483,7 @@ async function api(req, env, url) {
       const id = Number(body.id);
       const tt = body.trang_thai ? String(body.trang_thai).slice(0, 30) : null;
       const gc = body.ghi_chu !== undefined ? String(body.ghi_chu).slice(0, 500) : null;
+      const tl = body.tra_loi !== undefined ? String(body.tra_loi).trim().slice(0, 2000) : null; // câu trả lời gửi nhân viên
       const who = (U.ten || 'Admin') + (U.ma ? ' (' + U.ma + ')' : '');
 
       const cur = await db.prepare("SELECT * FROM gop_y WHERE id = ?").bind(id).first();
@@ -2491,36 +2497,42 @@ async function api(req, env, url) {
       let newTt = cur.trang_thai;
       let newGc = cur.ghi_chu;
 
-      if (tt && tt !== cur.trang_thai) {
-        newTt = tt;
-        if (tt === 'dang_xu_ly') {
-          if (!tiepNhan) tiepNhan = now;
+      let newTl = cur.tra_loi, tlLuc = cur.tra_loi_luc, tlMoi = false;
+      if (tl && tl !== cur.tra_loi) {
+        newTl = tl; tlLuc = now; tlMoi = true;
+        logList.push({ at: now, who: who, act: 'Trả lời nhân viên: "' + tl.slice(0, 300) + (tl.length > 300 ? '…' : '') + '"' });
+        if (!tt || tt === 'moi' || tt === 'dang_xu_ly') { body.trang_thai = 'da_xu_ly'; }
+      }
+      const tt2 = tlMoi ? (body.trang_thai ? String(body.trang_thai).slice(0, 30) : tt) : tt;
+
+      if (tt2 && tt2 !== cur.trang_thai) {
+        newTt = tt2;
+        if (!tiepNhan && tt2 !== 'moi') tiepNhan = now;
+        if (tt2 === 'dang_xu_ly') {
           logList.push({ at: now, who: who, act: 'Tiếp nhận xử lý' });
-        } else if (tt === 'da_xu_ly') {
+        } else if (tt2 === 'da_xu_ly') {
           xuLy = now;
-          if (!tiepNhan) tiepNhan = now;
           logList.push({ at: now, who: who, act: 'Xử lý hoàn tất' });
-        } else if (tt === 'tu_choi') {
+        } else if (tt2 === 'tu_choi') {
           xuLy = now;
-          if (!tiepNhan) tiepNhan = now;
           logList.push({ at: now, who: who, act: 'Từ chối yêu cầu' });
-        } else if (tt === 'moi') {
+        } else if (tt2 === 'moi') {
           logList.push({ at: now, who: who, act: 'Mở lại yêu cầu' });
         }
       }
 
       if (gc !== null && gc !== cur.ghi_chu) {
         newGc = gc;
-        logList.push({ at: now, who: who, act: 'Ghi chú: ' + (gc ? '"' + gc + '"' : '(xóa ghi chú)') });
+        logList.push({ at: now, who: who, act: 'Ghi chú nội bộ: ' + (gc ? '"' + gc + '"' : '(xóa ghi chú)') });
       }
 
-      await db.prepare("UPDATE gop_y SET trang_thai = ?, ghi_chu = ?, cap_nhat = ?, tiep_nhan_luc = ?, xu_ly_luc = ?, nguoi_xu_ly = ?, nhat_ky = ? WHERE id = ?")
-        .bind(newTt, newGc, now, tiepNhan, xuLy, who, JSON.stringify(logList), id).run();
+      await db.prepare("UPDATE gop_y SET trang_thai = ?, ghi_chu = ?, tra_loi = ?, tra_loi_luc = ?, cap_nhat = ?, tiep_nhan_luc = ?, xu_ly_luc = ?, nguoi_xu_ly = ?, nhat_ky = ? WHERE id = ?")
+        .bind(newTt, newGc, newTl || null, tlLuc || null, now, tiepNhan, xuLy, who, JSON.stringify(logList), id).run();
 
-      if (tt && tt !== cur.trang_thai && cur.ma && (tt === 'dang_xu_ly' || tt === 'da_xu_ly' || tt === 'tu_choi')) {
+      if (cur.ma && (tlMoi || (tt2 && tt2 !== cur.trang_thai && (tt2 === 'dang_xu_ly' || tt2 === 'da_xu_ly' || tt2 === 'tu_choi')))) {
         later(req, pushTo(db, cfg, url.origin, [cur.ma], {
-          t: tt === 'dang_xu_ly' ? 'Góp ý của bạn đang được xử lý' : tt === 'tu_choi' ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
-          b: (cur.loai ? cur.loai + ' · ' : '') + (newGc || String(cur.noi_dung || '').slice(0, 80)),
+          t: tlMoi ? 'Quản trị viên đã trả lời góp ý của bạn' : tt2 === 'dang_xu_ly' ? 'Góp ý của bạn đang được xử lý' : tt2 === 'tu_choi' ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
+          b: tlMoi ? newTl.slice(0, 160) : (cur.loai ? cur.loai + ' · ' : '') + String(cur.noi_dung || '').slice(0, 80),
           u: '/',
           tag: 'gy-' + id
         }));
@@ -3257,7 +3269,7 @@ async function api(req, env, url) {
       o.lt_cfg = dkCfgOf(HS, 'lt'); o.dc_cfg = dkCfgOf(HS, 'dc'); o.tu_cfg = dkCfgOf(HS, 'tu'); o.ms_cfg = dkCfgOf(HS, 'ms'); /* 1.0.12 */ { const BY2 = await hsLite(db, demo), nm = m => (BY2[m] || {}).ten || m; // 25/11/2026 1.0.5: đơn làm thêm, đổi ca của tôi + đơn đổi ca chờ tôi đồng ý
         o.dk = (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE (ma = ? OR ma_doi = ?) AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results.map(x => ({ ...x, ten: nm(x.ma), ten_doi: x.ma_doi ? nm(x.ma_doi) : '' })); }
       o.gt_cfg = gtCfgOf(HS); o.gt = (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ma = ? AND ngay >= ? AND trang_thai != ? ORDER BY ngay DESC, tao DESC LIMIT 40').bind(s.nv.ma, isoVN(now - 92 * 864e5), 'Đã hủy').all()).results; // 25/11/2026 1.0.5
-      o.gop_y = (await db.prepare("SELECT id, loai, noi_dung, trang_thai, ghi_chu, nguoi_xu_ly, tao, tiep_nhan_luc, xu_ly_luc, cap_nhat FROM gop_y WHERE ma = ? AND trang_thai IN ('dang_xu_ly', 'da_xu_ly', 'tu_choi') ORDER BY COALESCE(cap_nhat, tao) DESC LIMIT 20").bind(s.nv.ma).all()).results;
+      o.gop_y = (await db.prepare("SELECT id, loai, noi_dung, trang_thai, tra_loi, tra_loi_luc, nguoi_xu_ly, tao, tiep_nhan_luc, xu_ly_luc, cap_nhat FROM gop_y WHERE ma = ? AND trang_thai IN ('dang_xu_ly', 'da_xu_ly', 'tu_choi') ORDER BY COALESCE(cap_nhat, tao) DESC LIMIT 20").bind(s.nv.ma).all()).results;
       if (HS) { HS.hop_dong = (HS.hop_dong || []).map(h => ({ ...h, html: h.html ? 1 : 0 })); o.hs = HS; o.kho = (await db.prepare('SELECT id, kho, ref, ten, loai, size, at FROM kho_file WHERE ma = ? ORDER BY at DESC LIMIT 200').bind(s.nv.ma).all()).results;
         if (demo && !o.kho.length) o.kho = demoScans(s.nv.ma, HS).map(x => ({ id: x.id, kho: x.kho, ref: x.ref, ten: x.ten, loai: 'image/svg+xml', size: 2400, at: now, mau: 1 })); }
       {

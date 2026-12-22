@@ -7807,10 +7807,16 @@ if (typeof module !== 'undefined') module.exports = XW;
             }).join('') + '</div>' : '') +
           '</div>' +
 
-          // Khung ghi chú nội bộ của admin
-          '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border,#e2e8f0);display:flex;gap:8px;align-items:center">' +
-            '<small style="font-weight:600;min-width:90px;color:var(--dim,#64748b)">Ghi chú xử lý:</small>' +
-            '<input class="input" id="gopy-note-' + x.id + '" value="' + esc(x.ghi_chu || '') + '" placeholder="Ghi chú nội bộ admin (VD: Đã gọi điện hỗ trợ, đã fix bug...)" style="font-size:13px;flex:1">' +
+          // Trả lời nhân viên (gửi thông báo) + ghi chú nội bộ
+          '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border,#e2e8f0);display:flex;gap:8px;align-items:flex-start">' +
+            '<small style="font-weight:600;min-width:90px;color:var(--ac,#c2410c)">Trả lời nhân viên:</small>' +
+            '<textarea class="input" id="gopy-reply-' + x.id + '" rows="2" maxlength="2000" placeholder="Nhập câu trả lời – nhân viên sẽ nhận thông báo và đọc được nội dung này" style="font-size:13px;flex:1;resize:vertical">' + esc(x.tra_loi || '') + '</textarea>' +
+            '<button type="button" class="btn btn-sm btn-pri" data-gopy-reply="' + x.id + '">Gửi trả lời</button>' +
+          '</div>' +
+          (x.tra_loi_luc ? '<div class="muted" style="font-size:11px;margin:2px 0 0 98px">Đã gửi trả lời lúc ' + fmtTime(x.tra_loi_luc) + '</div>' : '') +
+          '<div style="margin-top:8px;display:flex;gap:8px;align-items:center">' +
+            '<small style="font-weight:600;min-width:90px;color:var(--dim,#64748b)">Ghi chú nội bộ:</small>' +
+            '<input class="input" id="gopy-note-' + x.id + '" value="' + esc(x.ghi_chu || '') + '" placeholder="Chỉ admin thấy, KHÔNG gửi cho nhân viên (VD: Đã gọi điện hỗ trợ...)" style="font-size:13px;flex:1">' +
             '<button type="button" class="btn btn-sm" data-gopy-save-note="' + x.id + '">Lưu ghi chú</button>' +
           '</div>' +
         '</div>';
@@ -7833,6 +7839,29 @@ if (typeof module !== 'undefined') module.exports = XW;
             loadGopyData();
           }).catch(function (e) {
             toast('Lỗi cập nhật: ' + e.message, 'err');
+            btn.disabled = false;
+          });
+        };
+      });
+
+      // Gửi trả lời cho nhân viên
+      $$('[data-gopy-reply]', box).forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-gopy-reply');
+          var ta = $('#gopy-reply-' + id);
+          var val = ta ? ta.value.trim() : '';
+          if (!val) { toast('Nhập nội dung trả lời trước khi gửi', 'err'); return; }
+          btn.disabled = true;
+          fetch('/api/qt/gop-y-cap-nhat', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: id, tra_loi: val })
+          }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.ok) throw new Error((j && j.error) || 'Không gửi được');
+            toast('Đã gửi trả lời cho nhân viên', 'ok');
+            loadGopyData();
+          }).catch(function (e) {
+            toast('Lỗi gửi trả lời: ' + e.message, 'err');
             btn.disabled = false;
           });
         };

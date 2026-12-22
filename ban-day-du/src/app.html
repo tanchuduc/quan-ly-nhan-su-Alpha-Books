@@ -2097,16 +2097,16 @@ function allNotis(st) {
   (st.gop_y || []).forEach(function (g) {
     var isDang = g.trang_thai === 'dang_xu_ly', isXong = g.trang_thai === 'da_xu_ly', isTc = g.trang_thai === 'tu_choi';
     if (!isDang && !isXong && !isTc) return;
-    var id = 'gy-' + g.id + '-' + g.trang_thai;
+    var id = 'gy-' + g.id + '-' + g.trang_thai + (g.tra_loi_luc ? '-' + g.tra_loi_luc : '');
     if (del.indexOf(id) >= 0) return;
     list.push({
       id: id,
       nhom: 'nv',
       loai: 'don',
       status: isXong ? 'ok' : isTc ? 'err' : 'warn',
-      tieu_de: isDang ? 'Góp ý của bạn đang được xử lý' : isTc ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
-      noi_dung: (g.loai ? '[' + g.loai + '] ' : '') + (g.ghi_chu ? g.ghi_chu : (g.noi_dung || '').slice(0, 120)),
-      at: g.xu_ly_luc || g.tiep_nhan_luc || g.cap_nhat || g.tao || 0,
+      tieu_de: g.tra_loi ? 'Quản trị viên đã trả lời góp ý của bạn' : isDang ? 'Góp ý của bạn đang được xử lý' : isTc ? 'Góp ý của bạn đã bị từ chối' : 'Góp ý của bạn đã được xử lý xong',
+      noi_dung: (g.loai ? '[' + g.loai + '] ' : '') + (g.tra_loi ? 'Trả lời: ' + g.tra_loi : (g.noi_dung || '').slice(0, 120)),
+      at: g.tra_loi_luc || g.xu_ly_luc || g.tiep_nhan_luc || g.cap_nhat || g.tao || 0,
       doc_at: seen.indexOf(id) >= 0 ? 1 : 0,
       tab: ''
     });
