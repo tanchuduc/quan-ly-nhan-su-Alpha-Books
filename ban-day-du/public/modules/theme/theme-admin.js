@@ -456,6 +456,11 @@
                   '<div class="ab-ts-optrow">' +
                     '<label><input type="checkbox" id="abThOverride"' + (d.allowEmployeeOverride ? ' checked' : '') + '> Cho phép nhân viên tự chuyển về giao diện tiêu chuẩn</label>' +
                   '</div>' +
+                  (d.preset === 'xmas-2026'
+                    ? '<div class="ab-ts-optrow">' +
+                        '<label title="Thanh menu dưới đáy app nhân viên thành dock đỏ có nắp tuyết, dải kẹo gậy và tất đung đưa. Tắt để dùng thanh menu trắng đơn giản."><input type="checkbox" id="abThDock"' + (d.effects.dock !== false ? ' checked' : '') + '> Menu bar Giáng sinh (tất đung đưa) trên app nhân viên</label>' +
+                      '</div>'
+                    : '') +
                 '</div>' +
               '</div>'
             ) : '') +
@@ -546,6 +551,8 @@
     const ovCb = host.querySelector('#abThOverride');
     if (snowCb) snowCb.addEventListener('change', () => { draft.effects.snow = snowCb.checked; isDirty = true; updatePreviewAndDirty(host); });
     if (ovCb) ovCb.addEventListener('change', () => { draft.allowEmployeeOverride = ovCb.checked; isDirty = true; updatePreviewAndDirty(host); });
+    const dockCb = host.querySelector('#abThDock');
+    if (dockCb) dockCb.addEventListener('change', () => { draft.effects.dock = dockCb.checked; isDirty = true; updatePreviewAndDirty(host); });
 
     // Quick Off
     const quickOff = host.querySelector('#abThQuickOff');
