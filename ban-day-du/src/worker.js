@@ -218,9 +218,10 @@ async function lichPush(db, body, allow) { // body: { cfg, ky: [{key, a, b}], li
   return n;
 }
 async function hoSoPush(db, body, allow) {
+  hsLiteBust();
   const st = []; let n = 0;
   for (const x of (Array.isArray(body.list) ? body.list : []).slice(0, 2000)) { const ma = String(x.ma || '').toUpperCase(); if (!MA_RE.test(ma) || (allow && !allow(ma))) continue; const js = JSON.stringify(x.d || {}); if (js.length > 900000) continue; st.push(db.prepare('INSERT INTO ho_so (ma, du_lieu, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(ma, js, Date.now())); n++; }
-  for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); return n;
+  for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); hsLiteBust(); return n;
 }
 async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return hsUp(d); } catch (e) { return null; } }
 // 05/12/2026 (vá 1.0.9): mã người duyệt trong hồ sơ (ql, duyet, xem) đổi IN HOA như Mã NV trên máy chủ – phần mềm đặt Mã NV có chữ thường vẫn duyệt được
@@ -336,7 +337,17 @@ function dtScore(t, ans) {
 /* 13/11/2026 14:55 – nhiều người duyệt đơn + màn "Bộ phận của tôi" trên app.
    Người được duyệt đơn của một nhân viên: danh sách hs.duyet do phần mềm quản trị gửi (Phân quyền → Người duyệt đơn);
    chưa thiết lập thì mặc định = quản lý trực tiếp + trưởng bộ phận + Giám đốc (người không có quản lý trực tiếp trong cùng công ty). */
+// 23/12/2026: cache 30 giây trong isolate – hsLite quét toàn bộ ho_so và được gọi ở rất nhiều request của app nhân viên. hoSoPush xóa cache.
+const HS_LITE_TTL = 30e3, hsLiteCache = {};
+function hsLiteBust() { for (const k of Object.keys(hsLiteCache)) delete hsLiteCache[k]; }
 async function hsLite(db, demo) {
+  const ck = demo ? 'd' : 'c', hit = hsLiteCache[ck];
+  if (hit && Date.now() - hit.at < HS_LITE_TTL) return hit.by;
+  const by = await hsLite0(db, demo);
+  hsLiteCache[ck] = { at: Date.now(), by };
+  return by;
+}
+async function hsLite0(db, demo) {
   const by = {};
   try {
     for (const r of (await db.prepare("SELECT ma, json_extract(du_lieu,'$.ten') ten, json_extract(du_lieu,'$.cty') cty, json_extract(du_lieu,'$.pb') pb, json_extract(du_lieu,'$.cd') cd, json_extract(du_lieu,'$.ql') ql, json_extract(du_lieu,'$.truong') truong, json_extract(du_lieu,'$.duyet') duyet, json_extract(du_lieu,'$.xem') xem FROM ho_so WHERE json_valid(du_lieu)").all()).results) {
@@ -1337,7 +1348,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS td_cv_part (ma TEXT NOT NULL, i INTEGER NOT NULL, data BLOB, PRIMARY KEY (ma, i))`,
   // Góp ý & Báo lỗi nội bộ (nhân viên & quản trị)
   `CREATE TABLE IF NOT EXISTS gop_y (id INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT, ten TEXT, phone TEXT, email TEXT, loai TEXT NOT NULL, noi_dung TEXT NOT NULL, trang TEXT, thiet_bi TEXT, ip TEXT, trang_thai TEXT DEFAULT 'moi', ghi_chu TEXT, tao INTEGER NOT NULL, cap_nhat INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS gop_y_tao ON gop_y(tao DESC)`
+  `CREATE INDEX IF NOT EXISTS gop_y_tao ON gop_y(tao DESC)`,
+  // 23/12/2026: giảm rows_read D1 (gói Free 5 triệu/ngày) – index cho các truy vấn lọc theo mã NV / thời gian đang quét cả bảng
+  `CREATE INDEX IF NOT EXISTS cham_ma_t ON cham(ma, t)`,
+  `CREATE INDEX IF NOT EXISTS cong_ma_ym ON cong(ma, ym)`,
+  `CREATE INDEX IF NOT EXISTS tu_choi_t ON tu_choi(t)`,
+  `CREATE INDEX IF NOT EXISTS phien_vai_ma ON phien(vai, ma)`,
+  `CREATE INDEX IF NOT EXISTS tb_doc_id ON tb_doc(id)`
 ];
 const MIGRATE_V2 = ['ALTER TABLE cham ADD COLUMN may TEXT', 'ALTER TABLE phien ADD COLUMN may TEXT', 'ALTER TABLE tu_choi ADD COLUMN may TEXT'];
 const MIGRATE_V3 = ['ALTER TABLE nv ADD COLUMN pb TEXT', 'ALTER TABLE nv ADD COLUMN ncc INTEGER DEFAULT 0', 'ALTER TABLE nv ADD COLUMN nguon TEXT'];
@@ -1549,9 +1566,17 @@ async function officeIPs(db, cfg, now) {
 function matchOffice(ip, list) { return list.some(r => r.hieu_luc && sameNet(ip, r.ip)); }
 
 /* ---------- cấu hình, phiên ---------- */
-async function getCfg(db) {
+// 23/12/2026: cache cfg 15 giây trong isolate (chỉ dùng cho request thường + trang HTML) – getCfg được gọi ở MỌI request, đọc lại cả bảng cfg tốn rows_read.
+// Cron, webhook Zalo… vẫn đọc mới (useCache = false). setCfg / đếm sai mật khẩu xóa cache ngay.
+let cfgCache = null, cfgCacheAt = 0;
+const CFG_TTL = 15e3;
+function cfgBust() { cfgCache = null; cfgCacheAt = 0; }
+async function getCfg(db, useCache) {
+  if (useCache && cfgCache && Date.now() - cfgCacheAt < CFG_TTL) return { ...cfgCache };
   const { results } = await db.prepare('SELECT k, v FROM cfg').all();
-  const o = { ...DEF }; results.forEach(r => { o[r.k] = r.v; }); return o;
+  const o = { ...DEF }; results.forEach(r => { o[r.k] = r.v; });
+  cfgCache = o; cfgCacheAt = Date.now();
+  return { ...o };
 }
 // Tên miền đăng ký được từ hostname (bỏ www/sub, giữ đuôi 2 cấp kiểu .com.vn). workers.dev, pages.dev, localhost, IP → '' (không tự nhận được)
 function regDomain(h) {
@@ -1561,6 +1586,7 @@ function regDomain(h) {
   return p.length >= 3 && two.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? p.slice(-3).join('.') : p.slice(-2).join('.');
 }
 async function setCfg(db, obj) {
+  cfgBust();
   await db.batch(Object.entries(obj).map(([k, v]) => db.prepare('INSERT INTO cfg (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, String(v))));
 }
 const COOKIE = { nv: 'qtt_nv', ql: 'qtt_ql', tram: 'qtt_tram', qt: 'qtt_qt' }; // 13/11: qt = phiên trang quản trị (Phần mềm quản lý nhân sự toàn diện trên máy chủ)
@@ -1569,10 +1595,12 @@ const AGE = { nv: 180 * 864e2, ql: 12 * 3600, tram: 365 * 864e2, qt: 12 * 3600 }
 async function reserveFail(db, ma) { const r = await db.prepare('UPDATE nv SET fail = fail + 1 WHERE ma = ? RETURNING fail').bind(ma).first(); return r ? Number(r.fail) : 0; }
 async function lockIfMax(db, ma, now) { await db.prepare('UPDATE nv SET fail = 0, lock_until = ? WHERE ma = ? AND fail >= 5').bind(now + 15 * 60e3, ma).run(); }
 async function reserveQlFail(db) {
+  cfgBust();
   const rs = await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_fail', '0')"), db.prepare("UPDATE cfg SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT) WHERE k = 'ql_fail' RETURNING v")]);
   const row = rs[1] && rs[1].results && rs[1].results[0]; return row ? Number(row.v) : 0;
 }
 async function lockQlIfMax(db, now) {
+  cfgBust();
   await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_lock', '0')"), db.prepare("UPDATE cfg SET v = ? WHERE k = 'ql_lock' AND CAST((SELECT v FROM cfg WHERE k = 'ql_fail') AS INTEGER) >= 5").bind(String(now + 15 * 60e3)), db.prepare("UPDATE cfg SET v = '0' WHERE k = 'ql_fail' AND CAST(v AS INTEGER) >= 5")]);
 }
 async function newSession(db, vai, ma, req) {
@@ -2087,7 +2115,7 @@ async function api(req, env, url) {
   if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p); }
   }
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
-  let cfg = await getCfg(db);
+  let cfg = await getCfg(db, true);
   const demo = isDemo(env, url);
   if (demo && await demoPrep(db, cfg, now)) cfg = await getCfg(db);
   if (demo && cfg.demo_host !== '1') { await setCfg(db, { demo_host: '1' }); cfg = await getCfg(db); } // 16/11: hẹn giờ gửi báo cáo cần biết đây là máy chủ thử
@@ -2232,15 +2260,22 @@ async function api(req, env, url) {
         } catch (e) { }
       }
       const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [], out = { them: 0, sua: 0, khoa: 0, chua_pin: [] }, st = [], maSet = new Set();
+      // 23/12/2026: đọc 1 lần cả bảng nv thay vì từng người; chỉ UPDATE người thực sự thay đổi (trước đây mỗi lần tự đồng bộ ghi đè toàn bộ nhân viên)
+      const oldBy = {}; for (const o of ((await db.prepare('SELECT ma, pin, ten, active, pb, ncc, nguon, cty, mcc FROM nv').all()).results || [])) oldBy[String(o.ma)] = o;
+      let mccDoi = false;
       for (const x of list) {
         const ma = String(x.ma || '').trim().toUpperCase(), ten = String(x.ten || '').trim().slice(0, 120);
         if (!MA_RE.test(ma) || !ten) continue;
         maSet.add(ma);
-        const old = await db.prepare('SELECT ma, pin FROM nv WHERE ma = ?').bind(ma).first();
-        const cty = String(x.cty || '').slice(0, 120), mcc = String(x.mcc || '').trim().slice(0, 40);
-        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty, mcc) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty, mcc = excluded.mcc").bind(ma, ten, x.active ? 1 : 0, now, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc)); out.them++; out.chua_pin.push(ma); }
-        else { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ?, mcc = ? WHERE ma = ?").bind(ten, x.active ? 1 : 0, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc, ma)); out.sua++; if (!old.pin) out.chua_pin.push(ma); }
-        if (!x.active) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
+        const old = oldBy[ma] || null;
+        const cty = String(x.cty || '').slice(0, 120), mcc = String(x.mcc || '').trim().slice(0, 40), pb = String(x.pb || '').slice(0, 120), act = x.active ? 1 : 0, ncc = x.ncc ? 1 : 0;
+        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty, mcc) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty, mcc = excluded.mcc").bind(ma, ten, act, now, pb, ncc, cty, mcc)); out.them++; out.chua_pin.push(ma); if (mcc) mccDoi = true; }
+        else {
+          const doi = old.ten !== ten || Number(old.active || 0) !== act || String(old.pb || '') !== pb || Number(old.ncc || 0) !== ncc || old.nguon !== 'phan-mem' || String(old.cty || '') !== cty || String(old.mcc || '') !== mcc;
+          if (doi) { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ?, mcc = ? WHERE ma = ?").bind(ten, act, pb, ncc, cty, mcc, ma)); out.sua++; if (String(old.mcc || '') !== mcc || (act && !Number(old.active || 0))) mccDoi = true; }
+          if (!old.pin) out.chua_pin.push(ma);
+        }
+        if (!act && (!old || Number(old.active || 0))) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
       }
       const syncCty = String(body.cty || '').slice(0, 120);
       if (syncCty && maSet.size > 0) { // Khóa các mã cũ của công ty này không còn trong danh sách đồng bộ để tránh trùng 2 dòng trên Trang quản lý
@@ -2254,7 +2289,7 @@ async function api(req, env, url) {
         }
       }
       if (st.length) await db.batch(st);
-      if (out.them > 0 || out.sua > 0) { try { const rm = await rematchRejectedMay(db, now); if (rm.them) out.khop_lai = rm.them; } catch (e) { } }
+      if (mccDoi) { try { const rm = await rematchRejectedMay(db, now); if (rm.them) out.khop_lai = rm.them; } catch (e) { } } // 23/12/2026: chỉ khớp lại lượt chấm bị từ chối khi có người mới / đổi Mã chấm công / mở lại tài khoản
       return jc({ ok: true, ...out });
     }
     // 17/11/2026 (thử nghiệm hadu.vn, góp ý mục 4): ĐỔI MÃ NV – chuyển mọi dữ liệu trên máy chủ từ mã cũ sang mã mới.
@@ -2327,7 +2362,8 @@ async function api(req, env, url) {
       const tu = String(url.searchParams.get('tu') || ''), den = String(url.searchParams.get('den') || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(tu) || !/^\d{4}-\d{2}-\d{2}$/.test(den)) return jc({ ok: false, loi: 'tu, den dạng YYYY-MM-DD' }, 400);
       const from = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN, to = Date.UTC(+den.slice(0, 4), +den.slice(5, 7) - 1, +den.slice(8, 10)) - VN + 864e5;
-      const rows = (await punchesBetween(db, from, to)).filter(x => !x.huy).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
+      // 23/12/2026: bỏ JOIN nv + lọc hủy ngay trong SQL (phần mềm đã có tên NV) – giảm một nửa rows_read của truy vấn tốn nhất khi tự đồng bộ
+      const rows = ((await db.prepare('SELECT id, ma, t, loai, cach, ghi FROM cham WHERE t >= ? AND t < ? AND (huy IS NULL OR huy = 0) ORDER BY t').bind(from, to).all()).results || []).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
       return jc({ ok: true, list: rows });
     }
     if (r === 'cham-may' && req.method === 'POST') {
@@ -2546,7 +2582,7 @@ async function api(req, env, url) {
       const ma = String(body.ma || '').trim().toUpperCase(), mk = String(body.mk || '');
       if (ma === 'QUANTRI') {
         if (!isSetup) return bad('Máy chủ chưa cài đặt lần đầu. Mở trang /quan-ly để cài đặt.', 409);
-        const lock = Number(cfg.ql_lock || 0); if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
+        const lock = Number(((await db.prepare("SELECT v FROM cfg WHERE k = 'ql_lock'").first()) || {}).v || 0); if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
         if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
         if (!await checkPw(mk, cfg.ql_salt, cfg.ql_pin)) {
           await logReject(db, 'QUANTRI', ip, 'Đăng nhập sai: sai mật khẩu quản trị', req);
@@ -3467,7 +3503,7 @@ async function api(req, env, url) {
     if (demo) return json({ ok: true });
     if (!isSetup) return bad('Chưa cài đặt.', 409);
     if (await checkIpRateLimit(db, ip, now, 15, 600e3, 'Đăng nhập sai%')) return bad('Địa chỉ IP này đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.', 429);
-    const lock = Number(cfg.ql_lock || 0);
+    const lock = Number(((await db.prepare("SELECT v FROM cfg WHERE k = 'ql_lock'").first()) || {}).v || 0);
     if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
     if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
     if (!await checkPw(String(body.pin || ''), cfg.ql_salt, cfg.ql_pin)) {
@@ -4311,7 +4347,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = new URL((e.notification.data && e.notification.data.u) || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) { if (w.url.startsWith(self.location.origin)) return w.focus().then(c => c && c.navigate ? c.navigate(u) : c).catch(() => self.clients.openWindow(u)); } return self.clients.openWindow(u); }));
 });`;
-async function brCfg(env) { try { await ensureSchema(env.DB); return await getCfg(env.DB); } catch (e) { return {}; } } // 16/11/2026: thương hiệu riêng (br_ten, br_logo) lưu từ Cài đặt → Thương hiệu
+async function brCfg(env) { try { await ensureSchema(env.DB); return await getCfg(env.DB, true); } catch (e) { return {}; } } // 16/11/2026: thương hiệu riêng (br_ten, br_logo) lưu từ Cài đặt → Thương hiệu
 function brJs(c) { return JSON.stringify({ name: c.br_ten || '', logo: c.br_logo ? '/logo.' + ((/^data:image\/(png|webp|jpeg|svg\+xml)/.exec(c.br_logo) || [])[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg') : '', cty: c.ten_cty || '' }).replace(/</g, '\\u003c'); }
 function htmlEsc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 const MANIFEST = JSON.stringify({ name: 'Alpha Books HR · Cổng thông tin nhân sự', short_name: 'Alpha Books HR', start_url: '/', scope: '/', display: 'standalone', background_color: '#FBF7F2', theme_color: '#F47830', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] });
