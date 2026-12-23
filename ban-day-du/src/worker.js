@@ -13,6 +13,8 @@ import { SURVEY_MIGRATE_V16 } from './modules/survey.js';
 import { KUDOS_MIGRATE_V17, adjustCoin, kudosCron } from './modules/kudos.js';
 import { REWARDS_MIGRATE_V18, REWARDS_MIGRATE_V20 } from './modules/rewards.js';
 import { EVENTS_MIGRATE_V19, eventsCron } from './modules/events.js';
+import { zaloAiReply } from './modules/zalo-ai.js';
+import { ZALO_DEF, zaloCleanGroup, zaloGetCfg, zaloPubCfg, zaloBroadcast, zaloSetWebhook, zaloExtractChat, zaloExtractMessage, zaloSendText, zaloGetMe } from './modules/zalo.js';
 import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
 import { DEMO, DEMO_PIN } from './demo-data.js';
 import { DEMO_HN } from './demo-hoinhap.js';
@@ -829,6 +831,7 @@ async function bcCron(env) {
       try { await bcSend(db, cfg, demo, origin, B, def, now, ky); } catch (e) { console.error('bc', def.id, e); } }
   }
   await larkCron(db, cfg, demo, origin, now).catch(e => console.error('larkCron', e));
+  await zaloCron(env, db, cfg, demo, now).catch(e => console.error('zaloCron', e));
   await db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - (demo ? 14 : 180) * 864e5).run();
   const tcDays = Number(cfg.tu_choi_giu_ngay);
   const tcKeep = Number.isFinite(tcDays) && tcDays >= 0 ? tcDays : 60;
@@ -1101,6 +1104,72 @@ async function larkSendMorning(db, cfg, demo, origin, now, opts) {
     return { ok: false, loi: 'Lark từ chối: ' + String(j.msg || j.StatusMessage || ('HTTP ' + res.status)).slice(0, 200) };
   }
   return { ok: true, phai: C.phai, muon: C.muon.length, chua: C.chua.length, nghi: C.nghi };
+}
+// ===== Zalo Bot: bản tin chấm công gửi vào nhiều nhóm Zalo (nội dung riêng, tùy biến sau) =====
+function zaloBuildText(Z, C, today, isTest, streaks) {
+  const ngayVn = bcVn(today), daySeed = Number(today.replace(/-/g, '')) || 1;
+  const muonKP = C.muon.filter(x => x.st !== 'duyet'), muonCP = C.muon.filter(x => x.st === 'duyet');
+  const dungGio = Math.max(0, C.co - C.muon.length);
+  const out = [larkPick(Z.tieu_de, 0, { ngay: ngayVn }) + (isTest ? ' [Gửi thử]' : '')];
+  const chao = larkPick(Z.cau_chao, daySeed, { ngay: ngayVn }); if (chao) out.push('', chao);
+  out.push('', '📊 Có ca: ' + C.phai + ' · Đúng giờ: ' + dungGio + ' · Đi muộn: ' + C.muon.length + ' · Nghỉ có đơn: ' + C.nghi + ' · Chưa chấm: ' + C.chua.length);
+  if (C.phai === 0 && C.nghi === 0 && isTest) out.push('', 'ℹ️ Gửi thử: hôm nay chưa có ca làm việc nào cho nhóm phòng ban đã chọn (hoặc là ngày nghỉ theo lịch).');
+  else if (muonKP.length) {
+    out.push('', '🚨 DANH SÁCH ĐI MUỘN:');
+    muonKP.forEach((x, i) => {
+      let line = larkPick(Z.cau_muon, daySeed + i, { ten: x.ten, pb: x.pb, phut: x.phut, gio: x.gio });
+      const st = Z.hien_chuoi !== false && streaks ? (streaks[x.ma] || 1) : 1;
+      if (st === 2) line += ' · 🔥 Cú đúp đi muộn (2 ngày)';
+      else if (st === 3) line += ' · 🚨 Hattrick đi muộn (3 ngày)';
+      else if (st > 3) line += ' · 🚨 Chuỗi ' + st + ' ngày đi muộn liên tiếp';
+      out.push(line);
+    });
+  } else if (C.phai > 0) out.push('', larkPick(Z.cau_du, daySeed, { ngay: ngayVn }));
+  if (Z.hien_co_phep && muonCP.length) out.push('', '📝 Đi muộn có phép (' + muonCP.length + '): ' + muonCP.map(x => x.ten + ' (' + x.phut + 'p)').join(', '));
+  if (Z.hien_chua_cham && C.chua.length) out.push('', '👀 Chưa chấm công (' + C.chua.length + '): ' + C.chua.map(x => x.ten).join(', '));
+  if (Z.hien_nghi && C.nghiL.length) out.push('', '🏖️ Nghỉ có đơn (' + C.nghiL.length + '): ' + C.nghiL.map(x => x.ten + ' (' + x.loai + ')').join(', '));
+  const cuoi = String(Z.cau_cuoi || '').trim(); if (cuoi) out.push('', cuoi);
+  return out.join('\n');
+}
+// Gửi bản tin cho ĐÚNG MỘT nhóm theo cấu hình riêng của nhóm đó (G).
+async function zaloSendMorning(env, db, cfg, demo, now, G, opts) {
+  if (!env.ZALO_BOT_TOKEN) return { ok: false, loi: 'Chưa đặt secret ZALO_BOT_TOKEN cho Worker.' };
+  if (!G || !G.id) return { ok: false, loi: 'Nhóm chưa có chat_id.' };
+  const today = isoVN(now);
+  const pbSet = new Set(G.pbs.map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+  const mienSet = new Set(G.mien.map(x => String(x || '').trim().toUpperCase()).filter(Boolean));
+  let staff = await bcStaff(db, demo, '');
+  if (pbSet.size) staff = staff.filter(s => pbSet.has(String(s.pb || '').trim().toLowerCase()));
+  if (mienSet.size) staff = staff.filter(s => !mienSet.has(String(s.ma || '').trim().toUpperCase()));
+  if (!staff.length && !opts?.isTest) return { ok: true, skip: 'no_staff' };
+  const C = await bcCham(db, cfg, staff, { tol: Number(G.tol) || 0 }, today, today, now);
+  if (C.phai === 0 && C.nghi === 0 && !opts?.isTest) return { ok: true, skip: 'off_day' };
+  const muonKP = C.muon.filter(x => x.st !== 'duyet');
+  if (!G.gui_khi_du && muonKP.length === 0 && C.chua.length === 0 && !opts?.isTest) return { ok: true, skip: 'all_on_time' };
+  let streaks = {};
+  if (G.hien_chuoi !== false && muonKP.length) {
+    const lateMas = new Set(muonKP.map(x => x.ma));
+    streaks = await larkLateStreaks(db, cfg, staff.filter(s => lateMas.has(s.ma)), Number(G.tol) || 0, today);
+  }
+  const rs = await zaloBroadcast(env.ZALO_BOT_TOKEN, [G], zaloBuildText(G, C, today, !!opts?.isTest, streaks));
+  if (!rs[0].ok) return { ok: false, loi: rs[0].loi || 'Gửi thất bại.' };
+  return { ok: true, phai: C.phai, muon: C.muon.length, chua: C.chua.length, nghi: C.nghi };
+}
+async function zaloCron(env, db, cfg, demo, now) {
+  if (!env.ZALO_BOT_TOKEN) return;
+  await db.prepare("DELETE FROM bc_gui WHERE id LIKE 'zq:%' AND at < ?").bind(now - 2 * 864e5).run().catch(() => { });
+  const q = vnParts(now), today = q.y + '-' + q.m + '-' + q.d, mi = +q.h * 60 + +q.mi;
+  for (const G of zaloGetCfg(cfg).groups) {
+    try {
+      if (!G.bat) continue;
+      const gi = hm2min(G.gio || '09:00');
+      if (gi === null || mi < gi || mi - gi > 180) continue;
+      const key = 'zalo:' + G.id;
+      if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind(key, today).first()) continue;
+      const rs = await zaloSendMorning(env, db, cfg, demo, now, G, { isTest: false });
+      if (rs.ok && !rs.skip) await db.prepare('INSERT INTO bc_gui (id, ky, cty, at, n) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id, ky) DO UPDATE SET at = excluded.at, n = excluded.n').bind(key, today, cfg.ten_cty || 'Alpha Books', now, rs.phai || 0).run();
+    } catch (e) { console.error('zaloCron', G.id, e); }
+  }
 }
 async function larkCron(db, cfg, demo, origin, now) {
   const L = larkGetCfg(cfg);
@@ -1827,6 +1896,48 @@ function resolveMailSender(c, loai, senderId) {
   if (flowSid) { const byFlow = senders.find(s => s.id === flowSid); if (byFlow) return byFlow; }
   return senders.find(s => s.isDefault) || senders[0];
 }
+const zaloHits = new Map();
+// Trả lời câu hỏi @mention trong nhóm Zalo (chỉ nhóm đã bật "Trợ lý hỏi đáp")
+async function zaloAnswer(env, db, m) {
+  const now = Date.now(), cfg = await getCfg(db);
+  const G = zaloGetCfg(cfg).groups.find(g => g.id === m.chatId);
+  if (!G || !G.ai_bat || !env.ZALO_BOT_TOKEN) return;
+  if (m.mid) { // Zalo có thể gọi lại webhook → chỉ xử lý mỗi tin một lần
+    const r = await db.prepare("INSERT INTO bc_gui (id, ky, cty, at, n) VALUES (?, 'q', '', ?, 0) ON CONFLICT(id, ky) DO NOTHING").bind('zq:' + m.mid, now).run();
+    if (!Number((r.meta && r.meta.changes) || 0)) return;
+  }
+  const arr = (zaloHits.get(m.chatId) || []).filter(t => now - t < 600000);
+  if (arr.length >= 30) { zaloHits.set(m.chatId, arr); return zaloSendText(env.ZALO_BOT_TOKEN, G.id, '⏳ Hỏi hơi nhiều trong thời gian ngắn, anh/chị thử lại sau vài phút nhé.'); }
+  arr.push(now); zaloHits.set(m.chatId, arr);
+  let bot = cfg.zalo_botname || '';
+  if (!bot) { bot = await zaloGetMe(env.ZALO_BOT_TOKEN).catch(() => ''); if (bot) await setCfg(db, { zalo_botname: bot }); }
+  let q = m.text; if (bot) q = q.split(new RegExp('@' + bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig')).join(' ');
+  q = q.replace(/\s+/g, ' ').trim();
+  const demo = env.DEMO === '1' || cfg.demo_host === '1';
+  const H = { db, cfg, now, demo, today: isoVN(now), bcStaff, bcCham, bcVn, addDaysIso, vnParts };
+  let out; try { out = await zaloAiReply(H, env, G, q); } catch (e) { console.error('zaloAi', e); out = '⚠️ Em gặp lỗi khi lấy dữ liệu, anh/chị thử lại sau nhé.'; }
+  await zaloSendText(env.ZALO_BOT_TOKEN, G.id, out);
+  let log = []; try { log = JSON.parse(cfg.zalo_qlog || '[]'); } catch (e) { }
+  log = [{ t: now, g: G.ten || G.id, u: m.fromName, q: q.slice(0, 200) }].concat(log).slice(0, 30);
+  await setCfg(db, { zalo_qlog: JSON.stringify(log) });
+}
+async function zaloWebhook(db, env, req) {
+  const cfg = await getCfg(db), sec = cfg.zalo_hook || '';
+  if (!sec || req.headers.get('x-bot-api-secret-token') !== sec) return json({ ok: false }, 403);
+  let body = {}; try { body = await req.json(); } catch (e) { return json({ ok: true }); }
+  const c = zaloExtractChat(body);
+  if (c) {
+    let seen = []; try { seen = JSON.parse(cfg.zalo_seen || '[]'); } catch (e) { }
+    seen = [c].concat(seen.filter(x => x.id !== c.id)).slice(0, 30);
+    await setCfg(db, { zalo_seen: JSON.stringify(seen) });
+  }
+  const m = zaloExtractMessage(body);
+  if (m && m.text && !m.isBot && m.chatType !== 'PRIVATE') {
+    const run = zaloAnswer(env, db, m).catch(e => console.error('zaloAnswer', e));
+    const wait = later(req, run); if (wait) await wait;
+  }
+  return json({ ok: true });
+}
 async function topcvWebhook(db, req, url) {
   if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
   const cfg = await getCfg(db), now = Date.now();
@@ -1968,6 +2079,7 @@ async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
   if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url);
+  if (p === '/api/zalo/webhook' && req.method === 'POST') return zaloWebhook(db, env, req);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
     if (isDemo(env, url)) return json({ ok: false, msg: 'Bản thử dùng cổng thử recruit.quantritute.com.' }, 404);
@@ -3906,7 +4018,7 @@ async function api(req, env, url) {
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, zalo_cfg, zalo_hook, zalo_seen, zalo_qlog, zalo_botname, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.zalo = zaloPubCfg(cfg, env); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -3966,7 +4078,7 @@ async function api(req, env, url) {
           }
         });
       }
-      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayMerged, may_toi: req.may });
+      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, pb: x.pb || ((hsMap[x.ma] || {}).pb) || '', thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayMerged, may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
@@ -4046,6 +4158,33 @@ async function api(req, env, url) {
       const origin = cfg.origin || new URL(req.url).origin;
       await setCfg(db, { lark_cfg: JSON.stringify(next), ...(cfg.origin ? {} : { origin }) });
       return json({ ok: true, lark: larkPubCfg({ lark_cfg: JSON.stringify(next) }) });
+    }
+    if (r === 'zalo-cfg' && req.method === 'POST') {
+      const seen = new Set();
+      const groups = (Array.isArray(body.groups) ? body.groups : []).map(g => zaloCleanGroup(g)).filter(g => g.id && !seen.has(g.id) && seen.add(g.id)).slice(0, 30);
+      await setCfg(db, { zalo_cfg: JSON.stringify({ groups }) });
+      return json({ ok: true, zalo: zaloPubCfg({ zalo_cfg: JSON.stringify({ groups }) }, env) });
+    }
+    if (r === 'zalo-test' && req.method === 'POST') {
+      // Gửi thử cho MỘT nhóm, dùng ngay cấu hình đang nhập trên màn hình (chưa cần bấm Lưu)
+      const G = zaloCleanGroup(body.group);
+      if (!G.id) return bad('Nhóm chưa có chat_id.');
+      const rs = await zaloSendMorning(env, db, cfg, demo, now, G, { isTest: true });
+      if (!rs.ok) return bad(rs.loi || 'Gửi thử thất bại.', 502);
+      return json({ ok: true, ...rs });
+    }
+    if (r === 'zalo-chats' && req.method === 'POST') {
+      if (!env.ZALO_BOT_TOKEN) return bad('Chưa đặt secret ZALO_BOT_TOKEN cho Worker.', 502);
+      let moi = false;
+      if (!cfg.zalo_hook) { // lần đầu: bật nhận sự kiện qua webhook để bot ghi nhận các nhóm
+        const sec = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+        const origin = cfg.origin || new URL(req.url).origin;
+        const r1 = await zaloSetWebhook(env.ZALO_BOT_TOKEN, origin + '/api/zalo/webhook', sec);
+        if (!r1.ok) return bad(r1.loi || 'Không bật được webhook Zalo.', 502);
+        await setCfg(db, { zalo_hook: sec }); moi = true;
+      }
+      let seen = []; try { seen = JSON.parse((moi ? '' : cfg.zalo_seen) || '[]'); } catch (e) { }
+      return json({ ok: true, chats: seen, moi_ket_noi: moi });
     }
     if (r === 'lark-test' && req.method === 'POST') {
       const origin = cfg.origin || new URL(req.url).origin;
