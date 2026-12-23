@@ -5496,7 +5496,7 @@ function renderTcInto(sel) {
   tcDraw();
 }
 function tabCd() {
-  var d0 = QL.d, c = d0.cfg, L = c.lark || {};
+  var d0 = QL.d, c = d0.cfg, L = c.lark || {}, Z = c.zalo || {};
   var pbsSel = Array.isArray(L.pbs) ? L.pbs : ['Khối Marketing - Alpha', 'TMĐT Alpha'];
   var allPbs = (QL.d.pbs || []).slice();
   pbsSel.forEach(function (p) { if (p && allPbs.indexOf(p) < 0) allPbs.push(p); });
@@ -5561,7 +5561,8 @@ function tabCd() {
       '<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">' +
         '<button class="btn pri" id="lk-save">Lưu cấu hình Lark</button>' +
         '<button class="btn" id="lk-test">Gửi thử bản tin Lark ngay</button>' +
-      '</div><div id="lk-out" class="small" style="margin-top:8px"></div></div>';
+      '</div><div id="lk-out" class="small" style="margin-top:8px"></div></div>' +
+    zlCardHtml();
   $('#body').innerHTML = (DEMO ? '<div class="msg inf" style="margin:0 0 12px">Bản thử dùng chung cho mọi người nên các nút ở trang này bị khóa (đổi chế độ, mã PIN, mã QR, mã kết nối, xóa dữ liệu). Khi triển khai riêng cho công ty thì dùng được đầy đủ.</div>' : '') +
     '<div class="ql-cd-grid"><div class="ql-cd-col">' + colLeft + '</div><div class="ql-cd-col">' + colRight + '</div></div>';
   $('#c-mode').value = c.che_do;
@@ -5623,6 +5624,114 @@ function tabCd() {
     api('/api/ql/lark-test', {}).then(function (j) {
       if (!j.ok) { out.innerHTML = '<span style="color:#c62828">' + esc(j.loi || 'Gửi thất bại.') + '</span>'; return; }
       out.innerHTML = '<span style="color:#1b7f46">Đã gửi thử thành công lên nhóm Lark! (Có ca: ' + j.phai + ', Đi muộn: ' + j.muon + ', Chưa chấm: ' + j.chua + ', Nghỉ: ' + j.nghi + ')</span>';
+    });
+  };
+  function zlCardHtml() {
+    return '<div class="card"><h3 style="font-size:16px">Bản tin chấm công Zalo Bot (mỗi nhóm một cấu hình)</h3>' +
+      '<p class="muted small">Một bot có thể ở nhiều nhóm. Mỗi nhóm bên dưới là <b>một cấu hình riêng</b>: <b>chat_id</b> quyết định tin gửi vào nhóm nào; giờ gửi, phòng ban, nhân sự loại trừ và nội dung đều tùy chỉnh riêng cho từng nhóm. Token bot đặt bằng secret <code>ZALO_BOT_TOKEN</code> ' + (Z.has_token ? '<span class="badge ok">Đã có</span>' : '<span class="badge">Chưa có</span>') + '.</p>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="zl-find">Tìm nhóm (sau khi @mention bot)</button><button class="btn" id="zl-new">+ Thêm nhóm thủ công</button></div>' +
+      '<div id="zl-found" class="small" style="margin:6px 0"></div>' +
+      '<div id="zl-groups"></div>' +
+      '<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" id="zl-save">Lưu cấu hình Zalo</button></div>' +
+      '<div id="zl-out" class="small" style="margin-top:8px"></div></div>';
+  }
+  var ZG = JSON.parse(JSON.stringify(Z.groups || [])), zOpen = {};
+  function zNew(id, ten) { var g = JSON.parse(JSON.stringify(Z.def || {})); g.id = id || ''; g.ten = ten || ''; g.bat = true; g.pbs = []; g.mien = []; return g; }
+  function zMienHtml(i, q) {
+    var g = ZG[i], sel = {}; (g.mien || []).forEach(function (m) { sel[String(m).toUpperCase()] = true; });
+    var pbs = {}; (g.pbs || []).forEach(function (p) { pbs[String(p).trim().toLowerCase()] = true; });
+    var hasPb = Object.keys(pbs).length > 0; q = (q || '').trim().toLowerCase();
+    var list = (QL.d.nv || []).filter(function (x) {
+      if (x.active === 0) return false;
+      var ma = String(x.ma || '').toUpperCase();
+      if (hasPb && !sel[ma] && !pbs[String(x.pb || '').trim().toLowerCase()]) return false;
+      if (q && String(x.ten || '').toLowerCase().indexOf(q) < 0 && ma.toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (!list.length) return '<span class="muted small">Không có nhân sự phù hợp.</span>';
+    return list.map(function (x) { var ma = String(x.ma || '').toUpperCase(); return '<label class="row small" style="gap:5px;background:var(--bg-surface-subtle);padding:4px 8px;border-radius:6px"><input type="checkbox" class="zg-m" value="' + esc(ma) + '"' + (sel[ma] ? ' checked' : '') + '> <span>' + esc(x.ten) + '</span></label>'; }).join('');
+  }
+  function zGroupHtml(g, i) {
+    var all = (QL.d.pbs || []).slice(); (g.pbs || []).forEach(function (p) { if (p && all.indexOf(p) < 0) all.push(p); });
+    var pbH = all.length ? '<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">' + all.map(function (p) { return '<label class="row small" style="gap:6px;background:var(--bg-surface-subtle);padding:5px 10px;border-radius:8px"><input type="checkbox" class="zg-pb" value="' + esc(p) + '"' + ((g.pbs || []).indexOf(p) >= 0 ? ' checked' : '') + '> <span>' + esc(p) + '</span></label>'; }).join('') + '</div><p class="hint">Không tick phòng ban nào = tất cả.</p>' : '';
+    var ck = function (cls, on, txt) { return '<label class="row small" style="gap:6px"><input type="checkbox" class="' + cls + '"' + (on ? ' checked' : '') + '> ' + txt + '</label>'; };
+    return '<details class="zg" data-i="' + i + '"' + (zOpen[g.id || ('n' + i)] ? ' open' : '') + ' style="border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;margin-top:10px">' +
+      '<summary style="cursor:pointer;font-weight:600">' + esc(g.ten || 'Nhóm chưa đặt tên') + ' <span class="muted small">· ' + esc(g.id || 'chưa có chat_id') + '</span> ' + (g.bat ? '<span class="badge ok">Bật · ' + esc(g.gio) + '</span>' : '<span class="badge">Tắt</span>') + '</summary>' +
+      '<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px">' +
+        '<div style="flex:1;min-width:160px"><label class="lbl">Tên gợi nhớ</label><input class="zg-ten" type="text" value="' + esc(g.ten) + '"></div>' +
+        '<div style="flex:1;min-width:200px"><label class="lbl">chat_id của nhóm</label><input class="zg-id" type="text" value="' + esc(g.id) + '"></div>' +
+      '</div>' +
+      ck('zg-bat', g.bat, '<b>Bật gửi tự động mỗi ngày cho nhóm này</b>') +
+      '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px">' +
+        '<div><label class="lbl">Giờ gửi (giờ VN)</label><input class="zg-gio" type="time" value="' + esc(g.gio) + '" style="max-width:140px"></div>' +
+        '<div><label class="lbl">Du di đi muộn (phút)</label><input class="zg-tol" type="number" min="0" max="120" value="' + esc(g.tol) + '" style="max-width:120px"></div>' +
+      '</div>' +
+      '<label class="lbl">Phòng ban của nhóm này</label>' + pbH +
+      '<label class="lbl" style="margin-top:12px">Loại trừ khỏi bản tin nhóm này</label>' +
+      '<input class="zg-ms" type="text" placeholder="Tìm nhanh theo tên hoặc mã NV..." style="max-width:280px;margin-bottom:6px">' +
+      '<div class="zg-mien row" style="flex-wrap:wrap;gap:8px;max-height:170px;overflow:auto;padding:8px;border:1px solid var(--border-subtle);border-radius:8px">' + zMienHtml(i, '') + '</div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:12px;margin-top:12px">' + ck('zg-cp', g.hien_co_phep, 'Hiện đi muộn có phép') + ck('zg-cc', g.hien_chua_cham, 'Hiện chưa chấm công') + ck('zg-ng', g.hien_nghi, 'Hiện nghỉ có đơn') + ck('zg-du', g.gui_khi_du, 'Gửi tin khen khi 100% đúng giờ') + ck('zg-ch', g.hien_chuoi, 'Gắn tag chuỗi đi muộn') + '</div>' +
+      '<label class="lbl">Tiêu đề <span class="muted small">(biến: {ngay})</span></label><input class="zg-td" type="text" value="' + esc(g.tieu_de) + '">' +
+      '<label class="lbl">Kho câu chào <span class="muted small">(mỗi dòng 1 câu, chọn ngẫu nhiên)</span></label><textarea class="zg-chao" rows="2" style="width:100%">' + esc(g.cau_chao) + '</textarea>' +
+      '<label class="lbl">Kho câu đi muộn <span class="muted small">(biến: {ten}, {pb}, {phut}, {gio})</span></label><textarea class="zg-muon" rows="3" style="width:100%">' + esc(g.cau_muon) + '</textarea>' +
+      '<label class="lbl">Kho câu khen khi 100% đúng giờ</label><textarea class="zg-cdu" rows="2" style="width:100%">' + esc(g.cau_du) + '</textarea>' +
+      '<label class="lbl">Câu nhắc nhở cuối bản tin</label><input class="zg-cuoi" type="text" value="' + esc(g.cau_cuoi) + '">' +
+      '<label class="lbl" style="margin-top:14px">🤖 Trợ lý hỏi đáp <span class="muted small">(thành viên @mention bot trong nhóm này để hỏi; dữ liệu giới hạn theo phòng ban/nhân sự loại trừ đã chọn ở trên)</span></label>' +
+      ck('zg-aibat', g.ai_bat, '<b>Bật trả lời câu hỏi trong nhóm này</b>') +
+      '<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:4px">' + (Z.tools || []).map(function (t) { return '<label class="row small" style="gap:6px"><input type="checkbox" class="zg-aiq" value="' + esc(t[0]) + '"' + ((g.ai_quyen || []).indexOf(t[0]) >= 0 ? ' checked' : '') + '> ' + esc(t[1]) + '</label>'; }).join('') + '</div>' +
+      '<div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn zg-test">Gửi thử nhóm này</button><button class="btn dan zg-del">Xóa nhóm</button></div>' +
+      '<div class="zg-out small" style="margin-top:6px"></div></details>';
+  }
+  function zCollect() {
+    $('#body').querySelectorAll('.zg').forEach(function (el) {
+      var g = ZG[+el.dataset.i]; if (!g) return; var q = function (s) { return el.querySelector(s); };
+      g.ten = q('.zg-ten').value.trim(); g.id = q('.zg-id').value.trim(); g.bat = q('.zg-bat').checked;
+      g.gio = q('.zg-gio').value || '09:00'; g.tol = +q('.zg-tol').value || 0;
+      g.pbs = []; el.querySelectorAll('.zg-pb:checked').forEach(function (c) { g.pbs.push(c.value); });
+      g.hien_co_phep = q('.zg-cp').checked; g.hien_chua_cham = q('.zg-cc').checked; g.hien_nghi = q('.zg-ng').checked; g.gui_khi_du = q('.zg-du').checked; g.hien_chuoi = q('.zg-ch').checked;
+      g.tieu_de = q('.zg-td').value; g.cau_chao = q('.zg-chao').value; g.cau_muon = q('.zg-muon').value; g.cau_du = q('.zg-cdu').value; g.cau_cuoi = q('.zg-cuoi').value;
+      g.ai_bat = q('.zg-aibat').checked; g.ai_quyen = []; el.querySelectorAll('.zg-aiq:checked').forEach(function (c) { g.ai_quyen.push(c.value); });
+      zOpen[g.id || ('n' + el.dataset.i)] = el.open;
+    });
+  }
+  function zRender() {
+    var box = $('#zl-groups');
+    box.innerHTML = ZG.length ? ZG.map(zGroupHtml).join('') : '<p class="hint">Chưa có nhóm nào. Bấm "Tìm nhóm" hoặc "+ Thêm nhóm thủ công".</p>';
+    box.querySelectorAll('.zg').forEach(function (el) {
+      var i = +el.dataset.i, g = ZG[i];
+      var refill = function () { var o = el.querySelector('.zg-mien'); o.innerHTML = zMienHtml(i, el.querySelector('.zg-ms').value); bindM(); };
+      var bindM = function () { el.querySelectorAll('.zg-m').forEach(function (c) { c.onchange = function () { var s = {}; (g.mien || []).forEach(function (m) { s[m] = 1; }); if (c.checked) s[c.value] = 1; else delete s[c.value]; g.mien = Object.keys(s); }; }); };
+      bindM();
+      el.querySelector('.zg-ms').oninput = refill;
+      el.querySelectorAll('.zg-pb').forEach(function (c) { c.onchange = function () { zCollect(); var P = {}; (g.pbs || []).forEach(function (p) { P[String(p).trim().toLowerCase()] = 1; }); if (Object.keys(P).length) { var pbOf = {}; (QL.d.nv || []).forEach(function (x) { pbOf[String(x.ma || '').toUpperCase()] = String(x.pb || '').trim().toLowerCase(); }); g.mien = (g.mien || []).filter(function (m) { return P[pbOf[m]]; }); } refill(); }; });
+      el.querySelector('.zg-del').onclick = function (ev) { ev.preventDefault(); if (!confirmBox('Xóa cấu hình nhóm "' + (g.ten || g.id) + '"? (Bấm Lưu sau đó để áp dụng)')) return; zCollect(); ZG.splice(i, 1); zRender(); };
+      el.querySelector('.zg-test').onclick = function (ev) {
+        ev.preventDefault(); zCollect();
+        var out = el.querySelector('.zg-out'); if (!g.id) { out.innerHTML = '<span style="color:#c62828">Nhóm chưa có chat_id.</span>'; return; }
+        out.textContent = 'Đang gửi thử vào nhóm "' + (g.ten || g.id) + '"…';
+        api('/api/ql/zalo-test', { group: g }).then(function (j) {
+          out.innerHTML = j.ok ? '<span style="color:#1b7f46">Đã gửi thử vào nhóm này! (Có ca: ' + j.phai + ', Đi muộn: ' + j.muon + ', Chưa chấm: ' + j.chua + ', Nghỉ: ' + j.nghi + ')</span>' : '<span style="color:#c62828">' + esc(j.loi || 'Gửi thất bại.') + '</span>';
+        });
+      };
+    });
+  }
+  zRender();
+  $('#zl-new').onclick = function () { zCollect(); ZG.push(zNew('', '')); zOpen['n' + (ZG.length - 1)] = true; zRender(); };
+  $('#zl-find').onclick = function () {
+    var box = $('#zl-found'); box.textContent = 'Đang tìm nhóm…';
+    api('/api/ql/zalo-chats', {}).then(function (j) {
+      if (!j.ok) { box.innerHTML = '<span style="color:#c62828">' + esc(j.loi || 'Lỗi') + '</span>'; return; }
+      if (j.moi_ket_noi) { box.innerHTML = '<span style="color:#1b7f46">Đã bật kết nối nhận sự kiện từ Zalo. Giờ hãy <b>@mention bot trong từng nhóm</b> (gõ @ + tên bot + một câu bất kỳ), rồi bấm "Tìm nhóm" lại.</span>'; return; }
+      if (!j.chats.length) { box.textContent = 'Chưa thấy nhóm nào. Hãy @mention bot trong nhóm (hoặc reply tin của bot) rồi bấm lại.'; return; }
+      box.innerHTML = 'Bấm để thêm nhóm: ' + j.chats.map(function (x) { return '<button class="btn zl-add" data-id="' + esc(x.id) + '" data-ten="' + esc(x.ten || x.nguoi && ('Nhóm của ' + x.nguoi) || '') + '">' + esc((x.ten || x.nguoi || 'Nhóm') + ' · ' + (x.loai || '') + ' · ' + x.id) + '</button>'; }).join(' ');
+      box.querySelectorAll('.zl-add').forEach(function (b) { b.onclick = function () { zCollect(); if (!ZG.some(function (g) { return g.id === b.dataset.id; })) { ZG.push(zNew(b.dataset.id, b.dataset.ten)); zOpen[b.dataset.id] = true; } zRender(); }; });
+    });
+  };
+  $('#zl-save').onclick = function () {
+    zCollect();
+    api('/api/ql/zalo-cfg', { groups: ZG }).then(function (j) {
+      if (!j.ok) return say(esc(j.loi), 'err');
+      QL.d.cfg.zalo = j.zalo; Z = j.zalo; ZG = JSON.parse(JSON.stringify(j.zalo.groups || [])); zRender(); say('Đã lưu cấu hình Zalo Bot.', 'ok');
     });
   };
   $('#c-pgo').onclick = function () { api('/api/ql/cfg', { pin_moi: $('#c-pin').value }).then(function (j) { if (j.ok) qlLogin(); else say(esc(j.loi), 'err'); }); };

@@ -13,6 +13,8 @@ import { SURVEY_MIGRATE_V16 } from './modules/survey.js';
 import { KUDOS_MIGRATE_V17, adjustCoin, kudosCron } from './modules/kudos.js';
 import { REWARDS_MIGRATE_V18, REWARDS_MIGRATE_V20 } from './modules/rewards.js';
 import { EVENTS_MIGRATE_V19, eventsCron } from './modules/events.js';
+import { zaloAiReply } from './modules/zalo-ai.js';
+import { ZALO_DEF, zaloCleanGroup, zaloGetCfg, zaloPubCfg, zaloBroadcast, zaloSetWebhook, zaloExtractChat, zaloExtractMessage, zaloSendText, zaloGetMe } from './modules/zalo.js';
 import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
 import { DEMO, DEMO_PIN } from './demo-data.js';
 import { DEMO_HN } from './demo-hoinhap.js';
@@ -216,9 +218,10 @@ async function lichPush(db, body, allow) { // body: { cfg, ky: [{key, a, b}], li
   return n;
 }
 async function hoSoPush(db, body, allow) {
+  hsLiteBust();
   const st = []; let n = 0;
   for (const x of (Array.isArray(body.list) ? body.list : []).slice(0, 2000)) { const ma = String(x.ma || '').toUpperCase(); if (!MA_RE.test(ma) || (allow && !allow(ma))) continue; const js = JSON.stringify(x.d || {}); if (js.length > 900000) continue; st.push(db.prepare('INSERT INTO ho_so (ma, du_lieu, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(ma, js, Date.now())); n++; }
-  for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); return n;
+  for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); hsLiteBust(); return n;
 }
 async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return hsUp(d); } catch (e) { return null; } }
 // 05/12/2026 (vá 1.0.9): mã người duyệt trong hồ sơ (ql, duyet, xem) đổi IN HOA như Mã NV trên máy chủ – phần mềm đặt Mã NV có chữ thường vẫn duyệt được
@@ -334,7 +337,17 @@ function dtScore(t, ans) {
 /* 13/11/2026 14:55 – nhiều người duyệt đơn + màn "Bộ phận của tôi" trên app.
    Người được duyệt đơn của một nhân viên: danh sách hs.duyet do phần mềm quản trị gửi (Phân quyền → Người duyệt đơn);
    chưa thiết lập thì mặc định = quản lý trực tiếp + trưởng bộ phận + Giám đốc (người không có quản lý trực tiếp trong cùng công ty). */
+// 23/12/2026: cache 30 giây trong isolate – hsLite quét toàn bộ ho_so và được gọi ở rất nhiều request của app nhân viên. hoSoPush xóa cache.
+const HS_LITE_TTL = 30e3, hsLiteCache = {};
+function hsLiteBust() { for (const k of Object.keys(hsLiteCache)) delete hsLiteCache[k]; }
 async function hsLite(db, demo) {
+  const ck = demo ? 'd' : 'c', hit = hsLiteCache[ck];
+  if (hit && Date.now() - hit.at < HS_LITE_TTL) return hit.by;
+  const by = await hsLite0(db, demo);
+  hsLiteCache[ck] = { at: Date.now(), by };
+  return by;
+}
+async function hsLite0(db, demo) {
   const by = {};
   try {
     for (const r of (await db.prepare("SELECT ma, json_extract(du_lieu,'$.ten') ten, json_extract(du_lieu,'$.cty') cty, json_extract(du_lieu,'$.pb') pb, json_extract(du_lieu,'$.cd') cd, json_extract(du_lieu,'$.ql') ql, json_extract(du_lieu,'$.truong') truong, json_extract(du_lieu,'$.duyet') duyet, json_extract(du_lieu,'$.xem') xem FROM ho_so WHERE json_valid(du_lieu)").all()).results) {
@@ -829,6 +842,7 @@ async function bcCron(env) {
       try { await bcSend(db, cfg, demo, origin, B, def, now, ky); } catch (e) { console.error('bc', def.id, e); } }
   }
   await larkCron(db, cfg, demo, origin, now).catch(e => console.error('larkCron', e));
+  await zaloCron(env, db, cfg, demo, now).catch(e => console.error('zaloCron', e));
   await db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - (demo ? 14 : 180) * 864e5).run();
   const tcDays = Number(cfg.tu_choi_giu_ngay);
   const tcKeep = Number.isFinite(tcDays) && tcDays >= 0 ? tcDays : 60;
@@ -1102,6 +1116,72 @@ async function larkSendMorning(db, cfg, demo, origin, now, opts) {
   }
   return { ok: true, phai: C.phai, muon: C.muon.length, chua: C.chua.length, nghi: C.nghi };
 }
+// ===== Zalo Bot: bản tin chấm công gửi vào nhiều nhóm Zalo (nội dung riêng, tùy biến sau) =====
+function zaloBuildText(Z, C, today, isTest, streaks) {
+  const ngayVn = bcVn(today), daySeed = Number(today.replace(/-/g, '')) || 1;
+  const muonKP = C.muon.filter(x => x.st !== 'duyet'), muonCP = C.muon.filter(x => x.st === 'duyet');
+  const dungGio = Math.max(0, C.co - C.muon.length);
+  const out = [larkPick(Z.tieu_de, 0, { ngay: ngayVn }) + (isTest ? ' [Gửi thử]' : '')];
+  const chao = larkPick(Z.cau_chao, daySeed, { ngay: ngayVn }); if (chao) out.push('', chao);
+  out.push('', '📊 Có ca: ' + C.phai + ' · Đúng giờ: ' + dungGio + ' · Đi muộn: ' + C.muon.length + ' · Nghỉ có đơn: ' + C.nghi + ' · Chưa chấm: ' + C.chua.length);
+  if (C.phai === 0 && C.nghi === 0 && isTest) out.push('', 'ℹ️ Gửi thử: hôm nay chưa có ca làm việc nào cho nhóm phòng ban đã chọn (hoặc là ngày nghỉ theo lịch).');
+  else if (muonKP.length) {
+    out.push('', '🚨 DANH SÁCH ĐI MUỘN:');
+    muonKP.forEach((x, i) => {
+      let line = larkPick(Z.cau_muon, daySeed + i, { ten: x.ten, pb: x.pb, phut: x.phut, gio: x.gio });
+      const st = Z.hien_chuoi !== false && streaks ? (streaks[x.ma] || 1) : 1;
+      if (st === 2) line += ' · 🔥 Cú đúp đi muộn (2 ngày)';
+      else if (st === 3) line += ' · 🚨 Hattrick đi muộn (3 ngày)';
+      else if (st > 3) line += ' · 🚨 Chuỗi ' + st + ' ngày đi muộn liên tiếp';
+      out.push(line);
+    });
+  } else if (C.phai > 0) out.push('', larkPick(Z.cau_du, daySeed, { ngay: ngayVn }));
+  if (Z.hien_co_phep && muonCP.length) out.push('', '📝 Đi muộn có phép (' + muonCP.length + '): ' + muonCP.map(x => x.ten + ' (' + x.phut + 'p)').join(', '));
+  if (Z.hien_chua_cham && C.chua.length) out.push('', '👀 Chưa chấm công (' + C.chua.length + '): ' + C.chua.map(x => x.ten).join(', '));
+  if (Z.hien_nghi && C.nghiL.length) out.push('', '🏖️ Nghỉ có đơn (' + C.nghiL.length + '): ' + C.nghiL.map(x => x.ten + ' (' + x.loai + ')').join(', '));
+  const cuoi = String(Z.cau_cuoi || '').trim(); if (cuoi) out.push('', cuoi);
+  return out.join('\n');
+}
+// Gửi bản tin cho ĐÚNG MỘT nhóm theo cấu hình riêng của nhóm đó (G).
+async function zaloSendMorning(env, db, cfg, demo, now, G, opts) {
+  if (!env.ZALO_BOT_TOKEN) return { ok: false, loi: 'Chưa đặt secret ZALO_BOT_TOKEN cho Worker.' };
+  if (!G || !G.id) return { ok: false, loi: 'Nhóm chưa có chat_id.' };
+  const today = isoVN(now);
+  const pbSet = new Set(G.pbs.map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+  const mienSet = new Set(G.mien.map(x => String(x || '').trim().toUpperCase()).filter(Boolean));
+  let staff = await bcStaff(db, demo, '');
+  if (pbSet.size) staff = staff.filter(s => pbSet.has(String(s.pb || '').trim().toLowerCase()));
+  if (mienSet.size) staff = staff.filter(s => !mienSet.has(String(s.ma || '').trim().toUpperCase()));
+  if (!staff.length && !opts?.isTest) return { ok: true, skip: 'no_staff' };
+  const C = await bcCham(db, cfg, staff, { tol: Number(G.tol) || 0 }, today, today, now);
+  if (C.phai === 0 && C.nghi === 0 && !opts?.isTest) return { ok: true, skip: 'off_day' };
+  const muonKP = C.muon.filter(x => x.st !== 'duyet');
+  if (!G.gui_khi_du && muonKP.length === 0 && C.chua.length === 0 && !opts?.isTest) return { ok: true, skip: 'all_on_time' };
+  let streaks = {};
+  if (G.hien_chuoi !== false && muonKP.length) {
+    const lateMas = new Set(muonKP.map(x => x.ma));
+    streaks = await larkLateStreaks(db, cfg, staff.filter(s => lateMas.has(s.ma)), Number(G.tol) || 0, today);
+  }
+  const rs = await zaloBroadcast(env.ZALO_BOT_TOKEN, [G], zaloBuildText(G, C, today, !!opts?.isTest, streaks));
+  if (!rs[0].ok) return { ok: false, loi: rs[0].loi || 'Gửi thất bại.' };
+  return { ok: true, phai: C.phai, muon: C.muon.length, chua: C.chua.length, nghi: C.nghi };
+}
+async function zaloCron(env, db, cfg, demo, now) {
+  if (!env.ZALO_BOT_TOKEN) return;
+  await db.prepare("DELETE FROM bc_gui WHERE id LIKE 'zq:%' AND at < ?").bind(now - 2 * 864e5).run().catch(() => { });
+  const q = vnParts(now), today = q.y + '-' + q.m + '-' + q.d, mi = +q.h * 60 + +q.mi;
+  for (const G of zaloGetCfg(cfg).groups) {
+    try {
+      if (!G.bat) continue;
+      const gi = hm2min(G.gio || '09:00');
+      if (gi === null || mi < gi || mi - gi > 180) continue;
+      const key = 'zalo:' + G.id;
+      if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind(key, today).first()) continue;
+      const rs = await zaloSendMorning(env, db, cfg, demo, now, G, { isTest: false });
+      if (rs.ok && !rs.skip) await db.prepare('INSERT INTO bc_gui (id, ky, cty, at, n) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id, ky) DO UPDATE SET at = excluded.at, n = excluded.n').bind(key, today, cfg.ten_cty || 'Alpha Books', now, rs.phai || 0).run();
+    } catch (e) { console.error('zaloCron', G.id, e); }
+  }
+}
 async function larkCron(db, cfg, demo, origin, now) {
   const L = larkGetCfg(cfg);
   if (!L.bat || !L.webhook) return;
@@ -1268,7 +1348,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS td_cv_part (ma TEXT NOT NULL, i INTEGER NOT NULL, data BLOB, PRIMARY KEY (ma, i))`,
   // Góp ý & Báo lỗi nội bộ (nhân viên & quản trị)
   `CREATE TABLE IF NOT EXISTS gop_y (id INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT, ten TEXT, phone TEXT, email TEXT, loai TEXT NOT NULL, noi_dung TEXT NOT NULL, trang TEXT, thiet_bi TEXT, ip TEXT, trang_thai TEXT DEFAULT 'moi', ghi_chu TEXT, tao INTEGER NOT NULL, cap_nhat INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS gop_y_tao ON gop_y(tao DESC)`
+  `CREATE INDEX IF NOT EXISTS gop_y_tao ON gop_y(tao DESC)`,
+  // 23/12/2026: giảm rows_read D1 (gói Free 5 triệu/ngày) – index cho các truy vấn lọc theo mã NV / thời gian đang quét cả bảng
+  `CREATE INDEX IF NOT EXISTS cham_ma_t ON cham(ma, t)`,
+  `CREATE INDEX IF NOT EXISTS cong_ma_ym ON cong(ma, ym)`,
+  `CREATE INDEX IF NOT EXISTS tu_choi_t ON tu_choi(t)`,
+  `CREATE INDEX IF NOT EXISTS phien_vai_ma ON phien(vai, ma)`,
+  `CREATE INDEX IF NOT EXISTS tb_doc_id ON tb_doc(id)`
 ];
 const MIGRATE_V2 = ['ALTER TABLE cham ADD COLUMN may TEXT', 'ALTER TABLE phien ADD COLUMN may TEXT', 'ALTER TABLE tu_choi ADD COLUMN may TEXT'];
 const MIGRATE_V3 = ['ALTER TABLE nv ADD COLUMN pb TEXT', 'ALTER TABLE nv ADD COLUMN ncc INTEGER DEFAULT 0', 'ALTER TABLE nv ADD COLUMN nguon TEXT'];
@@ -1485,9 +1571,17 @@ async function officeIPs(db, cfg, now) {
 function matchOffice(ip, list) { return list.some(r => r.hieu_luc && sameNet(ip, r.ip)); }
 
 /* ---------- cấu hình, phiên ---------- */
-async function getCfg(db) {
+// 23/12/2026: cache cfg 15 giây trong isolate (chỉ dùng cho request thường + trang HTML) – getCfg được gọi ở MỌI request, đọc lại cả bảng cfg tốn rows_read.
+// Cron, webhook Zalo… vẫn đọc mới (useCache = false). setCfg / đếm sai mật khẩu xóa cache ngay.
+let cfgCache = null, cfgCacheAt = 0;
+const CFG_TTL = 15e3;
+function cfgBust() { cfgCache = null; cfgCacheAt = 0; }
+async function getCfg(db, useCache) {
+  if (useCache && cfgCache && Date.now() - cfgCacheAt < CFG_TTL) return { ...cfgCache };
   const { results } = await db.prepare('SELECT k, v FROM cfg').all();
-  const o = { ...DEF }; results.forEach(r => { o[r.k] = r.v; }); return o;
+  const o = { ...DEF }; results.forEach(r => { o[r.k] = r.v; });
+  cfgCache = o; cfgCacheAt = Date.now();
+  return { ...o };
 }
 // Tên miền đăng ký được từ hostname (bỏ www/sub, giữ đuôi 2 cấp kiểu .com.vn). workers.dev, pages.dev, localhost, IP → '' (không tự nhận được)
 function regDomain(h) {
@@ -1497,6 +1591,7 @@ function regDomain(h) {
   return p.length >= 3 && two.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? p.slice(-3).join('.') : p.slice(-2).join('.');
 }
 async function setCfg(db, obj) {
+  cfgBust();
   await db.batch(Object.entries(obj).map(([k, v]) => db.prepare('INSERT INTO cfg (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, String(v))));
 }
 const COOKIE = { nv: 'qtt_nv', ql: 'qtt_ql', tram: 'qtt_tram', qt: 'qtt_qt' }; // 13/11: qt = phiên trang quản trị (Phần mềm quản lý nhân sự toàn diện trên máy chủ)
@@ -1505,10 +1600,12 @@ const AGE = { nv: 180 * 864e2, ql: 12 * 3600, tram: 365 * 864e2, qt: 12 * 3600 }
 async function reserveFail(db, ma) { const r = await db.prepare('UPDATE nv SET fail = fail + 1 WHERE ma = ? RETURNING fail').bind(ma).first(); return r ? Number(r.fail) : 0; }
 async function lockIfMax(db, ma, now) { await db.prepare('UPDATE nv SET fail = 0, lock_until = ? WHERE ma = ? AND fail >= 5').bind(now + 15 * 60e3, ma).run(); }
 async function reserveQlFail(db) {
+  cfgBust();
   const rs = await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_fail', '0')"), db.prepare("UPDATE cfg SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT) WHERE k = 'ql_fail' RETURNING v")]);
   const row = rs[1] && rs[1].results && rs[1].results[0]; return row ? Number(row.v) : 0;
 }
 async function lockQlIfMax(db, now) {
+  cfgBust();
   await db.batch([db.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('ql_lock', '0')"), db.prepare("UPDATE cfg SET v = ? WHERE k = 'ql_lock' AND CAST((SELECT v FROM cfg WHERE k = 'ql_fail') AS INTEGER) >= 5").bind(String(now + 15 * 60e3)), db.prepare("UPDATE cfg SET v = '0' WHERE k = 'ql_fail' AND CAST(v AS INTEGER) >= 5")]);
 }
 async function newSession(db, vai, ma, req) {
@@ -1832,6 +1929,48 @@ function resolveMailSender(c, loai, senderId) {
   if (flowSid) { const byFlow = senders.find(s => s.id === flowSid); if (byFlow) return byFlow; }
   return senders.find(s => s.isDefault) || senders[0];
 }
+const zaloHits = new Map();
+// Trả lời câu hỏi @mention trong nhóm Zalo (chỉ nhóm đã bật "Trợ lý hỏi đáp")
+async function zaloAnswer(env, db, m) {
+  const now = Date.now(), cfg = await getCfg(db);
+  const G = zaloGetCfg(cfg).groups.find(g => g.id === m.chatId);
+  if (!G || !G.ai_bat || !env.ZALO_BOT_TOKEN) return;
+  if (m.mid) { // Zalo có thể gọi lại webhook → chỉ xử lý mỗi tin một lần
+    const r = await db.prepare("INSERT INTO bc_gui (id, ky, cty, at, n) VALUES (?, 'q', '', ?, 0) ON CONFLICT(id, ky) DO NOTHING").bind('zq:' + m.mid, now).run();
+    if (!Number((r.meta && r.meta.changes) || 0)) return;
+  }
+  const arr = (zaloHits.get(m.chatId) || []).filter(t => now - t < 600000);
+  if (arr.length >= 30) { zaloHits.set(m.chatId, arr); return zaloSendText(env.ZALO_BOT_TOKEN, G.id, '⏳ Hỏi hơi nhiều trong thời gian ngắn, anh/chị thử lại sau vài phút nhé.'); }
+  arr.push(now); zaloHits.set(m.chatId, arr);
+  let bot = cfg.zalo_botname || '';
+  if (!bot) { bot = await zaloGetMe(env.ZALO_BOT_TOKEN).catch(() => ''); if (bot) await setCfg(db, { zalo_botname: bot }); }
+  let q = m.text; if (bot) q = q.split(new RegExp('@' + bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig')).join(' ');
+  q = q.replace(/\s+/g, ' ').trim();
+  const demo = env.DEMO === '1' || cfg.demo_host === '1';
+  const H = { db, cfg, now, demo, today: isoVN(now), bcStaff, bcCham, bcVn, addDaysIso, vnParts };
+  let out; try { out = await zaloAiReply(H, env, G, q); } catch (e) { console.error('zaloAi', e); out = '⚠️ Em gặp lỗi khi lấy dữ liệu, anh/chị thử lại sau nhé.'; }
+  await zaloSendText(env.ZALO_BOT_TOKEN, G.id, out);
+  let log = []; try { log = JSON.parse(cfg.zalo_qlog || '[]'); } catch (e) { }
+  log = [{ t: now, g: G.ten || G.id, u: m.fromName, q: q.slice(0, 200) }].concat(log).slice(0, 30);
+  await setCfg(db, { zalo_qlog: JSON.stringify(log) });
+}
+async function zaloWebhook(db, env, req) {
+  const cfg = await getCfg(db), sec = cfg.zalo_hook || '';
+  if (!sec || req.headers.get('x-bot-api-secret-token') !== sec) return json({ ok: false }, 403);
+  let body = {}; try { body = await req.json(); } catch (e) { return json({ ok: true }); }
+  const c = zaloExtractChat(body);
+  if (c) {
+    let seen = []; try { seen = JSON.parse(cfg.zalo_seen || '[]'); } catch (e) { }
+    seen = [c].concat(seen.filter(x => x.id !== c.id)).slice(0, 30);
+    await setCfg(db, { zalo_seen: JSON.stringify(seen) });
+  }
+  const m = zaloExtractMessage(body);
+  if (m && m.text && !m.isBot && m.chatType !== 'PRIVATE') {
+    const run = zaloAnswer(env, db, m).catch(e => console.error('zaloAnswer', e));
+    const wait = later(req, run); if (wait) await wait;
+  }
+  return json({ ok: true });
+}
 async function topcvWebhook(db, req, url) {
   if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
   const cfg = await getCfg(db), now = Date.now();
@@ -1973,6 +2112,7 @@ async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
   if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url);
+  if (p === '/api/zalo/webhook' && req.method === 'POST') return zaloWebhook(db, env, req);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
     if (isDemo(env, url)) return json({ ok: false, msg: 'Bản thử dùng cổng thử recruit.quantritute.com.' }, 404);
@@ -1980,7 +2120,7 @@ async function api(req, env, url) {
   if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p); }
   }
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
-  let cfg = await getCfg(db);
+  let cfg = await getCfg(db, true);
   const demo = isDemo(env, url);
   if (demo && await demoPrep(db, cfg, now)) cfg = await getCfg(db);
   if (demo && cfg.demo_host !== '1') { await setCfg(db, { demo_host: '1' }); cfg = await getCfg(db); } // 16/11: hẹn giờ gửi báo cáo cần biết đây là máy chủ thử
@@ -2125,15 +2265,22 @@ async function api(req, env, url) {
         } catch (e) { }
       }
       const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [], out = { them: 0, sua: 0, khoa: 0, chua_pin: [] }, st = [], maSet = new Set();
+      // 23/12/2026: đọc 1 lần cả bảng nv thay vì từng người; chỉ UPDATE người thực sự thay đổi (trước đây mỗi lần tự đồng bộ ghi đè toàn bộ nhân viên)
+      const oldBy = {}; for (const o of ((await db.prepare('SELECT ma, pin, ten, active, pb, ncc, nguon, cty, mcc FROM nv').all()).results || [])) oldBy[String(o.ma)] = o;
+      let mccDoi = false;
       for (const x of list) {
         const ma = String(x.ma || '').trim().toUpperCase(), ten = String(x.ten || '').trim().slice(0, 120);
         if (!MA_RE.test(ma) || !ten) continue;
         maSet.add(ma);
-        const old = await db.prepare('SELECT ma, pin FROM nv WHERE ma = ?').bind(ma).first();
-        const cty = String(x.cty || '').slice(0, 120), mcc = String(x.mcc || '').trim().slice(0, 40);
-        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty, mcc) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty, mcc = excluded.mcc").bind(ma, ten, x.active ? 1 : 0, now, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc)); out.them++; out.chua_pin.push(ma); }
-        else { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ?, mcc = ? WHERE ma = ?").bind(ten, x.active ? 1 : 0, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc, ma)); out.sua++; if (!old.pin) out.chua_pin.push(ma); }
-        if (!x.active) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
+        const old = oldBy[ma] || null;
+        const cty = String(x.cty || '').slice(0, 120), mcc = String(x.mcc || '').trim().slice(0, 40), pb = String(x.pb || '').slice(0, 120), act = x.active ? 1 : 0, ncc = x.ncc ? 1 : 0;
+        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty, mcc) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty, mcc = excluded.mcc").bind(ma, ten, act, now, pb, ncc, cty, mcc)); out.them++; out.chua_pin.push(ma); if (mcc) mccDoi = true; }
+        else {
+          const doi = old.ten !== ten || Number(old.active || 0) !== act || String(old.pb || '') !== pb || Number(old.ncc || 0) !== ncc || old.nguon !== 'phan-mem' || String(old.cty || '') !== cty || String(old.mcc || '') !== mcc;
+          if (doi) { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ?, mcc = ? WHERE ma = ?").bind(ten, act, pb, ncc, cty, mcc, ma)); out.sua++; if (String(old.mcc || '') !== mcc || (act && !Number(old.active || 0))) mccDoi = true; }
+          if (!old.pin) out.chua_pin.push(ma);
+        }
+        if (!act && (!old || Number(old.active || 0))) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
       }
       const syncCty = String(body.cty || '').slice(0, 120);
       if (syncCty && maSet.size > 0) { // Khóa các mã cũ của công ty này không còn trong danh sách đồng bộ để tránh trùng 2 dòng trên Trang quản lý
@@ -2147,7 +2294,7 @@ async function api(req, env, url) {
         }
       }
       if (st.length) await db.batch(st);
-      if (out.them > 0 || out.sua > 0) { try { const rm = await rematchRejectedMay(db, now); if (rm.them) out.khop_lai = rm.them; } catch (e) { } }
+      if (mccDoi) { try { const rm = await rematchRejectedMay(db, now); if (rm.them) out.khop_lai = rm.them; } catch (e) { } } // 23/12/2026: chỉ khớp lại lượt chấm bị từ chối khi có người mới / đổi Mã chấm công / mở lại tài khoản
       return jc({ ok: true, ...out });
     }
     // 17/11/2026 (thử nghiệm hadu.vn, góp ý mục 4): ĐỔI MÃ NV – chuyển mọi dữ liệu trên máy chủ từ mã cũ sang mã mới.
@@ -2220,7 +2367,8 @@ async function api(req, env, url) {
       const tu = String(url.searchParams.get('tu') || ''), den = String(url.searchParams.get('den') || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(tu) || !/^\d{4}-\d{2}-\d{2}$/.test(den)) return jc({ ok: false, loi: 'tu, den dạng YYYY-MM-DD' }, 400);
       const from = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN, to = Date.UTC(+den.slice(0, 4), +den.slice(5, 7) - 1, +den.slice(8, 10)) - VN + 864e5;
-      const rows = (await punchesBetween(db, from, to)).filter(x => !x.huy).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
+      // 23/12/2026: bỏ JOIN nv + lọc hủy ngay trong SQL (phần mềm đã có tên NV) – giảm một nửa rows_read của truy vấn tốn nhất khi tự đồng bộ
+      const rows = ((await db.prepare('SELECT id, ma, t, loai, cach, ghi FROM cham WHERE t >= ? AND t < ? AND (huy IS NULL OR huy = 0) ORDER BY t').bind(from, to).all()).results || []).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
       return jc({ ok: true, list: rows });
     }
     if (r === 'cham-may' && req.method === 'POST') {
@@ -2439,7 +2587,7 @@ async function api(req, env, url) {
       const ma = String(body.ma || '').trim().toUpperCase(), mk = String(body.mk || '');
       if (ma === 'QUANTRI') {
         if (!isSetup) return bad('Máy chủ chưa cài đặt lần đầu. Mở trang /quan-ly để cài đặt.', 409);
-        const lock = Number(cfg.ql_lock || 0); if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
+        const lock = Number(((await db.prepare("SELECT v FROM cfg WHERE k = 'ql_lock'").first()) || {}).v || 0); if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
         if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
         if (!await checkPw(mk, cfg.ql_salt, cfg.ql_pin)) {
           await logReject(db, 'QUANTRI', ip, 'Đăng nhập sai: sai mật khẩu quản trị', req);
@@ -3367,7 +3515,7 @@ async function api(req, env, url) {
     if (demo) return json({ ok: true });
     if (!isSetup) return bad('Chưa cài đặt.', 409);
     if (await checkIpRateLimit(db, ip, now, 15, 600e3, 'Đăng nhập sai%')) return bad('Địa chỉ IP này đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.', 429);
-    const lock = Number(cfg.ql_lock || 0);
+    const lock = Number(((await db.prepare("SELECT v FROM cfg WHERE k = 'ql_lock'").first()) || {}).v || 0);
     if (lock > now) return bad('Nhập sai nhiều lần. Thử lại sau ' + Math.ceil((lock - now) / 60e3) + ' phút.', 429);
     if (await reserveQlFail(db) > 5) return bad('Nhập sai nhiều lần. Thử lại sau 15 phút.', 429);
     if (!await checkPw(String(body.pin || ''), cfg.ql_salt, cfg.ql_pin)) {
@@ -3918,7 +4066,7 @@ async function api(req, env, url) {
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.mcc_meta = mccMetaCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, zalo_cfg, zalo_hook, zalo_seen, zalo_qlog, zalo_botname, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.zalo = zaloPubCfg(cfg, env); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -3978,7 +4126,7 @@ async function api(req, env, url) {
           }
         });
       }
-      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayMerged, may_toi: req.may });
+      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, st_map, nv: nv.results.map(x => ({ ...x, pb: x.pb || ((hsMap[x.ma] || {}).pb) || '', thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayMerged, may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
@@ -4058,6 +4206,33 @@ async function api(req, env, url) {
       const origin = cfg.origin || new URL(req.url).origin;
       await setCfg(db, { lark_cfg: JSON.stringify(next), ...(cfg.origin ? {} : { origin }) });
       return json({ ok: true, lark: larkPubCfg({ lark_cfg: JSON.stringify(next) }) });
+    }
+    if (r === 'zalo-cfg' && req.method === 'POST') {
+      const seen = new Set();
+      const groups = (Array.isArray(body.groups) ? body.groups : []).map(g => zaloCleanGroup(g)).filter(g => g.id && !seen.has(g.id) && seen.add(g.id)).slice(0, 30);
+      await setCfg(db, { zalo_cfg: JSON.stringify({ groups }) });
+      return json({ ok: true, zalo: zaloPubCfg({ zalo_cfg: JSON.stringify({ groups }) }, env) });
+    }
+    if (r === 'zalo-test' && req.method === 'POST') {
+      // Gửi thử cho MỘT nhóm, dùng ngay cấu hình đang nhập trên màn hình (chưa cần bấm Lưu)
+      const G = zaloCleanGroup(body.group);
+      if (!G.id) return bad('Nhóm chưa có chat_id.');
+      const rs = await zaloSendMorning(env, db, cfg, demo, now, G, { isTest: true });
+      if (!rs.ok) return bad(rs.loi || 'Gửi thử thất bại.', 502);
+      return json({ ok: true, ...rs });
+    }
+    if (r === 'zalo-chats' && req.method === 'POST') {
+      if (!env.ZALO_BOT_TOKEN) return bad('Chưa đặt secret ZALO_BOT_TOKEN cho Worker.', 502);
+      let moi = false;
+      if (!cfg.zalo_hook) { // lần đầu: bật nhận sự kiện qua webhook để bot ghi nhận các nhóm
+        const sec = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+        const origin = cfg.origin || new URL(req.url).origin;
+        const r1 = await zaloSetWebhook(env.ZALO_BOT_TOKEN, origin + '/api/zalo/webhook', sec);
+        if (!r1.ok) return bad(r1.loi || 'Không bật được webhook Zalo.', 502);
+        await setCfg(db, { zalo_hook: sec }); moi = true;
+      }
+      let seen = []; try { seen = JSON.parse((moi ? '' : cfg.zalo_seen) || '[]'); } catch (e) { }
+      return json({ ok: true, chats: seen, moi_ket_noi: moi });
     }
     if (r === 'lark-test' && req.method === 'POST') {
       const origin = cfg.origin || new URL(req.url).origin;
@@ -4184,7 +4359,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = new URL((e.notification.data && e.notification.data.u) || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) { if (w.url.startsWith(self.location.origin)) return w.focus().then(c => c && c.navigate ? c.navigate(u) : c).catch(() => self.clients.openWindow(u)); } return self.clients.openWindow(u); }));
 });`;
-async function brCfg(env) { try { await ensureSchema(env.DB); return await getCfg(env.DB); } catch (e) { return {}; } } // 16/11/2026: thương hiệu riêng (br_ten, br_logo) lưu từ Cài đặt → Thương hiệu
+async function brCfg(env) { try { await ensureSchema(env.DB); return await getCfg(env.DB, true); } catch (e) { return {}; } } // 16/11/2026: thương hiệu riêng (br_ten, br_logo) lưu từ Cài đặt → Thương hiệu
 function brJs(c) { return JSON.stringify({ name: c.br_ten || '', logo: c.br_logo ? '/logo.' + ((/^data:image\/(png|webp|jpeg|svg\+xml)/.exec(c.br_logo) || [])[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg') : '', cty: c.ten_cty || '' }).replace(/</g, '\\u003c'); }
 function htmlEsc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 const MANIFEST = JSON.stringify({ name: 'Alpha Books HR · Cổng thông tin nhân sự', short_name: 'Alpha Books HR', start_url: '/', scope: '/', display: 'standalone', background_color: '#FBF7F2', theme_color: '#F47830', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] });

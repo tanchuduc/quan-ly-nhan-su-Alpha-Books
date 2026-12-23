@@ -9324,26 +9324,44 @@ if (f.view === 'cv') {
     var e = nvIndex(u)[id]; if (!e) return;
     var from = e['Phòng ban'] || ''; if (from === toName) return;
     var heads = (u.data.PB || []).filter(function (p) { return p['Mã NV trưởng bộ phận'] === id && p['Tên phòng ban'] === from; });
+    var mvSt = ps('mv', { setup: false }), isSetup = !!mvSt.setup;
     var body = '<p>Chuyển <b>' + esc(e['Họ và tên']) + '</b> từ <b>' + esc(from || '(chưa ghi)') + '</b> sang <b>' + esc(toName) + '</b>.</p>' +
+      '<div class="kn-ch" style="margin:8px 0 10px">' +
+      '<label class="radio"><input type="radio" name="mvMode" value="setup"' + (isSetup ? ' checked' : '') + '> Chỉnh lại cơ cấu / Setup ban đầu (không cần ngày hiệu lực, không ghi lịch sử)</label>' +
+      '<label class="radio"><input type="radio" name="mvMode" value="dc"' + (!isSetup ? ' checked' : '') + '> Điều chuyển chính thức (có ngày hiệu lực &amp; số quyết định)</label>' +
+      '</div>' +
       field('mvCd', 'Chức danh công việc ở phòng mới', e['Chức danh công việc']) +
       (heads.length ? '<label class="radio"><input type="checkbox" id="mvHead" checked> Bỏ vai trò trưởng bộ phận ' + esc(from) + ' (phòng này sẽ cần người phụ trách mới)</label>' : '') +
+      '<div id="mvDcWrap"' + (isSetup ? ' hidden' : '') + '>' +
       '<div class="form-grid">' + dbox('mvNg', HR.isoToday(), 'Ngày hiệu lực <i class="req">*</i>') + field('mvSo', 'Số quyết định điều chuyển', '') + '</div>' +
-      '<label class="radio"><input type="checkbox" id="mvNewHead"' + (preHead ? ' checked' : '') + '> Làm trưởng bộ phận ' + esc(toName) + '</label>' +
       (function () { var c0 = HRR.currentContract(HRR.contractsOf(u.data)[id] || [], HR.dnum(refDate())); return c0 && plOkHd(c0, HR.dnum(refDate())) ? '<label class="radio"><input type="checkbox" id="mvPl"> Lập phụ lục hợp đồng ' + esc(c0['Số hợp đồng']) + ' ghi phòng ban, chức danh mới (sửa thêm lương, phụ cấp nếu có)</label>' : ''; })() +
       '<p class="faint" style="font-size:12.5px">Hợp đồng đã ký giữ nguyên. Khi chuyển phòng kèm thay đổi lương, chức danh trên hợp đồng, nên lập phụ lục hợp đồng (Điều 22 BLLĐ) hoặc quyết định điều chuyển.</p>' +
-      '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="mvOk">Chuyển phòng</button></div>';
+      '</div>' +
+      '<label class="radio"><input type="checkbox" id="mvNewHead"' + (preHead ? ' checked' : '') + '> Làm trưởng bộ phận ' + esc(toName) + '</label>' +
+      '<p class="faint" id="mvSetupNote" style="font-size:12.5px"' + (!isSetup ? ' hidden' : '') + '>Cập nhật trực tiếp phòng ban, chức danh trên hồ sơ hiện tại, không ghi vào lịch sử điều chuyển.</p>' +
+      '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="mvOk">' + (isSetup ? 'Cập nhật phòng' : 'Chuyển phòng') + '</button></div>';
     var m = modal('Chuyển phòng ban', '', body, true); $$('.dbox', m).forEach(bindDbox);
+    $$('input[name="mvMode"]', m).forEach(function (r) {
+      r.addEventListener('change', function () {
+        mvSt.setup = r.value === 'setup';
+        $('#mvDcWrap', m).hidden = mvSt.setup;
+        $('#mvSetupNote', m).hidden = !mvSt.setup;
+        $('#mvOk', m).textContent = mvSt.setup ? 'Cập nhật phòng' : 'Chuyển phòng';
+      });
+    });
     $('#mvOk', m).addEventListener('click', function () {
-      var ng = $('#mvNg', m)._get(), er = dcBadDate(e, ng); if (er) { $('#mvNg', m).classList.add('bad'); toast(er, 'err'); return; }
-      var L0 = dcList(u, id); if (L0.length && ng < L0[L0.length - 1].ngay) { $('#mvNg', m).classList.add('bad'); toast('Ngày hiệu lực trước lần điều chuyển gần nhất (' + vn(L0[L0.length - 1].ngay) + ')', 'err', 'Ghi lần điều chuyển cũ ở hồ sơ → tab Quá trình công tác → Thêm điều chuyển.'); return; }
-      var cd = $('#mvCd', m).value.trim(), patch = { 'Phòng ban': toName };
-      dcAdd(u, e, { ngay: ng, pbCu: from, pbMoi: toName, cdCu: e['Chức danh công việc'] || '', cdMoi: cd, so: $('#mvSo', m).value.trim() });
+      var setup = !!mvSt.setup, ng = '', cd = $('#mvCd', m).value.trim(), patch = { 'Phòng ban': toName };
+      if (!setup) {
+        ng = $('#mvNg', m)._get(); var er = dcBadDate(e, ng); if (er) { $('#mvNg', m).classList.add('bad'); toast(er, 'err'); return; }
+        var L0 = dcList(u, id); if (L0.length && ng < L0[L0.length - 1].ngay) { $('#mvNg', m).classList.add('bad'); toast('Ngày hiệu lực trước lần điều chuyển gần nhất (' + vn(L0[L0.length - 1].ngay) + ')', 'err', 'Ghi lần điều chuyển cũ ở hồ sơ → tab Quá trình công tác → Thêm điều chuyển.'); return; }
+        dcAdd(u, e, { ngay: ng, pbCu: from, pbMoi: toName, cdCu: e['Chức danh công việc'] || '', cdMoi: cd, so: $('#mvSo', m).value.trim() });
+      }
       if (cd !== (e['Chức danh công việc'] || '')) patch['Chức danh công việc'] = cd;
-      editRow(u, 'NV', id, patch, 'Chuyển ' + e['Họ và tên'] + ' từ ' + (from || '(chưa ghi)') + ' sang ' + toName + (patch['Chức danh công việc'] ? ', chức danh: ' + cd : '') + ', hiệu lực ' + vn(ng));
+      editRow(u, 'NV', id, patch, (setup ? 'Sửa phòng ban ' : 'Chuyển ') + e['Họ và tên'] + ' từ ' + (from || '(chưa ghi)') + ' sang ' + toName + (patch['Chức danh công việc'] ? ', chức danh: ' + cd : '') + (!setup ? ', hiệu lực ' + vn(ng) : ''));
       if (heads.length && $('#mvHead', m).checked) heads.forEach(function (p) { editRow(u, 'PB', p['Mã phòng ban'], { 'Mã NV trưởng bộ phận': '', 'Trưởng bộ phận': '' }, 'Bỏ trưởng bộ phận ' + p['Tên phòng ban'] + ' (đã chuyển phòng)'); });
       if ($('#mvNewHead', m).checked) { var tp = (u.data.PB || []).filter(function (p) { return p['Tên phòng ban'] === toName; })[0]; if (tp) editRow(u, 'PB', tp['Mã phòng ban'], { 'Mã NV trưởng bộ phận': id, 'Trưởng bộ phận': e['Họ và tên'] }, 'Đặt ' + e['Họ và tên'] + ' làm trưởng bộ phận ' + toName); }
-      var wantPl = $('#mvPl', m) && $('#mvPl', m).checked, c1 = wantPl ? HRR.currentContract(HRR.contractsOf(u.data)[id] || [], HR.dnum(refDate())) : null;
-      m.close(); commitEdits(); toast('Đã chuyển ' + shortName(e['Họ và tên']) + ' sang ' + toName, 'ok', 'Lưu trong phần mềm. Bấm "Tải file Excel đã cập nhật" để ghi ra file gốc.');
+      var wantPl = !setup && $('#mvPl', m) && $('#mvPl', m).checked, c1 = wantPl ? HRR.currentContract(HRR.contractsOf(u.data)[id] || [], HR.dnum(refDate())) : null;
+      m.close(); commitEdits(); toast((setup ? 'Đã cập nhật ' : 'Đã chuyển ') + shortName(e['Họ và tên']) + ' sang ' + toName, 'ok', 'Lưu trong phần mềm. Bấm "Tải file Excel đã cập nhật" để ghi ra file gốc.');
       if (c1) setTimeout(function () { var ks = ['pb'], v = { pb: toName }; if (cd && cd !== (e['Chức danh công việc'] || '')) { ks.push('cd'); v.cd = cd; } plForm(u, c1['Số hợp đồng'], null, { ks: ks, v: v, hl: ng, ly: 'Điều chuyển sang ' + toName + ($('#mvSo', m) && $('#mvSo', m).value.trim() ? ' theo quyết định ' + $('#mvSo', m).value.trim() : '') }); }, 150); // 1.0.6
     });
   }
@@ -16106,11 +16124,11 @@ if (f.view === 'cv') {
      Công ty đã nối máy chủ: tự đồng bộ ngay khi mở phần mềm / vừa nối, ~15 giây sau mỗi thay đổi dữ liệu (tối đa 1 lần/phút),
      và 5 phút một lần khi đang mở phần mềm. Chỉ chạy với tài khoản có quyền sửa Chấm công Wi‑Fi; lỗi mạng thì tự thử lại lần sau.
      Nút "Đồng bộ ngay" vẫn giữ khi cần lấy dữ liệu tức thì. ----- */
-  var WF_BUSY = 0, WF_AUTO = { dirty: 0, err: {} };
-  function wfSync(u) {
+  var WF_BUSY = 0, WF_AUTO = { dirty: 0, err: {} }, WF_FULL = {}; // 23/12/2026: WF_FULL[u.id] = lúc kéo đủ lượt chấm 2 tháng gần nhất
+  function wfSync(u, auto) {
     if (u._wfP) return u._wfP;
     WF_BUSY++; var end = function () { WF_BUSY--; u._wfP = null; u._wfAuto = Date.now(); };
-    u._wfP = wfSync0(u).then(function (r) { if (u.wf) u.wf.atTs = Date.now(); end(); return r; }, function (er) { end(); throw er; });
+    u._wfP = wfSync0(u, auto).then(function (r) { if (u.wf) u.wf.atTs = Date.now(); end(); return r; }, function (er) { end(); throw er; });
     return u._wfP;
   }
   function wfAutoMark() { if (!WF_BUSY) WF_AUTO.dirty = WF_AUTO.dirty || Date.now(); } // gọi từ saveUnits (app.js)
@@ -16124,19 +16142,21 @@ if (f.view === 'cv') {
     if (!S || !S.units || !S.units.length || !wfAutoOk()) return;
     if (typeof svFirstConnect === 'function') svFirstConnect();
     var now = Date.now(), vis = document.visibilityState === 'visible', dirty = WF_AUTO.dirty && now - WF_AUTO.dirty > 15000;
-    var us = S.units.filter(function (u) { if (!wfOn(u) || u._wfP) return false; var last = u._wfAuto || 0; return first || !last || (dirty && now - last > 60000) || (vis && now - last > 300000); });
+    var us = S.units.filter(function (u) { if (!wfOn(u) || u._wfP) return false; var last = u._wfAuto || 0; return first || !last || (dirty && now - last > 60000) || (vis && now - last > 900000); }); // 23/12/2026: tự đồng bộ định kỳ 5 → 15 phút (tiết kiệm rows_read D1)
     if (!us.length) return; if (dirty) WF_AUTO.dirty = 0;
-    us.reduce(function (p, u) { return p.then(function () { return wfSync(u).then(function () { delete WF_AUTO.err[u.id]; if (curPage === 'ccwifi' && !document.querySelector('.modal-bg')) render(); }, function (er) { if (!WF_AUTO.err[u.id]) toast('Chưa tự đồng bộ được với máy chủ – ' + shortUnit(u.name), 'err', er.message + ' Phần mềm tự thử lại sau ít phút.'); WF_AUTO.err[u.id] = 1; }); }); }, Promise.resolve());
+    us.reduce(function (p, u) { return p.then(function () { return wfSync(u, true).then(function () { delete WF_AUTO.err[u.id]; if (curPage === 'ccwifi' && !document.querySelector('.modal-bg')) render(); }, function (er) { if (!WF_AUTO.err[u.id]) toast('Chưa tự đồng bộ được với máy chủ – ' + shortUnit(u.name), 'err', er.message + ' Phần mềm tự thử lại sau ít phút.'); WF_AUTO.err[u.id] = 1; }); }); }, Promise.resolve());
   }
   setTimeout(function () { wfAutoTick(true); setInterval(function () { wfAutoTick(false); }, 20000); }, 5000);
-  function wfSync0(u) {
+  function wfSync0(u, auto) {
     var w = u.wf, today = HR.isoToday(), ymNow = today.slice(0, 7), y = +ymNow.slice(0, 4), m = +ymNow.slice(5, 7) - 1; if (m < 1) { m = 12; y--; }
     var from = y + '-' + p2(m) + '-01', res = { nv: 0, pin: 0, cham: 0, don: 0, kq: 0, cong: 0 };
+    // 23/12/2026: tự đồng bộ chỉ kéo lượt chấm 3 ngày gần nhất (ghép vào dữ liệu đã có); kéo đủ 2 tháng khi mở phần mềm, bấm "Đồng bộ ngay" hoặc sau mỗi 1 giờ
+    var inc = !!(auto && WF_FULL[u.id] && Date.now() - WF_FULL[u.id] < 3600e3 && w.punches), cFrom = inc ? ccAdd(today, -3) : from; if (cFrom < from) cFrom = from;
     return wfCall(u, 'ping').then(function (j) { w.ten = j.ten_cty; w.ver = j.ver; w.cheDo = j.che_do; return wfCall(u, 'nhan-vien', { list: wfPeople(u), cty: u.name, brand: u.brand }); })
-      .then(function (j) { res.nv = j.them + j.sua; w.noPin = j.chua_pin || []; return wfCall(u, 'cham?tu=' + from + '&den=' + today); })
+      .then(function (j) { res.nv = j.them + j.sua; w.noPin = j.chua_pin || []; return wfCall(u, 'cham?tu=' + cFrom + '&den=' + today); })
       .then(function (j) {
         var nvM = wfMineIdx(u), by = {}; j.list.forEach(function (x) { if (!nvM[String(x.ma).toUpperCase()]) return; var k = wfIso(x.t).slice(0, 7); (by[k] = by[k] || []).push(x); }); // 17/11: máy chủ dùng chung nhiều công ty – chỉ lấy lượt chấm của nhân viên công ty này
-        w.punches = w.punches || {}; [from.slice(0, 7), ymNow].forEach(function (k) { w.punches[k] = by[k] || []; }); res.cham = j.list.length;
+        w.punches = w.punches || {}; [from.slice(0, 7), ymNow].forEach(function (k) { w.punches[k] = inc ? (w.punches[k] || []).filter(function (x) { return wfIso(x.t) < cFrom; }).concat(by[k] || []) : (by[k] || []); }); if (!inc) WF_FULL[u.id] = Date.now(); res.cham = j.list.length;
         return wfCall(u, 'don?tu=' + ccAdd(today, -62));
       })
       .then(function (j) {
