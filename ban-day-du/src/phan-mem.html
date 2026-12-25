@@ -2795,6 +2795,7 @@ body.nav-hide .nav-hide-btn{background:var(--pri-soft);border-color:var(--pri);c
 .dh-ed{display:flex;gap:6px;margin-top:6px}.dh-ed .btn{padding:2px 10px}
 .pq-qxh{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,#f3f6ef)}.pq-qxh:empty{display:none}.pq-qxh svg{flex:none;margin-top:2px}
 .pq-cus{display:block;font-size:11.5px;color:#9a6a00;margin-top:3px}.pq-sec{margin:22px 0 10px}.pq-sec h3{margin:0 0 4px;font-size:15px}.pq-sec p{margin:0;font-size:12.5px}.pq-qx-top{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px}.pq-qx-w{max-height:58vh}.pq-qs{min-width:200px;padding:4px 8px;height:auto}.pq-qs.cus{border-color:#E8A33D;background:#FFF8EA;font-weight:600}.anv-pq{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.anv-pq .btn{padding:2px 8px;font-size:12px}
+.pq-app-bar #pqAppQ{min-width:210px;flex:0 1 260px}.pq-tbl th.ck,.pq-tbl td.ck{width:36px;text-align:center;padding-left:10px;padding-right:6px}.pq-app-list{max-height:130px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pq-app-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px}.pq-app-chip small{color:var(--muted)}
 .tl-gt .tl-ro{align-items:flex-start}.tl-gt .tl-ro span{font-size:13px}.gt-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.gt-pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:160px;display:flex;align-items:center;justify-content:center;background:var(--soft,#f6f6f4);color:var(--muted);font-size:13px}.gt-pic img{display:block;width:100%;max-height:60vh;object-fit:contain;background:#fff}.gt-pic a{display:block;width:100%}
 /* 1.0.6: Phụ lục hợp đồng */
 .pl-btn{border-color:var(--pri);color:var(--pri-ink);font-weight:600}
@@ -7338,6 +7339,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<button class="' + (sec === 'log' ? 'on' : '') + '" data-em-sec="log">Lịch sử gửi</button>' +
       '<button class="' + (sec === 'cfg' ? 'on' : '') + '" data-em-sec="cfg">Email gửi đi &amp; Luồng</button>' +
       '<button class="' + (sec === 'tpl' ? 'on' : '') + '" data-em-sec="tpl">Mẫu email mã PIN</button>' +
+      '<button class="' + (sec === 'qt' ? 'on' : '') + '" data-em-sec="qt">Mẫu email quản trị</button>' +
     '</div>';
 
     if (sec === 'cfg') {
@@ -7346,6 +7348,10 @@ if (typeof module !== 'undefined') module.exports = XW;
     }
     if (sec === 'tpl') {
       html += '<div class="card card-pad">' + pinMailTplCardHtml(true) + '</div>';
+      return html;
+    }
+    if (sec === 'qt') {
+      html += '<div class="card card-pad">' + qtMailTplCardHtml(true) + '</div>';
       return html;
     }
 
@@ -7365,6 +7371,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         '<select class="input" id="el-loai" style="max-width:165px">' +
           '<option value="">Tất cả loại thư</option>' +
           '<option value="pin"' + (f.loai === 'pin' ? ' selected' : '') + '>Cấp mã PIN</option>' +
+          '<option value="quantri"' + (f.loai === 'quantri' ? ' selected' : '') + '>Tài khoản quản trị</option>' +
           '<option value="thuviec"' + (f.loai === 'thuviec' ? ' selected' : '') + '>Đánh giá thử việc</option>' +
           '<option value="tuyendung"' + (f.loai === 'tuyendung' ? ' selected' : '') + '>Tuyển dụng</option>' +
           '<option value="test"' + (f.loai === 'test' ? ' selected' : '') + '>Thư thử</option>' +
@@ -7395,7 +7402,8 @@ if (typeof module !== 'undefined') module.exports = XW;
     });
     if (f.section === 'cfg') { mailHubBind(); return; }
     if (f.section === 'tpl') { pinMailBindTpl(); return; }
-    var LOAI_LBL = { pin: 'Cấp mã PIN', thuviec: 'Thử việc', tuyendung: 'Tuyển dụng', test: 'Thư thử', khac: 'Khác' };
+    if (f.section === 'qt') { qtMailBindTpl(); return; }
+    var LOAI_LBL = { pin: 'Cấp mã PIN', quantri: 'Tài khoản quản trị', thuviec: 'Thử việc', tuyendung: 'Tuyển dụng', test: 'Thư thử', khac: 'Khác' };
     var ST_MAP = {
       ok: { lbl: 'Đã gửi (API)', bg: '#dbeafe', fg: '#1d4ed8' },
       delivered: { lbl: 'Đã vào hộp thư', bg: '#dcfce7', fg: '#15803d' },
@@ -27018,7 +27026,8 @@ if (f.view === 'cv') {
     var h = '<div class="page-head"><div><h1>Phân quyền tài khoản</h1><p>Ai được vào phần mềm quản trị, được xem và sửa phần nào, ở công ty và phòng ban nào. ' + (SV ? 'Tài khoản dùng chung với ứng dụng nhân viên: tên đăng nhập là Mã nhân viên.' : 'Ở bản dùng thử, tài khoản ở đây khác với tài khoản ứng dụng nhân viên. Khi đơn vị cài máy chủ riêng, hai loại tài khoản gộp làm một.') + '</p></div>' +
       '<div class="link-row" style="margin-top:0"><button class="btn" data-act="pq-pv">' + ic('eye', 15) + 'Xem thử theo vai trò</button><button class="btn pq-yl" data-act="pq-role" data-id="">+ Thêm vai trò</button><button class="btn btn-primary" data-act="pq-user" data-id="">+ Thêm tài khoản</button></div></div>';
     if (SV) h += '<div class="card card-pad" style="margin-bottom:16px"><div class="pq-st"><div class="grow"><h3><span class="pq-dot on"></span>Đăng nhập qua máy chủ của đơn vị: luôn bật</h3>' +
-      '<p>Người được cấp quyền ở đây đăng nhập bằng <b>Mã nhân viên và mật khẩu</b> (từ 8 ký tự, có chữ và số) ở cả trang quản trị và ứng dụng nhân viên, không dùng mã PIN nữa. Trên ứng dụng của họ có thêm mục <b>Quản trị</b> để mở trang này. Bỏ quyền thì người đó đăng nhập ứng dụng lại bằng mã PIN.</p></div>' +
+      '<p>Người được cấp quyền ở đây đăng nhập bằng <b>Mã nhân viên và mật khẩu</b> (từ 8 ký tự, có chữ và số) ở cả trang quản trị và ứng dụng nhân viên, không dùng mã PIN nữa. Trên ứng dụng của họ có thêm mục <b>Quản trị</b> để mở trang này. Bỏ quyền thì người đó đăng nhập ứng dụng lại bằng mã PIN.</p>' +
+      '<p class="faint" style="margin-top:6px;font-size:12.5px">Khi tạo tài khoản hoặc gán vai trò cho <b>Giám đốc, Trưởng bộ phận</b>, có thể gửi ngay email kèm thông tin đăng nhập và hướng dẫn sử dụng. Tùy biến mẫu email lâu dài tại <a href="#emaillog" data-act="pq-go-qtmail">Quản lý Email → Mẫu email quản trị</a>.</p></div>' +
       '<div class="field" style="min-width:170px"><label for="pqLockSel">Tự khóa khi không thao tác</label><select class="input" id="pqLockSel">' + PQ_LOCKS.map(function (o) { return '<option value="' + o[0] + '"' + (+(s.lock != null ? s.lock : 15) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="notice" style="margin-top:14px">' + ic('info') + '<div><b>Máy chủ đang kiểm tra:</b> ai được vào trang quản trị; <b>công ty được giao</b> (dữ liệu công ty khác không gửi xuống máy); <b>phòng ban được xem</b> (chỉ nhận dữ liệu của phòng ban đó, không lưu được thay đổi); vai trò chỉ xem thì không lưu được; chỉ Quản trị hệ thống xóa được dữ liệu một công ty và sửa phân quyền. Mọi lần lưu, xóa, bị từ chối đều ghi nhật ký trên máy chủ.</div></div>' +
       '<div class="notice warn" style="margin-top:10px"><span style="color:#D93025">' + ic('info') + '</span><div><b style="color:#D93025">Giới hạn còn lại:</b> quyền xem từng tính năng trong <b>cùng một công ty</b> (ví dụ ẩn bảng lương với vai trò Nhân sự) mới áp ở giao diện. Người am hiểu kỹ thuật vẫn có thể đọc dữ liệu lương của công ty mình được giao. Chỉ giao công ty cho người được phép xem toàn bộ dữ liệu của công ty đó, hoặc giới hạn họ theo phòng ban.</div></div></div>';
@@ -27099,8 +27108,33 @@ if (f.view === 'cv') {
   };
 
   function pqNb(t) { return String(t).split(/(?<=[,.:]) /).map(function (x) { return ' <span style="white-space:nowrap">' + esc(x) + '</span>'; }).join(''); } // không ngắt giữa cụm từ
+  function pqTkBulkBarHtml(n) {
+    return n ? '<div class="anv-bar anv-bulk" style="margin-bottom:10px">' +
+      '<button type="button" class="btn btn-primary" data-act="pq-tk-reset-bulk">Đặt lại mật khẩu &amp; Gửi email (' + n + ')</button>' +
+      '<button type="button" class="btn" data-act="pq-tk-mail-bulk">Chỉ gửi hướng dẫn (' + n + ')</button>' +
+      '<button type="button" class="btn btn-danger-soft" data-act="pq-tk-del-bulk">Xóa đã chọn (' + n + ')</button>' +
+      '<button type="button" class="btn btn-sm" data-act="pq-tk-clear">Bỏ chọn (' + n + ')</button>' +
+      '</div>' : '';
+  }
+  function pqTkSyncUi() {
+    var s = pqS(), selMap = ps('pqtk', { sel: {} }).sel || {};
+    var eligible = s.users.filter(function (x) { return x.nv && !x.off; });
+    var n = eligible.filter(function (x) { return !!selMap[x.id]; }).length;
+    var tkAll = $('#pqTkSelAll');
+    if (tkAll) {
+      var cks = $$('.pq-tk-ck');
+      tkAll.checked = cks.length > 0 && cks.every(function (ck) { return ck.checked; });
+    }
+    var bar = $('#pqTkBulkBar');
+    if (bar) {
+      var h0 = bar.offsetHeight;
+      bar.innerHTML = pqTkBulkBarHtml(n);
+      var dh = bar.offsetHeight - h0;
+      if (dh && bar.getBoundingClientRect().top < 80) window.scrollBy(0, dh);
+    }
+  }
   function pqUsersHtmlSv() { // 0.8.1: tài khoản chung với ứng dụng nhân viên (máy chủ của đơn vị)
-    var s = pqS(), tk = SV.tk, me = SV.me || {};
+    var s = pqS(), tk = SV.tk, me = SV.me || {}, fTk = ps('pqtk', { sel: {} }), selMap = fTk.sel || {};
     function stt(x) {
       if (!x.nv) return '<span class="tag tag-bad">Chưa gắn nhân sự</span>';
       if (x.off) return '<span class="tag tag-bad">Đang khóa</span>';
@@ -27110,15 +27144,326 @@ if (f.view === 'cv') {
       return t.mk_doi ? '<span class="tag tag-warn">Chờ đổi mật khẩu lần đầu</span>' : '<span class="tag tag-ok">Hoạt động</span>';
     }
     function last(x) { var t = tk && x.nv && tk[x.nv]; return t && t.login_at ? svWhen(t.login_at) : 'Chưa đăng nhập'; }
-    var rows = '<tr><td class="l"><b>Quản trị hệ thống</b> <span class="tag tag-mute">Dự phòng</span>' + (me.du_phong ? ' <span class="tag tag-info">Đang dùng</span>' : '') + '<small>Tạo lúc cài đặt máy chủ, dùng khi không còn quản trị viên nào đăng nhập được</small></td><td>quantri</td><td><span class="tag tag-dom">Quản trị</span></td><td>Tất cả</td><td>Tất cả</td><td><span class="tag tag-ok">Hoạt động</span></td><td>–</td><td class="act">' + (me.du_phong ? '<button class="btn btn-sm" data-act="pq-pass">Đổi mật khẩu</button>' : '<span class="faint">Đổi ở trang Quản lý</span>') + '</td></tr>';
+    var eligible = s.users.filter(function (x) { return x.nv && !x.off; });
+    var selUsers = eligible.filter(function (x) { return !!selMap[x.id]; });
+    var allChecked = eligible.length > 0 && eligible.every(function (x) { return !!selMap[x.id]; });
+    var bulkBar = '<div id="pqTkBulkBar">' + pqTkBulkBarHtml(selUsers.length) + '</div>';
+    var rows = '<tr><td class="ck"></td><td class="l"><b>Quản trị hệ thống</b> <span class="tag tag-mute">Dự phòng</span>' + (me.du_phong ? ' <span class="tag tag-info">Đang dùng</span>' : '') + '<small>Tạo lúc cài đặt máy chủ, dùng khi không còn quản trị viên nào đăng nhập được</small></td><td>quantri</td><td><span class="tag tag-dom">Quản trị</span></td><td>Tất cả</td><td>Tất cả</td><td><span class="tag tag-ok">Hoạt động</span></td><td>–</td><td class="act">' + (me.du_phong ? '<button class="btn btn-sm" data-act="pq-pass">Đổi mật khẩu</button>' : '<span class="faint">Đổi ở trang Quản lý</span>') + '</td></tr>';
     rows += s.users.map(function (x) {
-      var r = pqRole(x.role);
-      return '<tr><td class="l"><b>' + esc(x.name) + '</b>' + (x.nv && x.nv === me.ma ? ' <span class="tag tag-info">Đang dùng</span>' : '') + (x.mau ? ' <span class="tag tag-mute">Mẫu</span>' : '') + '</td><td>' + esc(x.nv || x.user) + '</td><td>' + pqRoleTag(r, x) + '</td><td>' + esc(pqDvTxt(x)) + '</td><td>' + esc(x.pb && x.pb.length ? x.pb.join(', ') : 'Tất cả') + '</td>' +
+      var r = pqRole(x.role), canMail = !!(x.nv && !x.off);
+      return '<tr><td class="ck">' + (canMail ? '<input type="checkbox" class="pq-tk-ck" data-id="' + esc(x.id) + '"' + (selMap[x.id] ? ' checked' : '') + '>' : '') + '</td><td class="l"><b>' + esc(x.name) + '</b>' + (x.nv && x.nv === me.ma ? ' <span class="tag tag-info">Đang dùng</span>' : '') + (x.mau ? ' <span class="tag tag-mute">Mẫu</span>' : '') + '</td><td>' + esc(x.nv || x.user) + '</td><td>' + pqRoleTag(r, x) + '</td><td>' + esc(pqDvTxt(x)) + '</td><td>' + esc(x.pb && x.pb.length ? x.pb.join(', ') : 'Tất cả') + '</td>' +
         '<td>' + stt(x) + '</td><td>' + esc(last(x)) + '</td>' +
-        '<td class="act"><button class="btn btn-sm" data-act="pq-user" data-id="' + x.id + '">' + (x.nv ? 'Sửa' : 'Gắn nhân sự') + '</button>' + pqQxBtn(r, x) + (x.nv ? '<button class="btn btn-sm" data-act="pq-toggle" data-id="' + x.id + '">' + (x.off ? 'Mở khóa' : 'Khóa') + '</button>' : '') + '<button class="btn btn-sm btn-danger-ghost" data-act="pq-del" data-id="' + x.id + '">Xóa</button></td></tr>';
+        '<td class="act"><button class="btn btn-sm" data-act="pq-user" data-id="' + x.id + '">' + (x.nv ? 'Sửa' : 'Gắn nhân sự') + '</button>' + (canMail ? '<button class="btn btn-sm" data-act="pq-mail" data-id="' + x.id + '" title="Gửi email thông tin & hướng dẫn sử dụng">Gửi email</button>' : '') + pqQxBtn(r, x) + (x.nv ? '<button class="btn btn-sm" data-act="pq-toggle" data-id="' + x.id + '">' + (x.off ? 'Mở khóa' : 'Khóa') + '</button>' : '') + '<button class="btn btn-sm btn-danger-ghost" data-act="pq-del" data-id="' + x.id + '">Xóa</button></td></tr>';
     }).join('');
-    return '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl sv-tk"><thead><tr><th class="l">Họ và tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Công ty</th><th>Phòng ban</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    return bulkBar + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl sv-tk"><thead><tr><th class="ck"><input type="checkbox" id="pqTkSelAll"' + (allChecked ? ' checked' : '') + ' title="Chọn tất cả tài khoản đang hoạt động"></th><th class="l">Họ và tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Công ty</th><th>Phòng ban</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
       '<div class="link-row"><span class="faint" style="font-size:12.5px;align-self:center">Mật khẩu do quản trị viên đặt là mật khẩu tạm: người dùng phải đổi ở lần đăng nhập đầu. Quên mật khẩu: bấm Sửa → đặt mật khẩu mới.</span></div>' + pqAppAccHtml();
+  }
+  function pqFindEmp(code) {
+    var want = String(code || '').trim().toUpperCase(), found = null;
+    if (!want) return null;
+    pqAllUnits().some(function (u) {
+      return ((u.data && u.data.NV) || []).some(function (e) {
+        if (String(e['Mã NV'] || '').trim().toUpperCase() === want) { found = { u: u, e: e }; return true; }
+        return false;
+      });
+    });
+    return found;
+  }
+  function pqSendAdminEmails(items, onDone, kind) {
+    if (typeof SV === 'undefined' || !SV) { toast('Gửi email tự động chỉ có ở bản đầy đủ', 'info'); return; }
+    var hasMail = [], noMail = [];
+    (items || []).forEach(function (it) {
+      var emp = it.e ? it : Object.assign({}, it, pqFindEmp(it.id) || {});
+      var em = typeof anvEmpEmail === 'function' ? anvEmpEmail(emp.e) : '';
+      if (em) hasMail.push({ item: emp, to: em });
+      else noMail.push(emp);
+    });
+    if (!hasMail.length) {
+      toast('Chưa có email hợp lệ trong hồ sơ nhân sự', 'err', 'Bổ sung Email công ty hoặc Email cá nhân ở Danh sách nhân sự.');
+      return;
+    }
+    mailLoad().then(function (c) {
+      if (!c || !c.on) {
+        var mm = modal('Chưa thiết lập gửi email tự động', '', '<p>Chưa gửi được email vì chưa cấu hình Resend. ' + (c && c.admin ? 'Thiết lập tại <b>Quản lý Email → Email gửi đi &amp; Luồng</b> rồi bấm gửi lại.' : 'Nhờ tài khoản Quản trị hệ thống thiết lập ở <b>Quản lý Email</b>.') + '</p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Để sau</button>' + (c && c.admin ? '<button class="btn btn-primary" id="pqMlGo">Mở Quản lý Email</button>' : '') + '</div>', true);
+        var g = $('#pqMlGo', mm); if (g) g.addEventListener('click', function () { mm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); }); mailOpenHub('cfg'); });
+        return;
+      }
+      var st = qtMailStore();
+      var defId = kind === 'reset' ? st.defReset : (kind === 'guide' ? st.defGuide : st.defNew);
+      var curTpl = st.list.filter(function (x) { return x.id === defId; })[0] || st.list[0];
+      var senders = (c && Array.isArray(c.senders)) ? c.senders : [];
+      var flowSnd = mailFlowSender('quantri', c);
+      var senderField = senders.length > 1
+        ? ('<div class="field" style="margin-bottom:10px"><label for="qmSndSel">Gửi từ địa chỉ email</label><select class="input" id="qmSndSel">' + senders.map(function (s) { return '<option value="' + esc(s.id) + '"' + (flowSnd && s.id === flowSnd.id ? ' selected' : '') + '>' + esc((s.label ? s.label + ' — ' : '') + (s.name ? s.name + ' <' + s.from + '>' : s.from)) + '</option>'; }).join('') + '</select></div>')
+        : (flowSnd ? ('<p class="faint" style="font-size:12px;margin:0 0 10px">Gửi từ: <b>' + esc(flowSnd.name ? flowSnd.name + ' <' + flowSnd.from + '>' : flowSnd.from) + '</b></p>') : '');
+      var recSummary = hasMail.length === 1
+        ? ('Người nhận: ' + (hasMail[0].item.name || hasMail[0].item.id) + ' (' + hasMail[0].to + ')')
+        : ('Gửi tới ' + hasMail.length + ' tài khoản quản trị' + (noMail.length ? ' (bỏ qua ' + noMail.length + ' người chưa có email)' : ''));
+      var pm = modal('Gửi email tài khoản Trang Quản trị', recSummary,
+        senderField +
+        '<div class="field" style="margin-bottom:10px"><label for="qmTplSel">Mẫu email</label><select class="input" id="qmTplSel">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === curTpl.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field" style="margin-bottom:10px"><label for="qmSubj">Tiêu đề thư</label><input class="input" id="qmSubj" value="' + esc(curTpl.subject) + '"></div>' +
+        '<div class="field" style="margin-bottom:8px"><label for="qmBody">Nội dung thư <span class="faint">(tùy biến nhanh trước khi gửi)</span></label><textarea class="input" id="qmBody" rows="12" style="font-size:13px;line-height:1.5">' + esc(curTpl.body) + '</textarea></div>' +
+        '<p class="faint" style="font-size:12px;margin:0 0 8px">Biến tự động: <span class="mono">{{ten}}</span>, <span class="mono">{{ma_nv}}</span>, <span class="mono">{{mat_khau}}</span>, <span class="mono">{{vai_tro}}</span>, <span class="mono">{{cong_ty}}</span>, <span class="mono">{{phong_ban}}</span>, <span class="mono">{{link_qt}}</span>, <span class="mono">{{link_app}}</span>, <span class="mono">{{link_hd}}</span>, <span class="mono">{{huong_dan}}</span>.</p>' +
+        '<details id="qmPrevBox" style="margin-bottom:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-2)"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">Xem trước nội dung gửi cho ' + esc(hasMail[0].item.name || hasMail[0].item.id) + '</summary><div id="qmPrevSubj" style="font-weight:700;font-size:13px;margin:8px 0 4px"></div><pre id="qmPrevBody" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.55;max-height:220px;overflow:auto"></pre></details>' +
+        '<div class="link-row" style="justify-content:space-between;align-items:center;gap:8px"><button type="button" class="btn btn-sm" id="qmTplEdit">Quản lý mẫu lâu dài</button><div style="display:flex;gap:8px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="qmGo">Gửi ngay (' + hasMail.length + ' email)</button></div></div>', true);
+      var sel = $('#qmTplSel', pm), sj = $('#qmSubj', pm), bd = $('#qmBody', pm), sndSel = $('#qmSndSel', pm);
+      function refreshPrev() {
+        var r = qtMailRender({ subject: sj.value, body: bd.value }, hasMail[0].item);
+        var psj = $('#qmPrevSubj', pm), pbd = $('#qmPrevBody', pm);
+        if (psj) psj.textContent = r.subject;
+        if (pbd) pbd.textContent = r.text;
+      }
+      refreshPrev();
+      sel.addEventListener('change', function () {
+        var found = st.list.filter(function (x) { return x.id === sel.value; })[0];
+        if (found) { sj.value = found.subject; bd.value = found.body; refreshPrev(); }
+      });
+      sj.addEventListener('input', refreshPrev);
+      bd.addEventListener('input', refreshPrev);
+      $('#qmTplEdit', pm).addEventListener('click', function () {
+        pm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); });
+        mailOpenHub('qt');
+      });
+      $('#qmGo', pm).addEventListener('click', function () {
+        var chosen = { subject: sj.value.trim(), body: bd.value };
+        var chosenSenderId = sndSel ? sndSel.value : (flowSnd ? flowSnd.id : '');
+        if (!chosen.subject || !chosen.body.trim()) { toast('Thiếu tiêu đề hoặc nội dung thư', 'err'); return; }
+        pm.close();
+        var b = busy('Đang gửi email tài khoản quản trị (0/' + hasMail.length + ')…'), sent = [], failed = [];
+        var batchId = 'qt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var uName = hasMail[0].item.u ? hasMail[0].item.u.name : '';
+        var batchTitle = 'Gửi tài khoản Trang Quản trị (' + items.length + ' người)';
+        var batchPrep = svApi('email-batch', {
+          batchId: batchId,
+          loai: 'quantri',
+          tieuDe: batchTitle,
+          cty: uName,
+          tong: items.length,
+          skips: noMail.map(function (x) { return { empId: x.id, empName: x.name || x.id, reason: 'Chưa có email trong hồ sơ' }; })
+        }).catch(function () { return null; });
+        var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+        hasMail.reduce(function (p, it, idx) {
+          return p.then(function () {
+            var bEl = $('.busy-t'); if (bEl) bEl.textContent = 'Đang gửi email tài khoản quản trị (' + (idx + 1) + '/' + hasMail.length + ')…';
+            var msg = qtMailRender(chosen, it.item);
+            return mailSend(it.to, msg.subject, msg.text, {
+              batchId: batchId,
+              batchTitle: batchTitle,
+              loai: 'quantri',
+              senderId: chosenSenderId,
+              cty: it.item.u ? it.item.u.name : uName,
+              empId: it.item.id,
+              empName: it.item.name || it.item.id
+            }).then(function (j) {
+              if (j && j.ok) sent.push(it);
+              else failed.push({ it: it, err: (j && j.loi) || 'Lỗi gửi email' });
+            }, function (er) {
+              failed.push({ it: it, err: (er && er.message) || 'Lỗi kết nối' });
+            }).then(function () {
+              return idx < hasMail.length - 1 ? wait(550) : null;
+            });
+          });
+        }, batchPrep).then(function () {
+          b.done();
+          if (sent.length) log('Gửi email tài khoản quản trị cho ' + sent.length + ' nhân sự (' + sent.map(function (s) { return s.item.id; }).slice(0, 10).join(', ') + (sent.length > 10 ? '…' : '') + ')');
+          if (!failed.length && !noMail.length) {
+            toast('Đã gửi ' + sent.length + ' email tài khoản quản trị', 'ok', sent.length === 1 ? 'Đã gửi tới ' + sent[0].to : '');
+          } else {
+            var desc = [];
+            if (noMail.length) desc.push('<p><b>Chưa có email (' + noMail.length + '):</b> ' + esc(noMail.map(function (x) { return (x.name || x.id) + ' (' + x.id + ')'; }).join(', ')) + '</p>');
+            if (failed.length) desc.push('<p><b>Gửi lỗi (' + failed.length + '):</b> ' + esc(failed.map(function (f) { return f.it.item.id + ' – ' + f.err; }).join('; ')) + '</p>');
+            var rm = modal('Kết quả gửi email tài khoản quản trị', 'Đã gửi thành công ' + sent.length + '/' + items.length + ' nhân sự', desc.join('') + '<div class="link-row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn" id="qmLogGo">Xem lịch sử gửi</button><button class="btn btn-primary" data-close>Đóng</button></div>', true);
+            var lg = $('#qmLogGo', rm); if (lg) lg.addEventListener('click', function () { rm.close(); $$('.modal-bg').forEach(function (el) { el.remove(); }); go('emaillog'); });
+          }
+          if (onDone) onDone(sent.length, failed.length);
+        });
+      });
+    });
+  }
+  ACTS['pq-go-qtmail'] = function (a, id, ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    mailOpenHub('qt');
+  };
+  ACTS['pq-mail'] = function (a, id) {
+    if (!pqOnlyAdmin()) return;
+    var x = pqUser(id); if (!x || !x.nv) return;
+    var r = pqRole(x.role);
+    var emp = pqFindEmp(x.nv) || { u: pqAllUnits()[0] || null, e: null };
+    pqSendAdminEmails([{
+      u: emp.u,
+      e: emp.e,
+      id: x.nv,
+      name: x.name,
+      role: x.role,
+      roleObj: r,
+      dv: x.dv,
+      pb: x.pb,
+      pw: ''
+    }], null, 'guide');
+  };
+  function pqGenTempPw() {
+    var up = 'ABCDEFGHJKLMNPQRSTUVWXYZ', lo = 'abcdefghijkmnpqrstuvwxyz', dg = '23456789', all = up + lo + dg;
+    var arr = [up[Math.floor(Math.random() * up.length)], lo[Math.floor(Math.random() * lo.length)], dg[Math.floor(Math.random() * dg.length)]];
+    while (arr.length < 8) arr.push(all[Math.floor(Math.random() * all.length)]);
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr.join('');
+  }
+  function pqOpenResetModal(list, title, onDone) {
+    if (!list || !list.length) return;
+    var chips = list.map(function (x) {
+      return '<span class="pq-app-chip"><b>' + esc(x.name || x.nv) + '</b><small>' + esc(x.nv) + '</small></span>';
+    }).join('');
+    var body = '<div class="pq-app-list" style="margin-bottom:12px">' + chips + '</div>' +
+      '<div class="anv-pwo">' +
+        '<label class="radio"><input type="radio" name="pqRMode" value="auto" checked> Tự động tạo mật khẩu tạm ngẫu nhiên riêng cho từng người <span class="faint">(khuyên dùng)</span></label>' +
+        '<label class="radio"><input type="radio" name="pqRMode" value="same"> Tự nhập 1 mật khẩu tạm chung cho cả nhóm</label>' +
+        '<div id="pqRSameBox" style="display:none;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+          '<div class="field"><label for="pqRP1">Mật khẩu tạm * (từ 8 ký tự, có chữ và số)</label><input class="input" id="pqRP1" type="password" autocomplete="new-password"></div>' +
+          '<div class="field"><label for="pqRP2">Nhập lại mật khẩu</label><input class="input" id="pqRP2" type="password" autocomplete="new-password"></div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Mật khẩu cũ của các tài khoản này sẽ được thay bằng mật khẩu tạm mới. Sau khi lưu, bạn có thể xem danh sách mật khẩu mới và bấm <b>Gửi email</b> kèm mật khẩu mới ngay.</p>' +
+      '<p id="pqRMsg" class="tl-msg"></p>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="pqROk">Đặt lại mật khẩu (' + list.length + ')</button></div>';
+    var m = modal(title || 'Đặt lại mật khẩu tạm', list.length + ' tài khoản quản trị', body, true);
+    var sameBox = $('#pqRSameBox', m);
+    sameBox.style.display = 'none';
+    $$('[name="pqRMode"]', m).forEach(function (r) {
+      r.addEventListener('change', function () {
+        sameBox.style.display = (r.value === 'same' && r.checked) ? 'grid' : 'none';
+        if (r.value === 'same' && r.checked) $('#pqRP1', m).focus();
+      });
+    });
+    $('#pqROk', m).addEventListener('click', function () {
+      var mode = ($('[name="pqRMode"]:checked', m) || {}).value || 'auto';
+      var samePw = '';
+      var msg = $('#pqRMsg', m);
+      if (mode === 'same') {
+        var p1 = $('#pqRP1', m).value, p2 = $('#pqRP2', m).value;
+        var bad = pqPwBad(p1, p2);
+        if (bad) { msg.textContent = bad; return; }
+        samePw = p1;
+      }
+      var btn = this, closeBtn = $('[data-close]', m);
+      btn.disabled = true; if (closeBtn) closeBtn.disabled = true; msg.textContent = '';
+      var resetItems = [], errs = [], chain = Promise.resolve();
+      list.forEach(function (x, i) {
+        chain = chain.then(function () {
+          btn.textContent = 'Đang đặt lại (' + (i + 1) + '/' + list.length + ')…';
+          var pw = mode === 'same' ? samePw : pqGenTempPw();
+          var r = pqRole(x.role);
+          return svTkPush(x, r, pw).then(function () {
+            var emp = pqFindEmp(x.nv) || { u: pqAllUnits()[0] || null, e: null };
+            resetItems.push({ u: emp.u, e: emp.e, id: x.nv, name: x.name, role: x.role, roleObj: r, dv: x.dv, pb: x.pb, pw: pw });
+          }, function (er) {
+            errs.push((x.nv || x.name) + ': ' + ((er && er.message) || 'Lỗi'));
+          });
+        });
+      });
+      chain.then(function () {
+        m.close();
+        if (resetItems.length) {
+          log('Phân quyền: đặt lại mật khẩu tạm cho ' + resetItems.length + ' tài khoản (' + resetItems.map(function (it) { return it.id; }).slice(0, 10).join(', ') + (resetItems.length > 10 ? '…' : '') + ')');
+          render();
+          if (onDone) onDone(resetItems);
+          pqAccBox(resetItems, 'Đã đặt lại mật khẩu cho ' + resetItems.length + ' tài khoản', 'reset');
+        }
+        if (errs.length) toast('Có ' + errs.length + ' tài khoản chưa đặt lại được mật khẩu', 'err', errs.slice(0, 3).join('; '));
+      });
+    });
+  }
+  ACTS['pq-tk-clear'] = function () {
+    ps('pqtk', { sel: {} }).sel = {};
+    $$('.pq-tk-ck').forEach(function (ck) { ck.checked = false; });
+    var tkAll = $('#pqTkSelAll'); if (tkAll) tkAll.checked = false;
+    pqTkSyncUi();
+  };
+  ACTS['pq-tk-reset-bulk'] = function () {
+    if (!pqOnlyAdmin()) return;
+    var s = pqS(), selMap = ps('pqtk', { sel: {} }).sel || {};
+    var list = s.users.filter(function (x) { return x.nv && !x.off && !!selMap[x.id]; });
+    if (!list.length) { toast('Chưa chọn tài khoản nào', 'warn'); return; }
+    pqOpenResetModal(list, 'Đặt lại mật khẩu & Gửi email hàng loạt', function () {
+      ps('pqtk', { sel: {} }).sel = {};
+    });
+  };
+  ACTS['pq-tk-del-bulk'] = function () {
+    if (!pqOnlyAdmin()) return;
+    var s = pqS(), selMap = ps('pqtk', { sel: {} }).sel || {};
+    var rawList = s.users.filter(function (x) { return !!selMap[x.id]; });
+    if (!rawList.length) { toast('Chưa chọn tài khoản nào', 'warn'); return; }
+    var meMa = SV && SV.me ? SV.me.ma : '';
+    var list = rawList.filter(function (x) { return !(x.nv && x.nv === meMa); });
+    if (!list.length) { toast('Không thể xóa tài khoản đang đăng nhập', 'warn'); return; }
+    var skipSelf = rawList.length - list.length;
+    var names = list.slice(0, 8).map(function (x) { return (x.name || x.nv || x.user) + ' (' + (x.nv || x.user) + ')'; }).join(', ') + (list.length > 8 ? '…' : '');
+    var m = modal('Xóa ' + list.length + ' tài khoản quản trị?', 'Không ảnh hưởng dữ liệu nhân sự',
+      '<p>Các tài khoản sau sẽ bị xóa quyền vào Trang Quản trị (vẫn dùng App nhân viên bằng mã PIN): <b>' + esc(names) + '</b>.</p>' +
+      (skipSelf ? '<p class="faint">Đã tự động bỏ qua tài khoản đang đăng nhập của bạn.</p>' : '') +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-danger" id="pqDBulkOk">Xóa ' + list.length + ' tài khoản</button></div>', true);
+    $('#pqDBulkOk', m).addEventListener('click', function () {
+      var btn = this, closeBtn = $('[data-close]', m);
+      btn.disabled = true; if (closeBtn) closeBtn.disabled = true;
+      var okN = 0, errs = [], chain = Promise.resolve();
+      list.forEach(function (x, i) {
+        chain = chain.then(function () {
+          btn.textContent = 'Đang xóa (' + (i + 1) + '/' + list.length + ')…';
+          return (x.nv ? svTkPush(Object.assign({}, x, { off: true }), null, '') : Promise.resolve()).then(function () {
+            s.users = s.users.filter(function (o) { return o !== x; });
+            delete selMap[x.id];
+            okN++;
+          }, function (er) {
+            errs.push((x.nv || x.user) + ': ' + ((er && er.message) || 'Lỗi'));
+          });
+        });
+      });
+      chain.then(function () {
+        if (okN) {
+          pqRaw();
+          log('Phân quyền: xóa hàng loạt ' + okN + ' tài khoản quản trị');
+        }
+        m.close(); render();
+        if (errs.length) toast('Đã xóa ' + okN + '/' + list.length + ' tài khoản (' + errs.length + ' lỗi)', okN ? 'warn' : 'err', errs.slice(0, 3).join('; '));
+        else toast('Đã xóa ' + okN + ' tài khoản quản trị', 'ok');
+      });
+    });
+  };
+  ACTS['pq-tk-mail-bulk'] = function () {
+    if (!pqOnlyAdmin()) return;
+    var s = pqS(), selMap = ps('pqtk', { sel: {} }).sel || {};
+    var list = s.users.filter(function (x) { return x.nv && !x.off && !!selMap[x.id]; });
+    if (!list.length) { toast('Chưa chọn tài khoản nào', 'warn'); return; }
+    var items = list.map(function (x) {
+      var emp = pqFindEmp(x.nv) || { u: pqAllUnits()[0] || null, e: null };
+      return { u: emp.u, e: emp.e, id: x.nv, name: x.name, role: x.role, roleObj: pqRole(x.role), dv: x.dv, pb: x.pb, pw: '' };
+    });
+    pqSendAdminEmails(items, function (sentCount) {
+      if (sentCount) { ps('pqtk', { sel: {} }).sel = {}; render(); }
+    }, 'guide');
+  };
+  function pqAccBox(items, title, kind) {
+    if (!items || !items.length) return;
+    var mailN = items.filter(function (it) {
+      var emp = it.e ? it : Object.assign({}, it, pqFindEmp(it.id) || {});
+      return typeof anvEmpEmail === 'function' && !!anvEmpEmail(emp.e);
+    }).length;
+    var mailBtn = (typeof SV !== 'undefined' && SV)
+      ? '<button class="btn btn-primary" id="pqAccMail"' + (mailN ? '' : ' disabled title="Chưa có email trong hồ sơ nhân sự"') + '>' + (items.length > 1 ? 'Gửi email (' + mailN + '/' + items.length + ')' : 'Gửi qua email') + '</button>'
+      : '';
+    var m = modal(title, 'Mật khẩu tạm chỉ hiện một lần – bấm Gửi email để tùy biến nội dung & gửi ngay',
+      '<div class="notice warn" style="margin-bottom:10px">' + ic('info') + '<div>Đóng cửa sổ này là <b>không xem lại được</b> mật khẩu tạm. Người dùng đăng nhập Trang Quản trị (<span class="mono">/quan-tri</span>) hoặc App nhân viên bằng <b>Mã NV</b> và mật khẩu tạm này, sau đó đổi mật khẩu riêng.</div></div>' +
+      '<div class="anv-pins">' + items.map(function (it) {
+        var rName = (it.roleObj && it.roleObj.t) || it.roleName || '';
+        return '<div><b>' + esc(it.name || it.id) + (rName ? ' <small class="faint">(' + esc(rName) + ')</small>' : '') + '</b><span class="mono">' + esc(it.id) + '</span><em class="mono" style="font-size:13px;letter-spacing:0">' + esc(it.pw || '') + '</em></div>';
+      }).join('') + '</div>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:14px">' + mailBtn + '<button class="btn ' + (mailBtn ? '' : 'btn-primary') + '" data-close>Đã lưu, đóng</button></div>');
+    var mb = $('#pqAccMail', m);
+    if (mb) mb.addEventListener('click', function () {
+      pqSendAdminEmails(items, function (sentCount, failCount) {
+        if (sentCount && !failCount) { mb.disabled = true; mb.textContent = 'Đã gửi (' + sentCount + ')'; }
+      }, kind);
+    });
   }
   function pqUsersHtml() {
     if (SV) return pqUsersHtmlSv();
@@ -27137,14 +27482,68 @@ if (f.view === 'cv') {
   function pqQxBtn(r, x) { return r && !r.sys ? '<button class="btn btn-sm" data-act="pq-qx" data-id="' + x.id + '">Phân quyền chi tiết</button>' : ''; }
   function pqByNv(code) { code = String(code || '').toUpperCase(); return code ? pqS().users.filter(function (x) { return x.nv && String(x.nv).toUpperCase() === code; })[0] || null : null; }
   /* 25/11/2026 (1.0.5, anh): tab Tài khoản hiện cả tài khoản ứng dụng nhân viên đã cấp (chưa có vai trò quản trị) – gán vai trò ngay tại đây */
+  function pqAppAccRows() {
+    if (typeof anvRows !== 'function') return [];
+    return anvRows(pqAllUnits()).filter(function (r) { return r.st !== 'off' && !pqByNv(r.id); });
+  }
+  function pqAppBulkBarHtml(n) {
+    return n ? '<div class="anv-bar anv-bulk"><button type="button" class="btn btn-primary" data-act="pq-gan-bulk">Gán vai trò cho ' + n + ' người đã chọn</button><button type="button" class="btn btn-sm" data-act="pq-app-clear">Bỏ chọn (' + n + ')</button></div>' : '';
+  }
+  function pqAppSyncUi() {
+    var selMap = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }).sel || {};
+    var n = pqAppAccRows().filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; }).length;
+    var appAll = $('#pqAppSelAll');
+    if (appAll) {
+      var cks = $$('.pq-app-ck');
+      appAll.checked = cks.length > 0 && cks.every(function (ck) { return ck.checked; });
+    }
+    var bar = $('#pqAppBulkBar');
+    if (bar) {
+      var h0 = bar.offsetHeight;
+      bar.innerHTML = pqAppBulkBarHtml(n);
+      var dh = bar.offsetHeight - h0;
+      if (dh && bar.getBoundingClientRect().top < 80) window.scrollBy(0, dh);
+    }
+  }
   function pqAppAccHtml() {
     if (typeof anvRows !== 'function') return '';
-    var us = pqAllUnits(), rows = anvRows(us).filter(function (r) { return r.st !== 'off' && !pqByNv(r.id); }), multi = us.length > 1;
+    var us = pqAllUnits(), allRows = pqAppAccRows(), multi = us.length > 1;
     if (typeof anvFetch === 'function') anvFetch();
-    var head = '<div class="pq-sec"><h3>Tài khoản ứng dụng nhân viên đã cấp <span class="tag tag-mute">' + rows.length + '</span></h3><p class="faint">Những người dưới đây chỉ dùng ứng dụng nhân viên (chấm công, đơn, công, lương của mình), chưa vào được trang quản trị. Bấm <b>Gán vai trò</b> để cấp quyền quản trị' + (SV ? ' – người đó đăng nhập bằng Mã nhân viên và mật khẩu tạm anh chị đặt' : ' (bản dùng thử: tạo tài khoản đăng nhập phần mềm cho người đó)') + '. Cấp, khóa tài khoản ứng dụng ở mục <a href="#appnv">Ứng dụng nhân viên</a>.</p></div>';
-    if (!rows.length) return head + '<div class="card card-pad"><p class="muted" style="margin:0">' + (us.some(function (u) { return wfOn(u) || u.source === 'sample'; }) ? 'Chưa có tài khoản ứng dụng nhân viên nào khác, hoặc đang tải trạng thái từ máy chủ…' : 'Chưa kết nối máy chủ chấm công, ứng dụng nhân viên.') + '</p></div>';
-    return head + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl"><thead><tr><th class="l">Họ và tên</th><th>Mã NV</th><th>Phòng ban</th>' + (multi ? '<th>Công ty</th>' : '') + '<th>Ứng dụng nhân viên</th><th>Vai trò quản trị</th><th>Thao tác</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td class="l"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b></td><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(r.u.name)) + '</td>' : '') + '<td>' + (r.st === 'lock' ? '<span class="tag tag-mute">Đã khóa</span>' : '<span class="tag tag-ok">Đang dùng</span>') + '</td><td><span class="faint">Chỉ dùng ứng dụng</span></td><td class="act"><button class="btn btn-sm btn-primary" data-act="pq-gan" data-id="' + r.u.id + '|' + esc(r.id) + '">Gán vai trò</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var head = '<div class="pq-sec"><h3>Tài khoản ứng dụng nhân viên đã cấp <span class="tag tag-mute">' + allRows.length + '</span></h3><p class="faint">Những người dưới đây chỉ dùng ứng dụng nhân viên (chấm công, đơn, công, lương của mình), chưa vào được trang quản trị. Bấm <b>Gán vai trò</b> hoặc tích chọn nhiều người để cấp quyền quản trị hàng loạt' + (SV ? ' – người đó đăng nhập bằng Mã nhân viên và mật khẩu tạm anh chị đặt' : ' (bản dùng thử: tạo tài khoản đăng nhập phần mềm cho người đó)') + '. Cấp, khóa tài khoản ứng dụng ở mục <a href="#appnv">Ứng dụng nhân viên</a>.</p></div>';
+    if (!allRows.length) return head + '<div class="card card-pad"><p class="muted" style="margin:0">' + (us.some(function (u) { return wfOn(u) || u.source === 'sample'; }) ? 'Chưa có tài khoản ứng dụng nhân viên nào khác, hoặc đang tải trạng thái từ máy chủ…' : 'Chưa kết nối máy chủ chấm công, ứng dụng nhân viên.') + '</p></div>';
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }), selMap = f.sel || {};
+    var q = HR.stripAcc(f.q || '').toLowerCase().trim();
+    var rows = allRows.filter(function (r) {
+      if (f.co && r.u.id !== f.co) return false;
+      if (f.pb && !pbIs(r.e['Phòng ban'] || '', f.pb)) return false;
+      if (f.st === 'on' && r.st === 'lock') return false;
+      if (f.st === 'lock' && r.st !== 'lock') return false;
+      if (q) {
+        var hay = HR.stripAcc((r.e['Họ và tên'] || '') + ' ' + r.id + ' ' + (r.e['Phòng ban'] || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    var pbs = allRows.filter(function (r) { return !f.co || r.u.id === f.co; }).map(function (r) { return r.e['Phòng ban'] || ''; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
+    pbs = typeof pbOpt === 'function' ? pbOpt(pbs) : pbs;
+    var selOpt = function (id, lab, opts, v) { return '<select class="input" id="' + id + '" aria-label="' + lab + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var hasFlt = !!(f.q || f.co || f.pb || (f.st && f.st !== 'all'));
+    var fltBar = '<div class="anv-bar pq-app-bar">' +
+      '<input class="input" id="pqAppQ" placeholder="Tìm họ tên, mã NV, phòng ban…" value="' + esc(f.q || '') + '">' +
+      (multi ? selOpt('pqAppCo', 'Công ty', [['', 'Tất cả công ty']].concat(us.map(function (u) { return [u.id, shortUnit(u.name)]; })), f.co || '') : '') +
+      selOpt('pqAppPb', 'Phòng ban', [['', 'Tất cả phòng ban']].concat(pbs.map(function (x) { return [x, typeof pbLbl === 'function' ? pbLbl(x) : x]; })), f.pb || '') +
+      selOpt('pqAppSt', 'Trạng thái ứng dụng', [['all', 'Tất cả trạng thái'], ['on', 'Đang dùng'], ['lock', 'Đã khóa']], f.st || 'all') +
+      (hasFlt ? '<button type="button" class="btn btn-sm" data-act="pq-app-reset">Xóa lọc</button><span class="faint" style="font-size:12.5px">Đang hiện <b>' + rows.length + '</b> / ' + allRows.length + '</span>' : '') +
+      '</div>';
+    var selRows = allRows.filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    var bulkBar = '<div id="pqAppBulkBar">' + pqAppBulkBarHtml(selRows.length) + '</div>';
+    if (!rows.length) return head + fltBar + bulkBar + '<div class="card card-pad"><p class="muted" style="margin:0">Không tìm thấy nhân sự nào phù hợp bộ lọc. <button type="button" class="lnk-btn" data-act="pq-app-reset">Xóa bộ lọc</button></p></div>';
+    var allChecked = rows.length > 0 && rows.every(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    return head + fltBar + bulkBar + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl"><thead><tr><th class="ck"><input type="checkbox" id="pqAppSelAll"' + (allChecked ? ' checked' : '') + ' title="Chọn tất cả nhân sự đang hiển thị"></th><th class="l">Họ và tên</th><th>Mã NV</th><th>Phòng ban</th>' + (multi ? '<th>Công ty</th>' : '') + '<th>Ứng dụng nhân viên</th><th>Vai trò quản trị</th><th>Thao tác</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var key = r.u.id + '|' + r.id;
+        return '<tr><td class="ck"><input type="checkbox" class="pq-app-ck" data-key="' + esc(key) + '"' + (selMap[key] ? ' checked' : '') + '></td><td class="l"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b></td><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(r.u.name)) + '</td>' : '') + '<td>' + (r.st === 'lock' ? '<span class="tag tag-mute">Đã khóa</span>' : '<span class="tag tag-ok">Đang dùng</span>') + '</td><td><span class="faint">Chỉ dùng ứng dụng</span></td><td class="act"><button class="btn btn-sm btn-primary" data-act="pq-gan" data-id="' + esc(key) + '">Gán vai trò</button></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
   }
   function pqRolesHtml() {
     var s = pqS(), mods = pqMods(), gName = {}; GROUPS.forEach(function (g) { gName[g.id] = g.t; });
@@ -27170,6 +27569,47 @@ if (f.view === 'cv') {
       else if (t.getAttribute('data-a')) { r.a = r.a || {}; if (t.checked) r.a[t.getAttribute('data-a')] = 1; else if (t.getAttribute('data-a') === 'xc') r.a.xc = 0; else delete r.a[t.getAttribute('data-a')]; }
       else if (t.getAttribute('data-pb')) r.pb = t.checked ? 1 : 0;
       pqRaw(); log('Phân quyền: sửa quyền vai trò ' + r.t);
+    });
+    [['pqAppCo', 'co'], ['pqAppPb', 'pb'], ['pqAppSt', 'st']].forEach(function (m) {
+      var el = $('#' + m[0]); if (!el) return;
+      el.addEventListener('change', function () { ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} })[m[1]] = el.value; if (m[0] === 'pqAppCo') PS.pqapp.pb = ''; render(); });
+    });
+    var appQ = $('#pqAppQ'); if (appQ) {
+      var tApp = 0;
+      appQ.addEventListener('input', function () {
+        clearTimeout(tApp);
+        tApp = setTimeout(function () {
+          ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }).q = appQ.value;
+          var pos = appQ.selectionStart; render();
+          var q2 = $('#pqAppQ'); if (q2) { q2.focus(); try { q2.selectionStart = q2.selectionEnd = pos; } catch (er) { } }
+        }, 200);
+      });
+    }
+    var appAll = $('#pqAppSelAll');
+    if (appAll) appAll.addEventListener('change', function () {
+      var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
+      $$('.pq-app-ck').forEach(function (ck) { ck.checked = appAll.checked; var k = ck.getAttribute('data-key'); if (appAll.checked) f.sel[k] = true; else delete f.sel[k]; });
+      pqAppSyncUi();
+    });
+    $$('.pq-app-ck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
+        var k = ck.getAttribute('data-key'); if (ck.checked) f.sel[k] = true; else delete f.sel[k];
+        pqAppSyncUi();
+      });
+    });
+    var tkAll = $('#pqTkSelAll');
+    if (tkAll) tkAll.addEventListener('change', function () {
+      var fTk = ps('pqtk', { sel: {} }); fTk.sel = fTk.sel || {};
+      $$('.pq-tk-ck').forEach(function (ck) { ck.checked = tkAll.checked; var id = ck.getAttribute('data-id'); if (tkAll.checked) fTk.sel[id] = true; else delete fTk.sel[id]; });
+      pqTkSyncUi();
+    });
+    $$('.pq-tk-ck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        var fTk = ps('pqtk', { sel: {} }); fTk.sel = fTk.sel || {};
+        var id = ck.getAttribute('data-id'); if (ck.checked) fTk.sel[id] = true; else delete fTk.sel[id];
+        pqTkSyncUi();
+      });
     });
   };
   function pqOnlyAdmin() { if (pqAdmin()) return true; toast('Chỉ tài khoản quản trị mới làm được việc này', 'warn'); return false; }
@@ -27245,6 +27685,7 @@ if (f.view === 'cv') {
       '<div class="field"><label for="pqP1">' + (needPw ? 'Mật khẩu tạm * (từ 8 ký tự, có chữ và số)' : 'Đặt lại mật khẩu (để trống nếu giữ nguyên)') + '</label><input class="input" id="pqP1" type="password" autocomplete="new-password"></div>' +
       '<div class="field"><label for="pqP2">Nhập lại mật khẩu</label><input class="input" id="pqP2" type="password" autocomplete="new-password"></div></div>' +
       '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Báo mật khẩu tạm riêng cho người đó. Ở lần đăng nhập đầu (trên ứng dụng hoặc trang quản trị), họ phải đặt mật khẩu của riêng mình.</p>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer"><input type="checkbox" id="pqSendMail"' + (needPw ? ' checked' : '') + '> <span>Mở hộp thoại gửi email thông tin đăng nhập &amp; hướng dẫn sau khi lưu <small id="pqSendMailHint" class="faint"></small></span></label>' +
       '<p id="pqUMsg" class="tl-msg"></p><div id="pqQxH" class="pq-qxh"></div><div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn" id="pqUQx">Lưu và chỉnh quyền chi tiết</button><button class="btn btn-primary" id="pqUOk">' + (unlock ? 'Mở khóa' : x ? 'Lưu thay đổi' : 'Tạo tài khoản') + '</button></div>';
     var m = modal(x ? (unlock ? 'Mở khóa tài khoản' : 'Sửa tài khoản') : 'Thêm tài khoản', x ? (x.nv || x.user) : 'Tài khoản chung: ứng dụng nhân viên và trang quản trị', body);
     function dvSel() { var all = $('#pqDv input[value=all]', m).checked; return all ? null : $$('#pqDv input:checked', m).map(function (i) { return i.value; }); }
@@ -27257,7 +27698,17 @@ if (f.view === 'cv') {
     $('#pqDv', m).addEventListener('change', function (ev) { var t = ev.target; if (t.value === 'all' && t.checked) $$('#pqDv input', m).forEach(function (i) { if (i.value !== 'all') i.checked = false; }); else if (t.checked) $('#pqDv input[value=all]', m).checked = false; if (!$$('#pqDv input:checked', m).length) $('#pqDv input[value=all]', m).checked = true; drawPb(); });
     $('#pqPb', m).addEventListener('change', function (ev) { var t = ev.target; if (t.value === '*' && t.checked) $$('#pqPb input', m).forEach(function (i) { if (i.value !== '*') i.checked = false; }); else if (t.checked) $('#pqPb input[value="*"]', m).checked = false; if (!$$('#pqPb input:checked', m).length) $('#pqPb input[value="*"]', m).checked = true; });
     $('#pqRl', m).addEventListener('change', function () { drawPb(); });
-    $('#pqNv', m).addEventListener('change', function () { var n = nvs[+this.value], r = pqRole($('#pqRl', m).value); if (n && r && r.pb && n.p) { $$('#pqDv input', m).forEach(function (i) { i.checked = i.value === n.u.id; }); drawPb([n.p]); } });
+    function updMailHint() {
+      var hint = $('#pqSendMailHint', m); if (!hint) return;
+      var sel = $('#pqNv', m).value, n = sel === '' ? null : nvs[+sel];
+      var code = x && x.nv ? x.nv : (n ? n.c : '');
+      if (!code) { hint.textContent = ''; return; }
+      var emp = pqFindEmp(code), em = emp && typeof anvEmpEmail === 'function' ? anvEmpEmail(emp.e) : '';
+      hint.textContent = em ? '(' + em + ')' : '(chưa có email trong hồ sơ)';
+    }
+    updMailHint();
+    $('#pqNv', m).addEventListener('change', function () { var n = nvs[+this.value], r = pqRole($('#pqRl', m).value); if (n && r && r.pb && n.p) { $$('#pqDv input', m).forEach(function (i) { i.checked = i.value === n.u.id; }); drawPb([n.p]); } updMailHint(); });
+    if ($('#pqP1', m)) $('#pqP1', m).addEventListener('input', function () { var ck = $('#pqSendMail', m); if (ck && this.value) ck.checked = true; });
     if (!x && cur.nv) $('#pqNv', m).dispatchEvent(new Event('change')); // 25/11/2026: mở từ nút Gán vai trò
     $('#pqUOk', m).addEventListener('click', function () {
       var msg = $('#pqUMsg', m), sel = $('#pqNv', m).value, n = sel === '' ? null : nvs[+sel], role = $('#pqRl', m).value, r = pqRole(role), p1 = $('#pqP1', m).value, p2 = $('#pqP2', m).value;
@@ -27271,11 +27722,26 @@ if (f.view === 'cv') {
       o.nv = code; o.user = code.toLowerCase(); o.name = n ? n.n : o.name; o.role = role; o.pb = r && r.sys ? [] : pb; o.hash = 'sv'; delete o.salt; delete o.mau;
       o.dv = ids ? units.filter(function (u) { return ids.indexOf(u.id) >= 0; }).map(function (u) { return { id: u.id, name: u.name }; }) : 'all';
       var wasOff = o.off; if (unlock) o.off = false;
+      var wantMail = !!($('#pqSendMail', m) && $('#pqSendMail', m).checked);
+      var afterQx = !!PQ.afterQx;
       var btn = this; btn.disabled = true;
       svTkPush(o, r, p1 || '').then(function () {
         if (!x) s.users.push(o); pqRaw(); log('Phân quyền: ' + (x ? (unlock ? 'mở khóa' : 'sửa') : 'thêm') + ' tài khoản ' + code + ' (' + (r ? r.t : '') + ')' + (p1 ? ' – đặt mật khẩu tạm' : '')); m.close();
-        toast(x ? (unlock ? 'Đã mở khóa tài khoản ' + code : 'Đã lưu tài khoản ' + code) : 'Đã tạo tài khoản ' + code, 'ok', p1 ? 'Báo mật khẩu tạm riêng cho ' + o.name + '. Họ đăng nhập ứng dụng nhân viên hoặc trang quản trị bằng mã ' + code + ', rồi đổi mật khẩu.' : '');
+        toast(x ? (unlock ? 'Đã mở khóa tài khoản ' + code : 'Đã lưu tài khoản ' + code) : 'Đã tạo tài khoản ' + code, 'ok', p1 && !wantMail ? 'Báo mật khẩu tạm riêng cho ' + o.name + '. Họ đăng nhập ứng dụng nhân viên hoặc trang quản trị bằng mã ' + code + ', rồi đổi mật khẩu.' : '');
         pqScope(); render(); pqQxAfter(o);
+        if (wantMail && !afterQx) {
+          var emp = pqFindEmp(code) || { u: units[0] || null, e: null };
+          var mailItems = [{ u: emp.u, e: emp.e, id: code, name: o.name, role: o.role, roleObj: r, dv: o.dv, pb: o.pb, pw: p1 || '' }];
+          setTimeout(function () {
+            if (p1) pqAccBox(mailItems, (!x ? 'Đã tạo tài khoản – ' : 'Mật khẩu mới – ') + o.name, !x ? 'new' : 'reset');
+            else pqSendAdminEmails(mailItems, null, 'guide');
+          }, 80);
+        } else if (p1 && !afterQx) {
+          var emp2 = pqFindEmp(code) || { u: units[0] || null, e: null };
+          setTimeout(function () {
+            pqAccBox([{ u: emp2.u, e: emp2.e, id: code, name: o.name, role: o.role, roleObj: r, dv: o.dv, pb: o.pb, pw: p1 }], (!x ? 'Đã tạo tài khoản – ' : 'Mật khẩu mới – ') + o.name, !x ? 'new' : 'reset');
+          }, 80);
+        }
       }, function (er) { PQ.afterQx = 0; o.off = wasOff; btn.disabled = false; msg.textContent = er && er.message || 'Chưa lưu được'; });
     });
   }
@@ -27292,6 +27758,128 @@ if (f.view === 'cv') {
     if (!pqOnlyAdmin()) return; var k = String(key).split('|'), uid = k[0], code = k.slice(1).join('|'), x = pqByNv(code);
     if (x) { ACTS['pq-user'](null, x.id); return; }
     PQ.preNv = { uid: uid, code: code }; ACTS['pq-user'](null, '');
+  };
+  ACTS['pq-app-reset'] = function () {
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} });
+    f.q = ''; f.co = ''; f.pb = ''; f.st = 'all'; render();
+  };
+  ACTS['pq-app-clear'] = function () {
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} });
+    f.sel = {};
+    $$('.pq-app-ck').forEach(function (ck) { ck.checked = false; });
+    var appAll = $('#pqAppSelAll'); if (appAll) appAll.checked = false;
+    pqAppSyncUi();
+  };
+  ACTS['pq-gan-bulk'] = function () {
+    if (!pqOnlyAdmin()) return;
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }), selMap = f.sel || {};
+    var list = pqAppAccRows().filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    if (!list.length) { toast('Chưa chọn nhân sự nào', 'warn'); return; }
+    var s = pqS(), units = pqAllUnits(), defRole = (s.roles.filter(function (r) { return !r.sys; })[0] || s.roles[0]).id;
+    var chips = list.map(function (r) {
+      return '<span class="pq-app-chip"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b><small>' + esc(r.id) + (r.e['Phòng ban'] ? ' · ' + esc(r.e['Phòng ban']) : '') + '</small></span>';
+    }).join('');
+    var body = '<div class="pq-app-list">' + chips + '</div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label for="pqBRl">Vai trò áp dụng *</label><select class="input" id="pqBRl">' + s.roles.map(function (r) { return '<option value="' + r.id + '"' + (r.id === defRole ? ' selected' : '') + '>' + esc(r.t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Công ty được xem</label><div class="pq-chk" id="pqBDv"><label><input type="checkbox" value="all" checked> Tất cả công ty</label>' + units.map(function (u) { return '<label><input type="checkbox" value="' + u.id + '"> ' + esc(shortUnit(u.name)) + '</label>'; }).join('') + '</div></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>Phòng ban được xem <span id="pqBPbNote" class="faint"></span></label><div class="pq-chk" id="pqBPb"></div></div>' +
+      '<div class="field"><label for="pqBP1">Mật khẩu tạm chung * (từ 8 ký tự, có chữ và số)</label><input class="input" id="pqBP1" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="pqBP2">Nhập lại mật khẩu</label><input class="input" id="pqBP2" type="password" autocomplete="new-password"></div></div>' +
+      '<p class="faint" style="font-size:12.5px;margin:8px 0 0">' + (SV ? 'Mật khẩu tạm dùng chung cho đợt cấp này. Ở lần đăng nhập đầu (ứng dụng nhân viên hoặc trang quản trị), mỗi người phải đổi sang mật khẩu riêng.' : 'Bản dùng thử: tạo tài khoản đăng nhập phần mềm với tên đăng nhập tự động từ họ tên và mật khẩu chung này.') + '</p>' +
+      (SV ? '<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer"><input type="checkbox" id="pqBSendMail" checked> <span>Mở hộp thoại gửi email thông báo &amp; hướng dẫn cho các tài khoản vừa cấp</span></label>' : '') +
+      '<p id="pqBMsg" class="tl-msg"></p>' +
+      '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="pqBOk">Cấp quyền cho ' + list.length + ' người</button></div>';
+    var m = modal('Gán vai trò hàng loạt', 'Đang chọn ' + list.length + ' nhân sự từ ứng dụng nhân viên', body);
+    function dvSel() { var all = $('#pqBDv input[value=all]', m).checked; return all ? null : $$('#pqBDv input:checked', m).map(function (i) { return i.value; }); }
+    function drawPb(keep) {
+      var ids = dvSel(), pbs = pqDepts(ids), r = pqRole($('#pqBRl', m).value), chosen = keep || $$('#pqBPb input:checked', m).map(function (i) { return i.value; });
+      var useOwn = keep ? chosen.indexOf('__own__') >= 0 : !!(r && r.pb);
+      var hasCustom = !useOwn && chosen.some(function (c) { return c !== '*' && c !== '__own__' && pbs.indexOf(c) >= 0; });
+      $('#pqBPb', m).innerHTML =
+        '<label><input type="checkbox" value="__own__"' + (useOwn ? ' checked' : '') + '> Theo phòng ban của từng nhân sự</label>' +
+        '<label><input type="checkbox" value="*"' + (!useOwn && !hasCustom ? ' checked' : '') + '> Tất cả phòng ban</label>' +
+        pbs.map(function (d) { return '<label><input type="checkbox" value="' + esc(d) + '"' + (!useOwn && chosen.indexOf(d) >= 0 ? ' checked' : '') + '> ' + esc(d) + '</label>'; }).join('');
+      $('#pqBPbNote', m).textContent = r && r.sys ? '' : r && r.pb ? '· vai trò này bắt buộc chọn phòng ban' : '· chọn phòng ban thì tài khoản chỉ xem, không sửa';
+    }
+    drawPb();
+    $('#pqBDv', m).addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (t.value === 'all' && t.checked) $$('#pqBDv input', m).forEach(function (i) { if (i.value !== 'all') i.checked = false; });
+      else if (t.checked) $('#pqBDv input[value=all]', m).checked = false;
+      if (!$$('#pqBDv input:checked', m).length) $('#pqBDv input[value=all]', m).checked = true;
+      drawPb();
+    });
+    $('#pqBPb', m).addEventListener('change', function (ev) {
+      var t = ev.target;
+      if ((t.value === '*' || t.value === '__own__') && t.checked) $$('#pqBPb input', m).forEach(function (i) { if (i.value !== t.value) i.checked = false; });
+      else if (t.checked) { $('#pqBPb input[value="*"]', m).checked = false; $('#pqBPb input[value="__own__"]', m).checked = false; }
+      if (!$$('#pqBPb input:checked', m).length) $('#pqBPb input[value="*"]', m).checked = true;
+    });
+    $('#pqBRl', m).addEventListener('change', function () { drawPb(); });
+    $('#pqBOk', m).addEventListener('click', function () {
+      var msg = $('#pqBMsg', m), role = $('#pqBRl', m).value, r = pqRole(role), p1 = $('#pqBP1', m).value, p2 = $('#pqBP2', m).value;
+      var ids = dvSel(), pbChecked = $$('#pqBPb input:checked', m).map(function (i) { return i.value; });
+      var ownPb = pbChecked.indexOf('__own__') >= 0, pbFixed = pbChecked.filter(function (v) { return v !== '*' && v !== '__own__'; });
+      if (r && r.pb && !ownPb && !pbFixed.length) { msg.textContent = 'Vai trò ' + r.t + ' cần chọn ít nhất một phòng ban (hoặc chọn Theo phòng ban của từng nhân sự)'; return; }
+      if (r && r.pb && ownPb) {
+        var missingPb = list.filter(function (it) { return !(it.e['Phòng ban'] || '').trim(); });
+        if (missingPb.length) { msg.textContent = missingPb.length + ' nhân sự chưa có Phòng ban trong hồ sơ (' + missingPb.slice(0, 3).map(function (it) { return it.e['Họ và tên'] || it.id; }).join(', ') + ')'; return; }
+      }
+      var bad = pqPwBad(p1, p2); if (bad) { msg.textContent = bad; return; }
+      var dvVal = ids ? units.filter(function (u) { return ids.indexOf(u.id) >= 0; }).map(function (u) { return { id: u.id, name: u.name }; }) : 'all';
+      var btn = this, closeBtn = $('[data-close]', m);
+      var wantMail = !!(SV && $('#pqBSendMail', m) && $('#pqBSendMail', m).checked);
+      btn.disabled = true; if (closeBtn) closeBtn.disabled = true; msg.textContent = '';
+      var okCount = 0, errs = [], usedNames = {}, sentItems = [];
+      s.users.forEach(function (u2) { if (u2.user) usedNames[u2.user] = 1; });
+      function makeUser(name) {
+        var w = HR.stripAcc(name).toLowerCase().replace(/[^a-z\s]/g, '').trim().split(/\s+/);
+        var base = (w[w.length - 1] + '.' + w.slice(0, -1).map(function (p) { return p.charAt(0); }).join('')).replace(/\.$/, '') || 'nv';
+        if (base.length < 3) base = (base + '000').slice(0, 3);
+        var cand = base.slice(0, 30), idx = 2;
+        while (usedNames[cand]) { var suf = String(idx++); cand = base.slice(0, 30 - suf.length) + suf; }
+        usedNames[cand] = 1; return cand;
+      }
+      var chain = Promise.resolve();
+      list.forEach(function (item, i) {
+        chain = chain.then(function () {
+          btn.textContent = 'Đang cấp (' + (i + 1) + '/' + list.length + ')…';
+          var code = String(item.id), ten = item.e['Họ và tên'] || code, empPb = (item.e['Phòng ban'] || '').trim();
+          var pbVal = r && r.sys ? [] : ownPb ? (empPb ? [empPb] : []) : pbFixed;
+          var o = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nv: code, name: ten, role: role, pb: pbVal, dv: dvVal };
+          if (SV) {
+            o.user = code.toLowerCase(); o.hash = 'sv';
+            return svApi('tai-khoan', { ma: code, ten: ten, pb: empPb, qt: { r: r.id, t: r.t, sys: r.sys ? 1 : 0 }, mk: p1 }).then(function (j) {
+              if (!j.ok) throw new Error(j.loi || 'Máy chủ chưa nhận tài khoản');
+              if (SV.tk) { delete SV.tk[code]; delete SV.tk[code.trim().toUpperCase()]; }
+              s.users.push(o); okCount++; sentItems.push({ u: item.u, e: item.e, id: code, name: ten, role: role, roleObj: r, dv: dvVal, pb: pbVal, pw: p1 }); delete f.sel[item.u.id + '|' + item.id];
+            }, function (er) { errs.push(code + ': ' + (er && er.message || 'Lỗi')); });
+          }
+          o.user = makeUser(ten);
+          return pqSetPw(o, p1).then(function () {
+            s.users.push(o); okCount++; delete f.sel[item.u.id + '|' + item.id];
+          }, function (er) { errs.push(code + ': ' + (er && er.message || 'Lỗi')); });
+        });
+      });
+      chain.then(function () {
+        if (okCount) {
+          pqRaw();
+          log('Phân quyền: gán vai trò hàng loạt (' + (r ? r.t : role) + ') cho ' + okCount + ' tài khoản');
+          if (SV) svTkLoad();
+          pqScope();
+        }
+        m.close(); render();
+        if (errs.length) {
+          toast('Đã cấp ' + okCount + '/' + list.length + ' tài khoản (' + errs.length + ' lỗi)', okCount ? 'warn' : 'err', errs.slice(0, 3).join('; '));
+        } else {
+          toast('Đã cấp quyền (' + (r ? r.t : role) + ') cho ' + okCount + ' tài khoản', 'ok', SV && !wantMail ? 'Báo mật khẩu tạm cho các nhân sự đã chọn để họ đăng nhập và đổi mật khẩu.' : '');
+        }
+        if (wantMail && sentItems.length) {
+          setTimeout(function () { pqAccBox(sentItems, 'Đã cấp quyền cho ' + sentItems.length + ' người', 'new'); }, 80);
+        }
+      });
+    });
   };
   ACTS['pq-qx'] = function (a, id) { // 25/11/2026 1.0.5: phân quyền chi tiết cho 1 tài khoản (ghi đè quyền của vai trò)
     if (!pqOnlyAdmin()) return; var x = pqUser(id), r = x && pqRole(x.role); if (!x) return;
@@ -33456,7 +34044,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     var senders = Array.isArray(c.senders) && c.senders.length ? c.senders : (c.from ? [{ id: 'default', label: 'Email mặc định', from: c.from, name: c.name || '', reply: c.reply || '', isDefault: true }] : []);
     if (!senders.length) return null;
     var flows = c.flows || {};
-    var fid = flows[loai] || '';
+    var fid = flows[loai] || (loai === 'quantri' ? (flows.pin || '') : '');
     if (fid) {
       var found = senders.filter(function (s) { return s.id === fid; })[0];
       if (found) return found;
@@ -33470,6 +34058,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   }
   var MAIL_FLOW_DEFS = [
     { key: 'pin', title: 'Cấp / đặt lại mã PIN & Tài khoản', desc: 'Gửi thông tin đăng nhập App nhân viên (VD: dùng email Admin / Hệ thống).' },
+    { key: 'quantri', title: 'Tài khoản Trang Quản trị', desc: 'Gửi thông tin & hướng dẫn cho Giám đốc, Trưởng bộ phận (nếu để trống sẽ dùng chung luồng Cấp mã PIN).' },
     { key: 'tuyendung', title: 'Tuyển dụng', desc: 'Mời phỏng vấn, mời nhận việc, cảm ơn, dời lịch (VD: dùng email Tuyển dụng).' },
     { key: 'thuviec', title: 'Đánh giá thử việc', desc: 'Gửi phiếu tự đánh giá cho nhân viên và phiếu đánh giá cho trưởng bộ phận.' },
     { key: 'khac', title: 'Email khác / mặc định', desc: 'Các thông báo khác hoặc khi luồng chưa chọn email riêng.' }
@@ -33722,6 +34311,252 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       saveSettings();
       toast('Đã khôi phục mẫu mặc định', 'ok');
       if (curPage === 'emaillog') render(); else mailDraw();
+    });
+  };
+  /* ===== Mẫu email & Gửi email tài khoản Trang Quản trị (Giám đốc / Trưởng bộ phận / Quản trị) ===== */
+  function qtMailDefaults() {
+    return {
+      defNew: 'new',
+      defReset: 'reset',
+      defGuide: 'guide',
+      list: [
+        {
+          id: 'new',
+          name: 'Cấp mới tài khoản Trang Quản trị (Giám đốc / Trưởng bộ phận)',
+          subject: '[AG HRM] Thông tin tài khoản Trang Quản trị & Hướng dẫn sử dụng ({{vai_tro}})',
+          body: [
+            'Kính gửi anh/chị {{ten}},',
+            '',
+            'Admin gửi anh/chị thông tin tài khoản truy cập Trang Quản trị Nhân sự của AG.',
+            'Đây là cổng quản lý và điều hành nhân sự nội bộ giúp anh/chị theo dõi hồ sơ nhân sự, bảng chấm công, đơn nghỉ phép, cơ cấu tổ chức, báo cáo và phê duyệt các đề xuất thuộc phạm vi được phân quyền.',
+            '',
+            '- Đường dẫn Trang Quản trị: {{link_qt}}',
+            '- Tên đăng nhập (Mã NV): {{ma_nv}}',
+            '- Mật khẩu tạm: {{mat_khau}}',
+            '- Vai trò được cấp: {{vai_tro}}',
+            '- Phạm vi công ty: {{cong_ty}}',
+            '- Phạm vi phòng ban: {{phong_ban}}',
+            '',
+            'HƯỚNG DẪN ĐĂNG NHẬP & SỬ DỤNG NHANH:',
+            '1. Truy cập {{link_qt}} trên máy tính (hoặc mở mục Quản trị trên App Nhân viên tại {{link_app}}).',
+            '2. Nhập Tên đăng nhập ({{ma_nv}}) và Mật khẩu tạm ở trên để đăng nhập.',
+            '3. Ở lần đăng nhập đầu tiên, hệ thống yêu cầu đổi sang mật khẩu riêng của anh/chị (từ 8 ký tự, gồm chữ và số). Vui lòng thực hiện đổi mật khẩu trong vòng 48 giờ kể từ khi nhận email này để đảm bảo an toàn tài khoản. Tài khoản sẽ dùng chung mật khẩu này cho cả Trang Quản trị và App Nhân viên (không dùng mã PIN nữa).',
+            '{{huong_dan}}',
+            '4. Tài liệu hướng dẫn chi tiết từng tính năng: {{link_hd}}',
+            '',
+            'Lưu ý bảo mật: Vui lòng không chia sẻ mật khẩu cho người khác.',
+            '',
+            'Trân trọng,',
+            'Chu Đức Tấn'
+          ].join('\n')
+        },
+        {
+          id: 'reset',
+          name: 'Đặt lại mật khẩu Trang Quản trị',
+          subject: '[AG HRM] Cấp lại mật khẩu tạm Trang Quản trị ({{vai_tro}})',
+          body: [
+            'Kính gửi anh/chị {{ten}},',
+            '',
+            'Admin đã đặt lại mật khẩu tạm cho tài khoản truy cập Trang Quản trị Nhân sự của AG (cổng theo dõi nhân sự, chấm công, đơn nghỉ phép, báo cáo và phê duyệt theo phân quyền):',
+            '',
+            '- Đường dẫn Trang Quản trị: {{link_qt}}',
+            '- Tên đăng nhập (Mã NV): {{ma_nv}}',
+            '- Mật khẩu tạm mới: {{mat_khau}}',
+            '- Vai trò: {{vai_tro}}',
+            '- Phạm vi công ty: {{cong_ty}}',
+            '- Phạm vi phòng ban: {{phong_ban}}',
+            '',
+            'Anh/chị vui lòng đăng nhập tại {{link_qt}} (hoặc App Nhân viên {{link_app}}) và đổi sang mật khẩu riêng trong vòng 48 giờ kể từ khi nhận email này (từ 8 ký tự, gồm chữ và số).',
+            '{{huong_dan}}',
+            'Xem hướng dẫn chi tiết tại: {{link_hd}}',
+            '',
+            'Lưu ý bảo mật: Vui lòng không chia sẻ mật khẩu cho người khác.',
+            '',
+            'Trân trọng,',
+            'Chu Đức Tấn'
+          ].join('\n')
+        },
+        {
+          id: 'guide',
+          name: 'Hướng dẫn sử dụng Trang Quản trị (không đổi mật khẩu)',
+          subject: '[AG HRM] Hướng dẫn sử dụng Trang Quản trị ({{vai_tro}})',
+          body: [
+            'Kính gửi anh/chị {{ten}},',
+            '',
+            'Admin gửi anh/chị thông tin truy cập và hướng dẫn sử dụng Trang Quản trị Nhân sự của AG (cổng theo dõi hồ sơ nhân sự, chấm công, đơn nghỉ phép, cơ cấu tổ chức, báo cáo và phê duyệt theo phân quyền):',
+            '',
+            '- Đường dẫn Trang Quản trị: {{link_qt}}',
+            '- Tên đăng nhập (Mã NV): {{ma_nv}}',
+            '- Mật khẩu: {{mat_khau}}',
+            '- Vai trò: {{vai_tro}}',
+            '- Phạm vi công ty: {{cong_ty}}',
+            '- Phạm vi phòng ban: {{phong_ban}}',
+            '',
+            'HƯỚNG DẪN SỬ DỤNG THEO VAI TRÒ:',
+            '{{huong_dan}}',
+            'Xem hướng dẫn chi tiết tại: {{link_hd}}',
+            '',
+            'Trân trọng,',
+            'Chu Đức Tấn'
+          ].join('\n')
+        }
+      ]
+    };
+  }
+  function qtMailStore() {
+    var d = qtMailDefaults();
+    if (!S.settings || typeof S.settings !== 'object') return d;
+    var qm = S.settings.qtMail;
+    if (!qm || !Array.isArray(qm.list) || !qm.list.length) return d;
+    return {
+      defNew: qm.defNew || qm.list[0].id,
+      defReset: qm.defReset || qm.list[0].id,
+      defGuide: qm.defGuide || (qm.list[2] && qm.list[2].id) || qm.list[0].id,
+      list: qm.list
+    };
+  }
+  function qtMailRoleGuide(roleId, roleName) {
+    if (roleId === 'gd') {
+      return [
+        '   • Theo dõi Bảng điều hành tổng hợp, sơ đồ tổ chức, danh sách nhân sự, bảng chấm công và nghỉ phép toàn đơn vị.',
+        '   • Duyệt cơ cấu nhân sự, duyệt bảng lương và kiểm tra các khoản cần duyệt.',
+        '   • Trên App Nhân viên: có thêm mục "Quản trị" để mở nhanh Trang Quản trị và mục "Bộ phận của tôi" để duyệt đơn khi cần.'
+      ].join('\n');
+    }
+    if (roleId === 'tbp') {
+      return [
+        '   • Theo dõi nhân sự thuộc phòng ban phụ trách: hồ sơ, chấm công, đơn nghỉ phép, tiến độ hội nhập và kết quả đào tạo.',
+        '   • Xếp ca làm việc cho nhân sự trong phòng ban (nếu áp dụng).',
+        '   • Duyệt đơn nghỉ phép / giải trình công của nhân viên phòng mình ngay trên App Nhân viên (mục "Bộ phận của tôi") hoặc Trang Quản trị.'
+      ].join('\n');
+    }
+    if (roleId === 'kt') {
+      return [
+        '   • Quản lý cơ cấu nhân sự, bảng lương, phiếu lương, BHXH và xuất báo cáo định kỳ.',
+        '   • Xem hồ sơ nhân sự và bảng chấm công để đối soát số liệu.'
+      ].join('\n');
+    }
+    if (roleId === 'ns') {
+      return [
+        '   • Quản lý hồ sơ nhân sự, hợp đồng, chấm công, nghỉ phép, tuyển dụng, hội nhập và đào tạo theo phân quyền.'
+      ].join('\n');
+    }
+    return [
+      '   • Sử dụng các phân hệ được cấp quyền theo vai trò ' + (roleName || 'Quản trị') + ' trên Trang Quản trị.',
+      '   • Duyệt đơn hoặc theo dõi nhân sự thuộc phạm vi công ty / phòng ban được giao.'
+    ].join('\n');
+  }
+  function qtMailRender(tpl, item) {
+    var base = ((typeof anvLink === 'function' && item.u ? anvLink(item.u) : '') || location.origin).replace(/\/+$/, '');
+    var roleObj = item.roleObj || (typeof pqRole === 'function' && item.role ? pqRole(item.role) : null);
+    var roleId = (roleObj && roleObj.id) || item.role || '';
+    var roleName = (roleObj && roleObj.t) || item.roleName || 'Quản trị';
+    var dvTxt = !item.dv || item.dv === 'all'
+      ? 'Tất cả công ty'
+      : (Array.isArray(item.dv) ? item.dv.map(function (d) { return typeof shortUnit === 'function' ? shortUnit(d.name || d) : (d.name || d); }).join(', ') : String(item.dv));
+    var pbTxt = item.pb && item.pb.length ? item.pb.join(', ') : 'Tất cả phòng ban';
+    var map = {
+      ten: item.name || (item.e && item.e['Họ và tên']) || item.id,
+      ma_nv: item.id,
+      mat_khau: item.pw ? item.pw : '(Sử dụng mật khẩu hiện tại của anh/chị)',
+      vai_tro: roleName,
+      cong_ty: dvTxt || (item.u ? item.u.name : ''),
+      phong_ban: pbTxt,
+      link_qt: base + '/quan-tri',
+      link_app: base,
+      link_hd: base + '/huong-dan-hr',
+      huong_dan: qtMailRoleGuide(roleId, roleName)
+    };
+    var rep = function (s) {
+      return String(s || '')
+        .replace(/\{\{\s*(ten|ma_nv|mat_khau|vai_tro|cong_ty|phong_ban|link_qt|link_app|link_hd|huong_dan)\s*\}\}/g, function (_, k) { return map[k]; });
+    };
+    return { subject: rep(tpl.subject), text: rep(tpl.body) };
+  }
+  var QT_TPL_SEL = '';
+  function qtMailTplCardHtml(standalone) {
+    var st = qtMailStore(), selId = QT_TPL_SEL && st.list.some(function (x) { return x.id === QT_TPL_SEL; }) ? QT_TPL_SEL : st.list[0].id;
+    QT_TPL_SEL = selId;
+    var cur = st.list.filter(function (x) { return x.id === selId; })[0] || st.list[0];
+    setTimeout(qtMailBindTpl, 0);
+    return '<div' + (standalone ? '' : ' style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"') + '>' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">' +
+        '<div><h4 style="margin:0;font-size:15px">Mẫu email tài khoản Trang Quản trị (Giám đốc / Trưởng bộ phận)</h4><p class="faint" style="margin:2px 0 0;font-size:12.5px">Tùy biến nội dung email &amp; hướng dẫn gửi khi cấp tài khoản, đặt lại mật khẩu hoặc gửi hướng dẫn cho Giám đốc, Trưởng bộ phận.</p></div>' +
+        '<div class="link-row" style="margin:0;gap:6px"><button class="btn btn-sm" data-act="qt-tpl-add">+ Thêm mẫu</button>' + (st.list.length > 1 ? '<button class="btn btn-sm" data-act="qt-tpl-del">Xóa mẫu</button>' : '') + '<button class="btn btn-sm" data-act="qt-tpl-reset">Khôi phục mặc định</button></div>' +
+      '</div>' +
+      '<div class="form-grid" style="margin-bottom:10px">' +
+        '<div class="field"><label for="qtTplSel">Chọn mẫu để sửa</label><select class="input" id="qtTplSel">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === cur.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="qtTplName">Tên mẫu</label><input class="input" id="qtTplName" value="' + esc(cur.name) + '"></div>' +
+        '<div class="field"><label for="qtDefNew">Mặc định khi cấp mới tài khoản</label><select class="input" id="qtDefNew">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === st.defNew ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="qtDefReset">Mặc định khi đặt lại mật khẩu</label><select class="input" id="qtDefReset">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === st.defReset ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field" style="grid-column:1/-1"><label for="qtDefGuide">Mặc định khi chỉ gửi hướng dẫn (không đổi mật khẩu)</label><select class="input" id="qtDefGuide">' + st.list.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === st.defGuide ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div class="field" style="margin-bottom:10px"><label for="qtTplSubj">Tiêu đề email</label><input class="input" id="qtTplSubj" value="' + esc(cur.subject) + '"></div>' +
+      '<div class="field" style="margin-bottom:8px"><label for="qtTplBody">Nội dung email</label><textarea class="input" id="qtTplBody" rows="13" style="font-size:13px;line-height:1.5">' + esc(cur.body) + '</textarea></div>' +
+      '<p class="faint" style="font-size:12px;margin:0 0 10px">Biến tự động: <span class="mono">{{ten}}</span>, <span class="mono">{{ma_nv}}</span>, <span class="mono">{{mat_khau}}</span>, <span class="mono">{{vai_tro}}</span>, <span class="mono">{{cong_ty}}</span>, <span class="mono">{{phong_ban}}</span>, <span class="mono">{{link_qt}}</span> (Link /quan-tri), <span class="mono">{{link_app}}</span> (Link app), <span class="mono">{{link_hd}}</span> (Link hướng dẫn HR), <span class="mono">{{huong_dan}}</span> (Hướng dẫn nhanh tự động theo vai trò).</p>' +
+      '<div class="link-row" style="margin:0"><button class="btn btn-sm btn-primary" data-act="qt-tpl-save">Lưu mẫu email</button></div>' +
+    '</div>';
+  }
+  function qtMailBindTpl() {
+    var sel = $('#qtTplSel'); if (!sel || sel._b) return; sel._b = 1;
+    sel.addEventListener('change', function () { QT_TPL_SEL = sel.value; if (curPage === 'emaillog') render(); });
+  }
+  ACTS['qt-tpl-save'] = function () {
+    var st = qtMailStore(), id = QT_TPL_SEL || st.list[0].id;
+    var name = ($('#qtTplName') && $('#qtTplName').value.trim()) || 'Mẫu email quản trị';
+    var subject = ($('#qtTplSubj') && $('#qtTplSubj').value.trim()) || '';
+    var body = ($('#qtTplBody') && $('#qtTplBody').value) || '';
+    if (!subject || !body.trim()) { toast('Thiếu tiêu đề hoặc nội dung mẫu email', 'err'); return; }
+    var list = st.list.map(function (t) { return t.id === id ? { id: t.id, name: name, subject: subject, body: body } : t; });
+    S.settings = S.settings || {};
+    S.settings.qtMail = {
+      defNew: ($('#qtDefNew') && $('#qtDefNew').value) || st.defNew,
+      defReset: ($('#qtDefReset') && $('#qtDefReset').value) || st.defReset,
+      defGuide: ($('#qtDefGuide') && $('#qtDefGuide').value) || st.defGuide,
+      list: list
+    };
+    saveSettings();
+    log('Cài đặt: lưu mẫu email quản trị (' + name + ')');
+    toast('Đã lưu mẫu email quản trị', 'ok');
+    if (curPage === 'emaillog') render();
+  };
+  ACTS['qt-tpl-add'] = function () {
+    var st = qtMailStore(), base = st.list.filter(function (t) { return t.id === (QT_TPL_SEL || st.list[0].id); })[0] || st.list[0];
+    var nid = 'qttpl_' + Date.now().toString(36);
+    var list = st.list.concat([{ id: nid, name: 'Mẫu mới (' + (st.list.length + 1) + ')', subject: base.subject, body: base.body }]);
+    S.settings = S.settings || {};
+    S.settings.qtMail = { defNew: st.defNew, defReset: st.defReset, defGuide: st.defGuide, list: list };
+    QT_TPL_SEL = nid;
+    saveSettings();
+    toast('Đã thêm mẫu mới – sửa nội dung rồi bấm Lưu mẫu email', 'info');
+    if (curPage === 'emaillog') render();
+  };
+  ACTS['qt-tpl-del'] = function () {
+    var st = qtMailStore(); if (st.list.length <= 1) return;
+    var id = QT_TPL_SEL || st.list[0].id;
+    confirmBox('Xóa mẫu email này?', 'Hành động này không hoàn tác được.', 'Xóa mẫu', function () {
+      var list = st.list.filter(function (t) { return t.id !== id; });
+      S.settings = S.settings || {};
+      S.settings.qtMail = {
+        defNew: list.some(function (t) { return t.id === st.defNew; }) ? st.defNew : list[0].id,
+        defReset: list.some(function (t) { return t.id === st.defReset; }) ? st.defReset : list[0].id,
+        defGuide: list.some(function (t) { return t.id === st.defGuide; }) ? st.defGuide : list[0].id,
+        list: list
+      };
+      QT_TPL_SEL = list[0].id;
+      saveSettings();
+      toast('Đã xóa mẫu email', 'ok');
+      if (curPage === 'emaillog') render();
+    });
+  };
+  ACTS['qt-tpl-reset'] = function () {
+    confirmBox('Khôi phục 3 mẫu email quản trị mặc định?', 'Các mẫu đã sửa sẽ trở về nội dung chuẩn ban đầu.', 'Khôi phục', function () {
+      S.settings = S.settings || {};
+      S.settings.qtMail = qtMailDefaults();
+      QT_TPL_SEL = 'new';
+      saveSettings();
+      toast('Đã khôi phục mẫu mặc định', 'ok');
+      if (curPage === 'emaillog') render();
     });
   };
   function mailDraw() { var b = $('#mlBody'); if (b) b.outerHTML = '<div id="mlBody">' + mailBody() + '</div>'; if (curPage === 'emaillog') render(); }
