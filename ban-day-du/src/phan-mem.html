@@ -27079,6 +27079,31 @@ if (f.view === 'cv') {
   };
 
   function pqNb(t) { return String(t).split(/(?<=[,.:]) /).map(function (x) { return ' <span style="white-space:nowrap">' + esc(x) + '</span>'; }).join(''); } // không ngắt giữa cụm từ
+  function pqTkBulkBarHtml(n) {
+    return n ? '<div class="anv-bar anv-bulk" style="margin-bottom:10px">' +
+      '<button type="button" class="btn btn-primary" data-act="pq-tk-reset-bulk">Đặt lại mật khẩu &amp; Gửi email (' + n + ')</button>' +
+      '<button type="button" class="btn" data-act="pq-tk-mail-bulk">Chỉ gửi hướng dẫn (' + n + ')</button>' +
+      '<button type="button" class="btn btn-danger-soft" data-act="pq-tk-del-bulk">Xóa đã chọn (' + n + ')</button>' +
+      '<button type="button" class="btn btn-sm" data-act="pq-tk-clear">Bỏ chọn (' + n + ')</button>' +
+      '</div>' : '';
+  }
+  function pqTkSyncUi() {
+    var s = pqS(), selMap = ps('pqtk', { sel: {} }).sel || {};
+    var eligible = s.users.filter(function (x) { return x.nv && !x.off; });
+    var n = eligible.filter(function (x) { return !!selMap[x.id]; }).length;
+    var tkAll = $('#pqTkSelAll');
+    if (tkAll) {
+      var cks = $$('.pq-tk-ck');
+      tkAll.checked = cks.length > 0 && cks.every(function (ck) { return ck.checked; });
+    }
+    var bar = $('#pqTkBulkBar');
+    if (bar) {
+      var h0 = bar.offsetHeight;
+      bar.innerHTML = pqTkBulkBarHtml(n);
+      var dh = bar.offsetHeight - h0;
+      if (dh && bar.getBoundingClientRect().top < 80) window.scrollBy(0, dh);
+    }
+  }
   function pqUsersHtmlSv() { // 0.8.1: tài khoản chung với ứng dụng nhân viên (máy chủ của đơn vị)
     var s = pqS(), tk = SV.tk, me = SV.me || {}, fTk = ps('pqtk', { sel: {} }), selMap = fTk.sel || {};
     function stt(x) {
@@ -27093,12 +27118,7 @@ if (f.view === 'cv') {
     var eligible = s.users.filter(function (x) { return x.nv && !x.off; });
     var selUsers = eligible.filter(function (x) { return !!selMap[x.id]; });
     var allChecked = eligible.length > 0 && eligible.every(function (x) { return !!selMap[x.id]; });
-    var bulkBar = selUsers.length ? '<div class="anv-bar anv-bulk" style="margin-bottom:10px">' +
-      '<button type="button" class="btn btn-primary" data-act="pq-tk-reset-bulk">Đặt lại mật khẩu &amp; Gửi email (' + selUsers.length + ')</button>' +
-      '<button type="button" class="btn" data-act="pq-tk-mail-bulk">Chỉ gửi hướng dẫn (' + selUsers.length + ')</button>' +
-      '<button type="button" class="btn btn-danger-soft" data-act="pq-tk-del-bulk">Xóa đã chọn (' + selUsers.length + ')</button>' +
-      '<button type="button" class="btn btn-sm" data-act="pq-tk-clear">Bỏ chọn (' + selUsers.length + ')</button>' +
-      '</div>' : '';
+    var bulkBar = '<div id="pqTkBulkBar">' + pqTkBulkBarHtml(selUsers.length) + '</div>';
     var rows = '<tr><td class="ck"></td><td class="l"><b>Quản trị hệ thống</b> <span class="tag tag-mute">Dự phòng</span>' + (me.du_phong ? ' <span class="tag tag-info">Đang dùng</span>' : '') + '<small>Tạo lúc cài đặt máy chủ, dùng khi không còn quản trị viên nào đăng nhập được</small></td><td>quantri</td><td><span class="tag tag-dom">Quản trị</span></td><td>Tất cả</td><td>Tất cả</td><td><span class="tag tag-ok">Hoạt động</span></td><td>–</td><td class="act">' + (me.du_phong ? '<button class="btn btn-sm" data-act="pq-pass">Đổi mật khẩu</button>' : '<span class="faint">Đổi ở trang Quản lý</span>') + '</td></tr>';
     rows += s.users.map(function (x) {
       var r = pqRole(x.role), canMail = !!(x.nv && !x.off);
@@ -27325,7 +27345,10 @@ if (f.view === 'cv') {
     });
   }
   ACTS['pq-tk-clear'] = function () {
-    ps('pqtk', { sel: {} }).sel = {}; render();
+    ps('pqtk', { sel: {} }).sel = {};
+    $$('.pq-tk-ck').forEach(function (ck) { ck.checked = false; });
+    var tkAll = $('#pqTkSelAll'); if (tkAll) tkAll.checked = false;
+    pqTkSyncUi();
   };
   ACTS['pq-tk-reset-bulk'] = function () {
     if (!pqOnlyAdmin()) return;
@@ -27434,6 +27457,25 @@ if (f.view === 'cv') {
     if (typeof anvRows !== 'function') return [];
     return anvRows(pqAllUnits()).filter(function (r) { return r.st !== 'off' && !pqByNv(r.id); });
   }
+  function pqAppBulkBarHtml(n) {
+    return n ? '<div class="anv-bar anv-bulk"><button type="button" class="btn btn-primary" data-act="pq-gan-bulk">Gán vai trò cho ' + n + ' người đã chọn</button><button type="button" class="btn btn-sm" data-act="pq-app-clear">Bỏ chọn (' + n + ')</button></div>' : '';
+  }
+  function pqAppSyncUi() {
+    var selMap = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }).sel || {};
+    var n = pqAppAccRows().filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; }).length;
+    var appAll = $('#pqAppSelAll');
+    if (appAll) {
+      var cks = $$('.pq-app-ck');
+      appAll.checked = cks.length > 0 && cks.every(function (ck) { return ck.checked; });
+    }
+    var bar = $('#pqAppBulkBar');
+    if (bar) {
+      var h0 = bar.offsetHeight;
+      bar.innerHTML = pqAppBulkBarHtml(n);
+      var dh = bar.offsetHeight - h0;
+      if (dh && bar.getBoundingClientRect().top < 80) window.scrollBy(0, dh);
+    }
+  }
   function pqAppAccHtml() {
     if (typeof anvRows !== 'function') return '';
     var us = pqAllUnits(), allRows = pqAppAccRows(), multi = us.length > 1;
@@ -27465,7 +27507,7 @@ if (f.view === 'cv') {
       (hasFlt ? '<button type="button" class="btn btn-sm" data-act="pq-app-reset">Xóa lọc</button><span class="faint" style="font-size:12.5px">Đang hiện <b>' + rows.length + '</b> / ' + allRows.length + '</span>' : '') +
       '</div>';
     var selRows = allRows.filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
-    var bulkBar = selRows.length ? '<div class="anv-bar anv-bulk"><button type="button" class="btn btn-primary" data-act="pq-gan-bulk">Gán vai trò cho ' + selRows.length + ' người đã chọn</button><button type="button" class="btn btn-sm" data-act="pq-app-clear">Bỏ chọn (' + selRows.length + ')</button></div>' : '';
+    var bulkBar = '<div id="pqAppBulkBar">' + pqAppBulkBarHtml(selRows.length) + '</div>';
     if (!rows.length) return head + fltBar + bulkBar + '<div class="card card-pad"><p class="muted" style="margin:0">Không tìm thấy nhân sự nào phù hợp bộ lọc. <button type="button" class="lnk-btn" data-act="pq-app-reset">Xóa bộ lọc</button></p></div>';
     var allChecked = rows.length > 0 && rows.every(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
     return head + fltBar + bulkBar + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl"><thead><tr><th class="ck"><input type="checkbox" id="pqAppSelAll"' + (allChecked ? ' checked' : '') + ' title="Chọn tất cả nhân sự đang hiển thị"></th><th class="l">Họ và tên</th><th>Mã NV</th><th>Phòng ban</th>' + (multi ? '<th>Công ty</th>' : '') + '<th>Ứng dụng nhân viên</th><th>Vai trò quản trị</th><th>Thao tác</th></tr></thead><tbody>' +
@@ -27517,27 +27559,27 @@ if (f.view === 'cv') {
     var appAll = $('#pqAppSelAll');
     if (appAll) appAll.addEventListener('change', function () {
       var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
-      $$('.pq-app-ck').forEach(function (ck) { var k = ck.getAttribute('data-key'); if (appAll.checked) f.sel[k] = true; else delete f.sel[k]; });
-      render();
+      $$('.pq-app-ck').forEach(function (ck) { ck.checked = appAll.checked; var k = ck.getAttribute('data-key'); if (appAll.checked) f.sel[k] = true; else delete f.sel[k]; });
+      pqAppSyncUi();
     });
     $$('.pq-app-ck').forEach(function (ck) {
       ck.addEventListener('change', function () {
         var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
         var k = ck.getAttribute('data-key'); if (ck.checked) f.sel[k] = true; else delete f.sel[k];
-        render();
+        pqAppSyncUi();
       });
     });
     var tkAll = $('#pqTkSelAll');
     if (tkAll) tkAll.addEventListener('change', function () {
       var fTk = ps('pqtk', { sel: {} }); fTk.sel = fTk.sel || {};
-      $$('.pq-tk-ck').forEach(function (ck) { var id = ck.getAttribute('data-id'); if (tkAll.checked) fTk.sel[id] = true; else delete fTk.sel[id]; });
-      render();
+      $$('.pq-tk-ck').forEach(function (ck) { ck.checked = tkAll.checked; var id = ck.getAttribute('data-id'); if (tkAll.checked) fTk.sel[id] = true; else delete fTk.sel[id]; });
+      pqTkSyncUi();
     });
     $$('.pq-tk-ck').forEach(function (ck) {
       ck.addEventListener('change', function () {
         var fTk = ps('pqtk', { sel: {} }); fTk.sel = fTk.sel || {};
         var id = ck.getAttribute('data-id'); if (ck.checked) fTk.sel[id] = true; else delete fTk.sel[id];
-        render();
+        pqTkSyncUi();
       });
     });
   };
@@ -27694,7 +27736,10 @@ if (f.view === 'cv') {
   };
   ACTS['pq-app-clear'] = function () {
     var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} });
-    f.sel = {}; render();
+    f.sel = {};
+    $$('.pq-app-ck').forEach(function (ck) { ck.checked = false; });
+    var appAll = $('#pqAppSelAll'); if (appAll) appAll.checked = false;
+    pqAppSyncUi();
   };
   ACTS['pq-gan-bulk'] = function () {
     if (!pqOnlyAdmin()) return;
