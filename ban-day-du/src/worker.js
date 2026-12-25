@@ -1913,14 +1913,14 @@ function parseMailSenders(c) {
 function parseMailFlows(c) {
   let f = {};
   try { const obj = JSON.parse(String(c.mail_flows || '{}')); if (obj && typeof obj === 'object' && !Array.isArray(obj)) f = obj; } catch (e) { f = {}; }
-  return { pin: String(f.pin || ''), tuyendung: String(f.tuyendung || ''), thuviec: String(f.thuviec || ''), khac: String(f.khac || '') };
+  return { pin: String(f.pin || ''), quantri: String(f.quantri || ''), tuyendung: String(f.tuyendung || ''), thuviec: String(f.thuviec || ''), khac: String(f.khac || '') };
 }
 function resolveMailSender(c, loai, senderId) {
   const senders = parseMailSenders(c);
   if (!senders.length) return null;
   const flows = parseMailFlows(c);
   if (senderId) { const byArg = senders.find(s => s.id === senderId); if (byArg) return byArg; }
-  const flowSid = flows[loai];
+  const flowSid = flows[loai] || (loai === 'quantri' ? flows.pin : '');
   if (flowSid) { const byFlow = senders.find(s => s.id === flowSid); if (byFlow) return byFlow; }
   return senders.find(s => s.isDefault) || senders[0];
 }
@@ -2765,7 +2765,7 @@ async function api(req, env, url) {
         const defSender = senders.find(s => s.isDefault) || senders[0];
         const rawFlows = (body.flows && typeof body.flows === 'object') ? body.flows : parseMailFlows(cfg);
         const flows = {};
-        for (const fk of ['pin', 'tuyendung', 'thuviec', 'khac']) {
+        for (const fk of ['pin', 'quantri', 'tuyendung', 'thuviec', 'khac']) {
           const fv = String(rawFlows[fk] || '');
           flows[fk] = usedIds.has(fv) ? fv : '';
         }
@@ -2791,7 +2791,7 @@ async function api(req, env, url) {
       });
     }
     const mailCleanStr = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
-    const mailTypeNorm = v => ['pin', 'thuviec', 'tuyendung', 'test', 'khac'].includes(String(v || '')) ? String(v) : 'khac';
+    const mailTypeNorm = v => ['pin', 'quantri', 'thuviec', 'tuyendung', 'test', 'khac'].includes(String(v || '')) ? String(v) : 'khac';
     async function recordMailLog(opts) {
       const loai = mailTypeNorm(opts.loai);
       const batchId = mailCleanStr(opts.batchId, 64) || ('mb_' + now + '_' + randHex(4));
