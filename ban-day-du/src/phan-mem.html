@@ -2795,6 +2795,7 @@ body.nav-hide .nav-hide-btn{background:var(--pri-soft);border-color:var(--pri);c
 .dh-ed{display:flex;gap:6px;margin-top:6px}.dh-ed .btn{padding:2px 10px}
 .pq-qxh{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,#f3f6ef)}.pq-qxh:empty{display:none}.pq-qxh svg{flex:none;margin-top:2px}
 .pq-cus{display:block;font-size:11.5px;color:#9a6a00;margin-top:3px}.pq-sec{margin:22px 0 10px}.pq-sec h3{margin:0 0 4px;font-size:15px}.pq-sec p{margin:0;font-size:12.5px}.pq-qx-top{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px}.pq-qx-w{max-height:58vh}.pq-qs{min-width:200px;padding:4px 8px;height:auto}.pq-qs.cus{border-color:#E8A33D;background:#FFF8EA;font-weight:600}.anv-pq{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.anv-pq .btn{padding:2px 8px;font-size:12px}
+.pq-app-bar #pqAppQ{min-width:210px;flex:0 1 260px}.pq-tbl th.ck,.pq-tbl td.ck{width:36px;text-align:center;padding-left:10px;padding-right:6px}.pq-app-list{max-height:130px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pq-app-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px}.pq-app-chip small{color:var(--muted)}
 .tl-gt .tl-ro{align-items:flex-start}.tl-gt .tl-ro span{font-size:13px}.gt-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.gt-pic{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:160px;display:flex;align-items:center;justify-content:center;background:var(--soft,#f6f6f4);color:var(--muted);font-size:13px}.gt-pic img{display:block;width:100%;max-height:60vh;object-fit:contain;background:#fff}.gt-pic a{display:block;width:100%}
 /* 1.0.6: Phụ lục hợp đồng */
 .pl-btn{border-color:var(--pri);color:var(--pri-ink);font-weight:600}
@@ -27108,14 +27109,49 @@ if (f.view === 'cv') {
   function pqQxBtn(r, x) { return r && !r.sys ? '<button class="btn btn-sm" data-act="pq-qx" data-id="' + x.id + '">Phân quyền chi tiết</button>' : ''; }
   function pqByNv(code) { code = String(code || '').toUpperCase(); return code ? pqS().users.filter(function (x) { return x.nv && String(x.nv).toUpperCase() === code; })[0] || null : null; }
   /* 25/11/2026 (1.0.5, anh): tab Tài khoản hiện cả tài khoản ứng dụng nhân viên đã cấp (chưa có vai trò quản trị) – gán vai trò ngay tại đây */
+  function pqAppAccRows() {
+    if (typeof anvRows !== 'function') return [];
+    return anvRows(pqAllUnits()).filter(function (r) { return r.st !== 'off' && !pqByNv(r.id); });
+  }
   function pqAppAccHtml() {
     if (typeof anvRows !== 'function') return '';
-    var us = pqAllUnits(), rows = anvRows(us).filter(function (r) { return r.st !== 'off' && !pqByNv(r.id); }), multi = us.length > 1;
+    var us = pqAllUnits(), allRows = pqAppAccRows(), multi = us.length > 1;
     if (typeof anvFetch === 'function') anvFetch();
-    var head = '<div class="pq-sec"><h3>Tài khoản ứng dụng nhân viên đã cấp <span class="tag tag-mute">' + rows.length + '</span></h3><p class="faint">Những người dưới đây chỉ dùng ứng dụng nhân viên (chấm công, đơn, công, lương của mình), chưa vào được trang quản trị. Bấm <b>Gán vai trò</b> để cấp quyền quản trị' + (SV ? ' – người đó đăng nhập bằng Mã nhân viên và mật khẩu tạm anh chị đặt' : ' (bản dùng thử: tạo tài khoản đăng nhập phần mềm cho người đó)') + '. Cấp, khóa tài khoản ứng dụng ở mục <a href="#appnv">Ứng dụng nhân viên</a>.</p></div>';
-    if (!rows.length) return head + '<div class="card card-pad"><p class="muted" style="margin:0">' + (us.some(function (u) { return wfOn(u) || u.source === 'sample'; }) ? 'Chưa có tài khoản ứng dụng nhân viên nào khác, hoặc đang tải trạng thái từ máy chủ…' : 'Chưa kết nối máy chủ chấm công, ứng dụng nhân viên.') + '</p></div>';
-    return head + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl"><thead><tr><th class="l">Họ và tên</th><th>Mã NV</th><th>Phòng ban</th>' + (multi ? '<th>Công ty</th>' : '') + '<th>Ứng dụng nhân viên</th><th>Vai trò quản trị</th><th>Thao tác</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td class="l"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b></td><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(r.u.name)) + '</td>' : '') + '<td>' + (r.st === 'lock' ? '<span class="tag tag-mute">Đã khóa</span>' : '<span class="tag tag-ok">Đang dùng</span>') + '</td><td><span class="faint">Chỉ dùng ứng dụng</span></td><td class="act"><button class="btn btn-sm btn-primary" data-act="pq-gan" data-id="' + r.u.id + '|' + esc(r.id) + '">Gán vai trò</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var head = '<div class="pq-sec"><h3>Tài khoản ứng dụng nhân viên đã cấp <span class="tag tag-mute">' + allRows.length + '</span></h3><p class="faint">Những người dưới đây chỉ dùng ứng dụng nhân viên (chấm công, đơn, công, lương của mình), chưa vào được trang quản trị. Bấm <b>Gán vai trò</b> hoặc tích chọn nhiều người để cấp quyền quản trị hàng loạt' + (SV ? ' – người đó đăng nhập bằng Mã nhân viên và mật khẩu tạm anh chị đặt' : ' (bản dùng thử: tạo tài khoản đăng nhập phần mềm cho người đó)') + '. Cấp, khóa tài khoản ứng dụng ở mục <a href="#appnv">Ứng dụng nhân viên</a>.</p></div>';
+    if (!allRows.length) return head + '<div class="card card-pad"><p class="muted" style="margin:0">' + (us.some(function (u) { return wfOn(u) || u.source === 'sample'; }) ? 'Chưa có tài khoản ứng dụng nhân viên nào khác, hoặc đang tải trạng thái từ máy chủ…' : 'Chưa kết nối máy chủ chấm công, ứng dụng nhân viên.') + '</p></div>';
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }), selMap = f.sel || {};
+    var q = HR.stripAcc(f.q || '').toLowerCase().trim();
+    var rows = allRows.filter(function (r) {
+      if (f.co && r.u.id !== f.co) return false;
+      if (f.pb && !pbIs(r.e['Phòng ban'] || '', f.pb)) return false;
+      if (f.st === 'on' && r.st === 'lock') return false;
+      if (f.st === 'lock' && r.st !== 'lock') return false;
+      if (q) {
+        var hay = HR.stripAcc((r.e['Họ và tên'] || '') + ' ' + r.id + ' ' + (r.e['Phòng ban'] || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    var pbs = allRows.filter(function (r) { return !f.co || r.u.id === f.co; }).map(function (r) { return r.e['Phòng ban'] || ''; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
+    pbs = typeof pbOpt === 'function' ? pbOpt(pbs) : pbs;
+    var selOpt = function (id, lab, opts, v) { return '<select class="input" id="' + id + '" aria-label="' + lab + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var hasFlt = !!(f.q || f.co || f.pb || (f.st && f.st !== 'all'));
+    var fltBar = '<div class="anv-bar pq-app-bar">' +
+      '<input class="input" id="pqAppQ" placeholder="Tìm họ tên, mã NV, phòng ban…" value="' + esc(f.q || '') + '">' +
+      (multi ? selOpt('pqAppCo', 'Công ty', [['', 'Tất cả công ty']].concat(us.map(function (u) { return [u.id, shortUnit(u.name)]; })), f.co || '') : '') +
+      selOpt('pqAppPb', 'Phòng ban', [['', 'Tất cả phòng ban']].concat(pbs.map(function (x) { return [x, typeof pbLbl === 'function' ? pbLbl(x) : x]; })), f.pb || '') +
+      selOpt('pqAppSt', 'Trạng thái ứng dụng', [['all', 'Tất cả trạng thái'], ['on', 'Đang dùng'], ['lock', 'Đã khóa']], f.st || 'all') +
+      (hasFlt ? '<button type="button" class="btn btn-sm" data-act="pq-app-reset">Xóa lọc</button><span class="faint" style="font-size:12.5px">Đang hiện <b>' + rows.length + '</b> / ' + allRows.length + '</span>' : '') +
+      '</div>';
+    var selRows = allRows.filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    var bulkBar = selRows.length ? '<div class="anv-bar anv-bulk"><button type="button" class="btn btn-primary" data-act="pq-gan-bulk">Gán vai trò cho ' + selRows.length + ' người đã chọn</button><button type="button" class="btn btn-sm" data-act="pq-app-clear">Bỏ chọn (' + selRows.length + ')</button></div>' : '';
+    if (!rows.length) return head + fltBar + bulkBar + '<div class="card card-pad"><p class="muted" style="margin:0">Không tìm thấy nhân sự nào phù hợp bộ lọc. <button type="button" class="lnk-btn" data-act="pq-app-reset">Xóa bộ lọc</button></p></div>';
+    var allChecked = rows.length > 0 && rows.every(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    return head + fltBar + bulkBar + '<div class="card"><div class="tbl-wrap"><table class="tbl pq-tbl"><thead><tr><th class="ck"><input type="checkbox" id="pqAppSelAll"' + (allChecked ? ' checked' : '') + ' title="Chọn tất cả nhân sự đang hiển thị"></th><th class="l">Họ và tên</th><th>Mã NV</th><th>Phòng ban</th>' + (multi ? '<th>Công ty</th>' : '') + '<th>Ứng dụng nhân viên</th><th>Vai trò quản trị</th><th>Thao tác</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var key = r.u.id + '|' + r.id;
+        return '<tr><td class="ck"><input type="checkbox" class="pq-app-ck" data-key="' + esc(key) + '"' + (selMap[key] ? ' checked' : '') + '></td><td class="l"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b></td><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.e['Phòng ban'] || '') + '</td>' + (multi ? '<td>' + esc(shortUnit(r.u.name)) + '</td>' : '') + '<td>' + (r.st === 'lock' ? '<span class="tag tag-mute">Đã khóa</span>' : '<span class="tag tag-ok">Đang dùng</span>') + '</td><td><span class="faint">Chỉ dùng ứng dụng</span></td><td class="act"><button class="btn btn-sm btn-primary" data-act="pq-gan" data-id="' + esc(key) + '">Gán vai trò</button></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
   }
   function pqRolesHtml() {
     var s = pqS(), mods = pqMods(), gName = {}; GROUPS.forEach(function (g) { gName[g.id] = g.t; });
@@ -27141,6 +27177,34 @@ if (f.view === 'cv') {
       else if (t.getAttribute('data-a')) { r.a = r.a || {}; if (t.checked) r.a[t.getAttribute('data-a')] = 1; else if (t.getAttribute('data-a') === 'xc') r.a.xc = 0; else delete r.a[t.getAttribute('data-a')]; }
       else if (t.getAttribute('data-pb')) r.pb = t.checked ? 1 : 0;
       pqRaw(); log('Phân quyền: sửa quyền vai trò ' + r.t);
+    });
+    [['pqAppCo', 'co'], ['pqAppPb', 'pb'], ['pqAppSt', 'st']].forEach(function (m) {
+      var el = $('#' + m[0]); if (!el) return;
+      el.addEventListener('change', function () { ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} })[m[1]] = el.value; if (m[0] === 'pqAppCo') PS.pqapp.pb = ''; render(); });
+    });
+    var appQ = $('#pqAppQ'); if (appQ) {
+      var tApp = 0;
+      appQ.addEventListener('input', function () {
+        clearTimeout(tApp);
+        tApp = setTimeout(function () {
+          ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }).q = appQ.value;
+          var pos = appQ.selectionStart; render();
+          var q2 = $('#pqAppQ'); if (q2) { q2.focus(); try { q2.selectionStart = q2.selectionEnd = pos; } catch (er) { } }
+        }, 200);
+      });
+    }
+    var appAll = $('#pqAppSelAll');
+    if (appAll) appAll.addEventListener('change', function () {
+      var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
+      $$('.pq-app-ck').forEach(function (ck) { var k = ck.getAttribute('data-key'); if (appAll.checked) f.sel[k] = true; else delete f.sel[k]; });
+      render();
+    });
+    $$('.pq-app-ck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }); f.sel = f.sel || {};
+        var k = ck.getAttribute('data-key'); if (ck.checked) f.sel[k] = true; else delete f.sel[k];
+        render();
+      });
     });
   };
   function pqOnlyAdmin() { if (pqAdmin()) return true; toast('Chỉ tài khoản quản trị mới làm được việc này', 'warn'); return false; }
@@ -27263,6 +27327,120 @@ if (f.view === 'cv') {
     if (!pqOnlyAdmin()) return; var k = String(key).split('|'), uid = k[0], code = k.slice(1).join('|'), x = pqByNv(code);
     if (x) { ACTS['pq-user'](null, x.id); return; }
     PQ.preNv = { uid: uid, code: code }; ACTS['pq-user'](null, '');
+  };
+  ACTS['pq-app-reset'] = function () {
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} });
+    f.q = ''; f.co = ''; f.pb = ''; f.st = 'all'; render();
+  };
+  ACTS['pq-app-clear'] = function () {
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} });
+    f.sel = {}; render();
+  };
+  ACTS['pq-gan-bulk'] = function () {
+    if (!pqOnlyAdmin()) return;
+    var f = ps('pqapp', { q: '', co: '', pb: '', st: 'all', sel: {} }), selMap = f.sel || {};
+    var list = pqAppAccRows().filter(function (r) { return !!selMap[r.u.id + '|' + r.id]; });
+    if (!list.length) { toast('Chưa chọn nhân sự nào', 'warn'); return; }
+    var s = pqS(), units = pqAllUnits(), defRole = (s.roles.filter(function (r) { return !r.sys; })[0] || s.roles[0]).id;
+    var chips = list.map(function (r) {
+      return '<span class="pq-app-chip"><b>' + esc(r.e['Họ và tên'] || r.id) + '</b><small>' + esc(r.id) + (r.e['Phòng ban'] ? ' · ' + esc(r.e['Phòng ban']) : '') + '</small></span>';
+    }).join('');
+    var body = '<div class="pq-app-list">' + chips + '</div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label for="pqBRl">Vai trò áp dụng *</label><select class="input" id="pqBRl">' + s.roles.map(function (r) { return '<option value="' + r.id + '"' + (r.id === defRole ? ' selected' : '') + '>' + esc(r.t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Công ty được xem</label><div class="pq-chk" id="pqBDv"><label><input type="checkbox" value="all" checked> Tất cả công ty</label>' + units.map(function (u) { return '<label><input type="checkbox" value="' + u.id + '"> ' + esc(shortUnit(u.name)) + '</label>'; }).join('') + '</div></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>Phòng ban được xem <span id="pqBPbNote" class="faint"></span></label><div class="pq-chk" id="pqBPb"></div></div>' +
+      '<div class="field"><label for="pqBP1">Mật khẩu tạm chung * (từ 8 ký tự, có chữ và số)</label><input class="input" id="pqBP1" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="pqBP2">Nhập lại mật khẩu</label><input class="input" id="pqBP2" type="password" autocomplete="new-password"></div></div>' +
+      '<p class="faint" style="font-size:12.5px;margin:8px 0 0">' + (SV ? 'Mật khẩu tạm dùng chung cho đợt cấp này. Ở lần đăng nhập đầu (ứng dụng nhân viên hoặc trang quản trị), mỗi người phải đổi sang mật khẩu riêng.' : 'Bản dùng thử: tạo tài khoản đăng nhập phần mềm với tên đăng nhập tự động từ họ tên và mật khẩu chung này.') + '</p>' +
+      '<p id="pqBMsg" class="tl-msg"></p>' +
+      '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="pqBOk">Cấp quyền cho ' + list.length + ' người</button></div>';
+    var m = modal('Gán vai trò hàng loạt', 'Đang chọn ' + list.length + ' nhân sự từ ứng dụng nhân viên', body);
+    function dvSel() { var all = $('#pqBDv input[value=all]', m).checked; return all ? null : $$('#pqBDv input:checked', m).map(function (i) { return i.value; }); }
+    function drawPb(keep) {
+      var ids = dvSel(), pbs = pqDepts(ids), r = pqRole($('#pqBRl', m).value), chosen = keep || $$('#pqBPb input:checked', m).map(function (i) { return i.value; });
+      var useOwn = keep ? chosen.indexOf('__own__') >= 0 : !!(r && r.pb);
+      var hasCustom = !useOwn && chosen.some(function (c) { return c !== '*' && c !== '__own__' && pbs.indexOf(c) >= 0; });
+      $('#pqBPb', m).innerHTML =
+        '<label><input type="checkbox" value="__own__"' + (useOwn ? ' checked' : '') + '> Theo phòng ban của từng nhân sự</label>' +
+        '<label><input type="checkbox" value="*"' + (!useOwn && !hasCustom ? ' checked' : '') + '> Tất cả phòng ban</label>' +
+        pbs.map(function (d) { return '<label><input type="checkbox" value="' + esc(d) + '"' + (!useOwn && chosen.indexOf(d) >= 0 ? ' checked' : '') + '> ' + esc(d) + '</label>'; }).join('');
+      $('#pqBPbNote', m).textContent = r && r.sys ? '' : r && r.pb ? '· vai trò này bắt buộc chọn phòng ban' : '· chọn phòng ban thì tài khoản chỉ xem, không sửa';
+    }
+    drawPb();
+    $('#pqBDv', m).addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (t.value === 'all' && t.checked) $$('#pqBDv input', m).forEach(function (i) { if (i.value !== 'all') i.checked = false; });
+      else if (t.checked) $('#pqBDv input[value=all]', m).checked = false;
+      if (!$$('#pqBDv input:checked', m).length) $('#pqBDv input[value=all]', m).checked = true;
+      drawPb();
+    });
+    $('#pqBPb', m).addEventListener('change', function (ev) {
+      var t = ev.target;
+      if ((t.value === '*' || t.value === '__own__') && t.checked) $$('#pqBPb input', m).forEach(function (i) { if (i.value !== t.value) i.checked = false; });
+      else if (t.checked) { $('#pqBPb input[value="*"]', m).checked = false; $('#pqBPb input[value="__own__"]', m).checked = false; }
+      if (!$$('#pqBPb input:checked', m).length) $('#pqBPb input[value="*"]', m).checked = true;
+    });
+    $('#pqBRl', m).addEventListener('change', function () { drawPb(); });
+    $('#pqBOk', m).addEventListener('click', function () {
+      var msg = $('#pqBMsg', m), role = $('#pqBRl', m).value, r = pqRole(role), p1 = $('#pqBP1', m).value, p2 = $('#pqBP2', m).value;
+      var ids = dvSel(), pbChecked = $$('#pqBPb input:checked', m).map(function (i) { return i.value; });
+      var ownPb = pbChecked.indexOf('__own__') >= 0, pbFixed = pbChecked.filter(function (v) { return v !== '*' && v !== '__own__'; });
+      if (r && r.pb && !ownPb && !pbFixed.length) { msg.textContent = 'Vai trò ' + r.t + ' cần chọn ít nhất một phòng ban (hoặc chọn Theo phòng ban của từng nhân sự)'; return; }
+      if (r && r.pb && ownPb) {
+        var missingPb = list.filter(function (it) { return !(it.e['Phòng ban'] || '').trim(); });
+        if (missingPb.length) { msg.textContent = missingPb.length + ' nhân sự chưa có Phòng ban trong hồ sơ (' + missingPb.slice(0, 3).map(function (it) { return it.e['Họ và tên'] || it.id; }).join(', ') + ')'; return; }
+      }
+      var bad = pqPwBad(p1, p2); if (bad) { msg.textContent = bad; return; }
+      var dvVal = ids ? units.filter(function (u) { return ids.indexOf(u.id) >= 0; }).map(function (u) { return { id: u.id, name: u.name }; }) : 'all';
+      var btn = this, closeBtn = $('[data-close]', m);
+      btn.disabled = true; if (closeBtn) closeBtn.disabled = true; msg.textContent = '';
+      var okCount = 0, errs = [], usedNames = {};
+      s.users.forEach(function (u2) { if (u2.user) usedNames[u2.user] = 1; });
+      function makeUser(name) {
+        var w = HR.stripAcc(name).toLowerCase().replace(/[^a-z\s]/g, '').trim().split(/\s+/);
+        var base = (w[w.length - 1] + '.' + w.slice(0, -1).map(function (p) { return p.charAt(0); }).join('')).replace(/\.$/, '') || 'nv';
+        if (base.length < 3) base = (base + '000').slice(0, 3);
+        var cand = base.slice(0, 30), idx = 2;
+        while (usedNames[cand]) { var suf = String(idx++); cand = base.slice(0, 30 - suf.length) + suf; }
+        usedNames[cand] = 1; return cand;
+      }
+      var chain = Promise.resolve();
+      list.forEach(function (item, i) {
+        chain = chain.then(function () {
+          btn.textContent = 'Đang cấp (' + (i + 1) + '/' + list.length + ')…';
+          var code = String(item.id), ten = item.e['Họ và tên'] || code, empPb = (item.e['Phòng ban'] || '').trim();
+          var pbVal = r && r.sys ? [] : ownPb ? (empPb ? [empPb] : []) : pbFixed;
+          var o = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nv: code, name: ten, role: role, pb: pbVal, dv: dvVal };
+          if (SV) {
+            o.user = code.toLowerCase(); o.hash = 'sv';
+            return svApi('tai-khoan', { ma: code, ten: ten, pb: empPb, qt: { r: r.id, t: r.t, sys: r.sys ? 1 : 0 }, mk: p1 }).then(function (j) {
+              if (!j.ok) throw new Error(j.loi || 'Máy chủ chưa nhận tài khoản');
+              if (SV.tk) { delete SV.tk[code]; delete SV.tk[code.trim().toUpperCase()]; }
+              s.users.push(o); okCount++; delete f.sel[item.u.id + '|' + item.id];
+            }, function (er) { errs.push(code + ': ' + (er && er.message || 'Lỗi')); });
+          }
+          o.user = makeUser(ten);
+          return pqSetPw(o, p1).then(function () {
+            s.users.push(o); okCount++; delete f.sel[item.u.id + '|' + item.id];
+          }, function (er) { errs.push(code + ': ' + (er && er.message || 'Lỗi')); });
+        });
+      });
+      chain.then(function () {
+        if (okCount) {
+          pqRaw();
+          log('Phân quyền: gán vai trò hàng loạt (' + (r ? r.t : role) + ') cho ' + okCount + ' tài khoản');
+          if (SV) svTkLoad();
+          pqScope();
+        }
+        m.close(); render();
+        if (errs.length) {
+          toast('Đã cấp ' + okCount + '/' + list.length + ' tài khoản (' + errs.length + ' lỗi)', okCount ? 'warn' : 'err', errs.slice(0, 3).join('; '));
+        } else {
+          toast('Đã cấp quyền (' + (r ? r.t : role) + ') cho ' + okCount + ' tài khoản', 'ok', SV ? 'Báo mật khẩu tạm cho các nhân sự đã chọn để họ đăng nhập và đổi mật khẩu.' : '');
+        }
+      });
+    });
   };
   ACTS['pq-qx'] = function (a, id) { // 25/11/2026 1.0.5: phân quyền chi tiết cho 1 tài khoản (ghi đè quyền của vai trò)
     if (!pqOnlyAdmin()) return; var x = pqUser(id), r = x && pqRole(x.role); if (!x) return;
