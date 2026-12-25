@@ -34249,11 +34249,12 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
         {
           id: 'new',
           name: 'Cấp mới tài khoản Trang Quản trị (Giám đốc / Trưởng bộ phận)',
-          subject: '[Alpha Books HRM] Thông tin tài khoản Trang Quản trị & Hướng dẫn sử dụng ({{vai_tro}})',
+          subject: '[AG HRM] Thông tin tài khoản Trang Quản trị & Hướng dẫn sử dụng ({{vai_tro}})',
           body: [
             'Kính gửi anh/chị {{ten}},',
             '',
-            'Phòng Nhân sự gửi anh/chị thông tin tài khoản truy cập Trang Quản trị Nhân sự Alpha Books:',
+            'Admin gửi anh/chị thông tin tài khoản truy cập Trang Quản trị Nhân sự của AG.',
+            'Đây là cổng quản lý và điều hành nhân sự nội bộ giúp anh/chị theo dõi hồ sơ nhân sự, bảng chấm công, đơn nghỉ phép, cơ cấu tổ chức, báo cáo và phê duyệt các đề xuất thuộc phạm vi được phân quyền.',
             '',
             '- Đường dẫn Trang Quản trị: {{link_qt}}',
             '- Tên đăng nhập (Mã NV): {{ma_nv}}',
@@ -34265,45 +34266,50 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
             'HƯỚNG DẪN ĐĂNG NHẬP & SỬ DỤNG NHANH:',
             '1. Truy cập {{link_qt}} trên máy tính (hoặc mở mục Quản trị trên App Nhân viên tại {{link_app}}).',
             '2. Nhập Tên đăng nhập ({{ma_nv}}) và Mật khẩu tạm ở trên để đăng nhập.',
-            '3. Ở lần đăng nhập đầu tiên, hệ thống yêu cầu đổi sang mật khẩu riêng của anh/chị (từ 8 ký tự, gồm chữ và số). Tài khoản sẽ dùng chung mật khẩu này cho cả Trang Quản trị và App Nhân viên (không dùng mã PIN nữa).',
+            '3. Ở lần đăng nhập đầu tiên, hệ thống yêu cầu đổi sang mật khẩu riêng của anh/chị (từ 8 ký tự, gồm chữ và số). Vui lòng thực hiện đổi mật khẩu trong vòng 48 giờ kể từ khi nhận email này để đảm bảo an toàn tài khoản. Tài khoản sẽ dùng chung mật khẩu này cho cả Trang Quản trị và App Nhân viên (không dùng mã PIN nữa).',
             '{{huong_dan}}',
             '4. Tài liệu hướng dẫn chi tiết từng tính năng: {{link_hd}}',
             '',
             'Lưu ý bảo mật: Vui lòng không chia sẻ mật khẩu cho người khác.',
             '',
             'Trân trọng,',
-            'Phòng Nhân sự Alpha Books'
+            'Chu Đức Tấn'
           ].join('\n')
         },
         {
           id: 'reset',
           name: 'Đặt lại mật khẩu Trang Quản trị',
-          subject: '[Alpha Books HRM] Cấp lại mật khẩu tạm Trang Quản trị ({{vai_tro}})',
+          subject: '[AG HRM] Cấp lại mật khẩu tạm Trang Quản trị ({{vai_tro}})',
           body: [
             'Kính gửi anh/chị {{ten}},',
             '',
-            'Quản trị viên đã đặt lại mật khẩu tạm cho tài khoản Trang Quản trị Nhân sự của anh/chị:',
+            'Admin đã đặt lại mật khẩu tạm cho tài khoản truy cập Trang Quản trị Nhân sự của AG (cổng theo dõi nhân sự, chấm công, đơn nghỉ phép, báo cáo và phê duyệt theo phân quyền):',
             '',
             '- Đường dẫn Trang Quản trị: {{link_qt}}',
             '- Tên đăng nhập (Mã NV): {{ma_nv}}',
             '- Mật khẩu tạm mới: {{mat_khau}}',
             '- Vai trò: {{vai_tro}}',
+            '- Phạm vi công ty: {{cong_ty}}',
+            '- Phạm vi phòng ban: {{phong_ban}}',
             '',
-            'Anh/chị vui lòng đăng nhập tại {{link_qt}} (hoặc App Nhân viên {{link_app}}) và đổi sang mật khẩu riêng ngay ở lần đăng nhập đầu tiên.',
+            'Anh/chị vui lòng đăng nhập tại {{link_qt}} (hoặc App Nhân viên {{link_app}}) và đổi sang mật khẩu riêng trong vòng 48 giờ kể từ khi nhận email này (từ 8 ký tự, gồm chữ và số).',
+            '{{huong_dan}}',
             'Xem hướng dẫn chi tiết tại: {{link_hd}}',
             '',
+            'Lưu ý bảo mật: Vui lòng không chia sẻ mật khẩu cho người khác.',
+            '',
             'Trân trọng,',
-            'Phòng Nhân sự Alpha Books'
+            'Chu Đức Tấn'
           ].join('\n')
         },
         {
           id: 'guide',
           name: 'Hướng dẫn sử dụng Trang Quản trị (không đổi mật khẩu)',
-          subject: '[Alpha Books HRM] Hướng dẫn sử dụng Trang Quản trị ({{vai_tro}})',
+          subject: '[AG HRM] Hướng dẫn sử dụng Trang Quản trị ({{vai_tro}})',
           body: [
             'Kính gửi anh/chị {{ten}},',
             '',
-            'Phòng Nhân sự gửi anh/chị thông tin truy cập và hướng dẫn sử dụng Trang Quản trị Nhân sự Alpha Books:',
+            'Admin gửi anh/chị thông tin truy cập và hướng dẫn sử dụng Trang Quản trị Nhân sự của AG (cổng theo dõi hồ sơ nhân sự, chấm công, đơn nghỉ phép, cơ cấu tổ chức, báo cáo và phê duyệt theo phân quyền):',
             '',
             '- Đường dẫn Trang Quản trị: {{link_qt}}',
             '- Tên đăng nhập (Mã NV): {{ma_nv}}',
@@ -34317,7 +34323,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
             'Xem hướng dẫn chi tiết tại: {{link_hd}}',
             '',
             'Trân trọng,',
-            'Phòng Nhân sự Alpha Books'
+            'Chu Đức Tấn'
           ].join('\n')
         }
       ]
