@@ -174,6 +174,14 @@ a.btn{text-decoration:none;color:var(--text)}
 .pill.no{background:var(--warn-soft);color:var(--warn)}
 .pill.err{background:var(--danger-soft);color:var(--danger)}
 .pill.inf{background:var(--info-soft);color:var(--info)}
+.pill.off{background:var(--mbg,#f1f5f9);color:var(--mmut,#64748b)}
+.pill.ts{background:#fdf2f8;color:#be185d}
+.bp-ts{padding:0;overflow:hidden}
+.bp-ts summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;font-size:14px;color:var(--mmut,#64748b);display:flex;align-items:center;justify-content:space-between}
+.bp-ts summary::-webkit-details-marker{display:none}
+.bp-ts summary::after{content:'▾';font-size:12px;transition:transform .15s}
+.bp-ts[open] summary::after{transform:rotate(180deg)}
+.bp-ts .bp-list{border-top:1px solid var(--mline)}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
 .msg{padding:12px 14px;border-radius:12px;margin:12px 0 0;font-size:14.5px}
 .msg.ok{background:var(--accent-soft);color:var(--accent-strong)}
@@ -2893,16 +2901,22 @@ function xcSend(st, items) {
 function bpRender(st) {
   var box = $('#bp'); if (!box || !BP) return; var D = BP.ds || [], v = NVT.bpv || 'nay', cho = BP.don_cho || [], xong = BP.don_xong || [];
   if (!D.length) { box.innerHTML = '<section class="nvx-card nvx-empty">Hiện bạn chưa được giao duyệt đơn cho ai.</section>'; return; }
-  var di = D.filter(function (x) { return x.vao && !x.nghi; }), ng = D.filter(function (x) { return x.nghi; }), chua = D.filter(function (x) { return !x.vao && !x.nghi; });
-  var h = '<section class="nvx-card"><div class="bp-st"><div><b>' + D.length + '</b><span>Người</span></div><div class="ok"><b>' + di.length + '</b><span>Đã vào ca</span></div><div class="inf"><b>' + ng.length + '</b><span>Đang nghỉ</span></div><div class="no"><b>' + chua.length + '</b><span>Chưa chấm</span></div></div></section>' +
+  var tsList = D.filter(function (x) { return x.ts; }), activeList = D.filter(function (x) { return !x.ts; });
+  var di = activeList.filter(function (x) { return x.vao && !x.nghi; }), ng = activeList.filter(function (x) { return x.nghi; }), chua = activeList.filter(function (x) { return !x.vao && !x.nghi && !x.off && !x.fut; });
+  var h = '<section class="nvx-card"><div class="bp-st"><div><b>' + activeList.length + '</b><span>Người</span></div><div class="ok"><b>' + di.length + '</b><span>Đã vào ca</span></div><div class="inf"><b>' + ng.length + '</b><span>Đang nghỉ</span></div><div class="no"><b>' + chua.length + '</b><span>Chưa chấm</span></div></div></section>' +
     '<div class="chips nvx-months bp-tabs">' + [['nay', 'Hôm nay'], ['don', 'Đơn từ' + (cho.length ? ' (' + cho.length + ')' : '')], ['cong', 'Bảng công'], ['cc', 'Chuyên cần']].concat(BP.xc ? [['ca', 'Xếp ca']] : []).map(function (t) { return '<button class="chip' + (v === t[0] ? ' on' : '') + '" data-bpv="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (v === 'nay') {
     var pb = '';
-    h += '<div class="nvx-sec">Ngày ' + vnD(BP.hom_nay) + '</div><section class="nvx-card nvx-list bp-list">' + D.map(function (x) {
+    var renderPerson = function (x, pill) {
+      return '<' + (x.cho ? 'button type="button" class="it bp-p bp-tap" data-bpcho="' + esc(x.ma) + '" aria-label="Xem đơn chờ duyệt của ' + esc(x.ten) + '"' : 'div class="it bp-p"') + '>' + avHtml(x.anh && !DEMO ? '/api/anh?ma=' + encodeURIComponent(x.ma) + '&v=' + x.anh : '', x.ten, 'sm') + '<span class="tx"><b><span class="nw">' + esc(x.ten) + '</span>' + (x.truong ? ' <em class="tag ql">Trưởng bộ phận</em>' : '') + (x.cho ? ' <em class="tag me">Có đơn chờ</em>' : '') + '</b><small>' + cdFmt(x.cd || '') + '</small><span class="bp-pl">' + pill + '</span></span>' + (x.cho ? '<span class="bp-go2">' + ni('go', 18) + '</span></button>' : '</div>');
+    };
+    h += '<div class="nvx-sec">Ngày ' + vnD(BP.hom_nay) + '</div><section class="nvx-card nvx-list bp-list">' + (activeList.length ? activeList.map(function (x) {
       var hd = x.pb !== pb ? '<div class="bp-pb">' + esc(String(x.pb || '').split(' · ').pop()) + '</div>' : ''; pb = x.pb;
-      var pill = x.nghi ? '<span class="pill inf">' + esc(x.nghi) + '</span>' : x.vao ? '<span class="pill ok">Vào ' + esc(x.vao) + (x.ra ? ' · Ra ' + esc(x.ra) : '') + '</span>' : '<span class="pill no">Chưa có lượt chấm</span>';
-      return hd + '<' + (x.cho ? 'button type="button" class="it bp-p bp-tap" data-bpcho="' + esc(x.ma) + '" aria-label="Xem đơn chờ duyệt của ' + esc(x.ten) + '"' : 'div class="it bp-p"') + '>' + avHtml(x.anh && !DEMO ? '/api/anh?ma=' + encodeURIComponent(x.ma) + '&v=' + x.anh : '', x.ten, 'sm') + '<span class="tx"><b><span class="nw">' + esc(x.ten) + '</span>' + (x.truong ? ' <em class="tag ql">Trưởng bộ phận</em>' : '') + (x.cho ? ' <em class="tag me">Có đơn chờ</em>' : '') + '</b><small>' + cdFmt(x.cd || '') + '</small><span class="bp-pl">' + pill + '</span></span>' + (x.cho ? '<span class="bp-go2">' + ni('go', 18) + '</span></button>' : '</div>');
-    }).join('') + '</section><p class="small muted" style="margin:0 4px">“Chưa có lượt chấm” gồm cả người hôm nay không có lịch làm. Người có nhãn Có đơn chờ: bấm vào để mở đơn.</p>';
+      var pill = x.nghi ? '<span class="pill inf">' + esc(x.nghi) + '</span>' : x.vao ? '<span class="pill ok">Vào ' + esc(x.vao) + (x.ra ? ' · Ra ' + esc(x.ra) : '') + '</span>' : x.nghi_cho ? '<span class="pill no">Chờ duyệt · ' + esc(x.nghi_cho) + '</span>' : x.fut ? '<span class="pill off">Chưa vào làm</span>' : x.off ? '<span class="pill off">Không có lịch làm</span>' : '<span class="pill no">Chưa có lượt chấm</span>';
+      return hd + renderPerson(x, pill);
+    }).join('') : '<div class="nvx-empty" style="padding:18px 12px">Không có nhân sự đang làm việc trong danh sách hôm nay.</div>') + '</section>' +
+    (tsList.length ? '<details class="nvx-card bp-ts" style="margin-top:10px"><summary>Đang nghỉ thai sản (' + tsList.length + ' · không tính vào quân số chấm công)</summary><div class="nvx-list bp-list">' + tsList.map(function (x) { return renderPerson(x, '<span class="pill ts">Nghỉ thai sản</span>'); }).join('') + '</div></details>' : '') +
+    '<p class="small muted" style="margin:6px 4px 0">Số “Chưa chấm” chỉ tính nhân sự có lịch làm hôm nay. Người có nhãn Có đơn chờ: bấm vào để mở đơn.</p>';
   } else if (v === 'don') {
     h += mgrDonBoxHtml(st, 'bp');
   } else if (v === 'cc') {
