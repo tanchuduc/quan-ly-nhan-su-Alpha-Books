@@ -3696,10 +3696,10 @@ var HR = (function () {
       moves: { month: refYm, joined: [], left: [] }, overStaff: [] };
     var payByMonth = {};
     units.forEach(function (u) {
-      var d = u.data, nvById = {}, mat = maternitySet(d, R);
-      d.NV.forEach(function (e) { nvById[e['Mã NV']] = e; });
+      var d = u.data || {}, nvById = {}, mat = maternitySet(d, R);
+      (d.NV || []).forEach(function (e) { nvById[e['Mã NV']] = e; });
       var deptCount = {};
-      d.NV.forEach(function (e) {
+      (d.NV || []).forEach(function (e) {
         var s = staffState(e, R, mat);
         if (s === 'working' || s === 'maternity') {
           res.staff[s]++; res.staff.active++;
@@ -3712,7 +3712,7 @@ var HR = (function () {
       });
       // phòng ban theo thứ tự danh mục, kèm định biên
       var seen = {};
-      d.PB.forEach(function (p) {
+      (d.PB || []).forEach(function (p) {
         var name = p['Tên phòng ban']; seen[name] = 1;
         var c = deptCount[name] || { working: 0, maternity: 0 };
         var item = { unit: u.name, name: name, code: p['Mã phòng ban'], working: c.working, maternity: c.maternity, plan: typeof p['Định biên'] === 'number' ? p['Định biên'] : null };
@@ -3721,13 +3721,13 @@ var HR = (function () {
       });
       Object.keys(deptCount).forEach(function (name) { if (!seen[name]) res.depts.push({ unit: u.name, name: name, working: deptCount[name].working, maternity: deptCount[name].maternity, plan: null }); });
       // quỹ lương theo tháng
-      Object.keys(d.BL).forEach(function (ym) {
+      Object.keys(d.BL || {}).forEach(function (ym) {
         var p = payByMonth[ym] = payByMonth[ym] || { ym: ym, gross: 0, net: 0, people: 0 };
-        d.BL[ym].forEach(function (x) { p.gross += +x['Tổng thu nhập'] || 0; p.net += +x['Thực lĩnh'] || 0; p.people++; });
+        (d.BL[ym] || []).forEach(function (x) { p.gross += +x['Tổng thu nhập'] || 0; p.net += +x['Thực lĩnh'] || 0; p.people++; });
       });
       // hợp đồng: xét theo NGÀY (không theo cột Tình trạng, vì cột này chỉ đúng tại ngày lập file)
       var byNv = {};
-      d.HD.forEach(function (h) { (byNv[h['Mã NV']] = byNv[h['Mã NV']] || []).push(h); });
+      (d.HD || []).forEach(function (h) { (byNv[h['Mã NV']] = byNv[h['Mã NV']] || []).push(h); });
       Object.keys(byNv).forEach(function (id) {
         var e = nvById[id]; if (!e || !isActive(e, R, mat)) return;
         var list = byNv[id].slice().sort(function (a, b) { return (dnum(a['Ngày hiệu lực']) || 0) - (dnum(b['Ngày hiệu lực']) || 0); });
@@ -3839,7 +3839,7 @@ var HRR = (function (HR) {
   function signedNum(h) { var k = dnum(h['Ngày ký']); return k !== null ? k : dnum(h['Ngày hiệu lực']); }
   function contractsOf(d) {
     var by = {};
-    d.HD.forEach(function (h) { (by[h['Mã NV']] = by[h['Mã NV']] || []).push(h); });
+    ((d && d.HD) || []).forEach(function (h) { (by[h['Mã NV']] = by[h['Mã NV']] || []).push(h); });
     // 10/12/2026 (1.0.11 – góp ý "HĐ chính thức tự thành thử việc"): HĐ thiếu Ngày hiệu lực (nhập Excel ngày dạng chữ…) trước đây xếp ĐẦU → HĐ thử việc cũ bị coi là HĐ hiện tại. Nay thiếu hiệu lực thì xếp theo Ngày ký.
     var key = function (h) { var a = dnum(h['Ngày hiệu lực']); if (a === null) a = dnum(h['Ngày ký']); return a === null ? 0 : a; };
     Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return key(a) - key(b); }); });
@@ -11296,6 +11296,12 @@ if (f.view === 'cv') {
     var R = refDate(), r = HR.dnum(R), mat = HR.maternitySet(u.data, R), byHd = HRR.contractsOf(u.data), byLs = HRR.lsOf(u.data), c = coInfo(u);
     // 11/11 15:32: quản lý trực tiếp (trưởng bộ phận ở Danh mục phòng ban; trưởng bộ phận → Giám đốc), lương để ước tính lương tháng đang chạy, lịch làm/lễ/ký hiệu công cho app
     var live = u.data.NV.filter(function (e) { return e['Mã NV'] && HR.staffState(e, R, mat) !== 'left'; }), ids = {}; live.forEach(function (e) { ids[e['Mã NV']] = e; });
+    var allIds = Object.assign({}, ids);
+    (typeof maAllU === 'function' ? maAllU() : [u]).forEach(function (ou) {
+      if (!ou || ou === u || !ou.data || !ou.data.NV) return;
+      var oMat = HR.maternitySet(ou.data, R);
+      ou.data.NV.forEach(function (e2) { if (e2['Mã NV'] && !allIds[e2['Mã NV']] && HR.staffState(e2, R, oMat) !== 'left') allIds[e2['Mã NV']] = e2; });
+    });
     var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
     var gd = (live.filter(function (e) { return /^giám đốc/i.test(String(e['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
     var ext = typeof window.ccAppExtra === 'function' ? window.ccAppExtra(u) : null;
@@ -11309,7 +11315,7 @@ if (f.view === 'cv') {
         hop_dong: [].concat.apply([], hds.map(function (h) { return [{ so: h['Số hợp đồng'] || '', loai: h['Loại hợp đồng'] || '', hl: h['Ngày hiệu lực'] || '', het: h['Ngày hết hạn'] || '', tt: HRR.contractState(h, r), hien_tai: h === cur ? 1 : 0, html: hsContractHtml(u, h) }].concat(plOfHd(u, h['Số hợp đồng']).slice().reverse().map(function (x) { return { so: x['Số phụ lục'], loai: 'Phụ lục của HĐ ' + h['Số hợp đồng'], hl: x['Ngày hiệu lực'] || '', het: '', tt: plHdSt(u, x, r), hien_tai: 0, pl: 1, nd: plSum(x), html: plHsHtml(u, x, h) }; })); })), // 1.0.6: phụ lục hiện ngay dưới hợp đồng của nó trên app nhân viên
         kho: { hoso: khoCount(u, id, 'hoso'), hd: khoCount(u, id, 'hd') },
         cv: e['Chức vụ'] || '', ql: String(ql || '').toUpperCase(), ql_ten: ql ? ids[ql]['Họ và tên'] : '', truong: hp === id ? 1 : 0, /* 05/12/2026: mã người duyệt gửi IN HOA – khớp máy chủ */
-        duyet: (function () { var ok = function (z) { return (z || []).filter(function (m) { return m !== id && ids[m]; }); }, l = ok((u.ddnv || {})[id]); if (!l.length) l = ok((u.dd || {})[pb]); if (!l.length && pbOn() && pbAncG(pb).length) l = pbDuyetChain(u.dd, head, ids, gd, id, pb).l; /* 1.0.9 */ return l.length ? l.map(function (m) { return { ma: String(m).toUpperCase(), ten: ids[m]['Họ và tên'] }; }) : null; })(),
+        duyet: (function () { var ok = function (z) { return (z || []).filter(function (m) { return m !== id && allIds[m]; }); }, l = ok((u.ddnv || {})[id]); if (!l.length) l = ok((u.dd || {})[pb]); if (!l.length && pbOn() && pbAncG(pb).length) l = pbDuyetChain(u.dd, head, allIds, gd, id, pb).l; /* 1.0.9 */ return l.length ? l.map(function (m) { return { ma: String(m).toUpperCase(), ten: allIds[m]['Họ và tên'] }; }) : null; })(),
         xem: (pbOn() ? pbHeadsAbove(head, ids, id, pb) : []).map(function (m) { return String(m).toUpperCase(); }), // 1.0.9: trưởng các phòng cấp trên xem được người này ở "Bộ phận của tôi" // 13/11 14:55: nhiều người duyệt đơn (Phân quyền → Người duyệt đơn); null = mặc định ở máy chủ
         tt: HR.staffState(e, R, mat) === 'maternity' ? 'Nghỉ thai sản' : HR.staffState(e, R, mat) === 'future' ? 'Sắp vào làm' : 'Đang làm việc',
         luong: sal ? { lcb: sal.amount || 0, pc: lsx ? +lsx['Phụ cấp chức vụ'] || 0 : 0 } : null,
@@ -27015,27 +27021,38 @@ if (f.view === 'cv') {
         Chọn nhiều người: ai duyệt trước thì đơn chuyển trạng thái và ghi tên người đó. Gửi sang ứng dụng nhân viên qua hsAppPayload (trường duyet). ---- */
   function pqDdLive(u) { var R = refDate(), mat = HR.maternitySet(u.data, R); return (u.data.NV || []).filter(function (e) { return e['Mã NV'] && HR.staffState(e, R, mat) !== 'left'; }); }
   function pqDdCtx(u) {
-    var live = pqDdLive(u), ids = {}; live.forEach(function (e) { ids[e['Mã NV']] = e; }); var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
+    var R = refDate(), live = pqDdLive(u), ids = {}, allIds = {}, allLive = [], allUnit = {};
+    live.forEach(function (e) { ids[e['Mã NV']] = e; allIds[e['Mã NV']] = e; allLive.push({ e: e, u: u, same: true }); });
+    (typeof maAllU === 'function' ? maAllU() : [u]).forEach(function (ou) {
+      if (!ou || ou === u || !ou.data || !ou.data.NV) return;
+      var oMat = HR.maternitySet(ou.data, R), uLbl = shortUnit(ou.name);
+      ou.data.NV.forEach(function (e) {
+        var m = e['Mã NV']; if (!m || HR.staffState(e, R, oMat) === 'left') return;
+        if (!allIds[m]) { allIds[m] = e; allUnit[m] = uLbl; }
+        allLive.push({ e: e, u: ou, same: false, uLbl: uLbl });
+      });
+    });
+    var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
     var gd = (live.filter(function (e) { return /^giám đốc/i.test(String(e['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
-    return { live: live, ids: ids, head: head, gd: gd };
+    return { live: live, ids: ids, allIds: allIds, allLive: allLive, allUnit: allUnit, head: head, gd: gd };
   }
-  function pqDdDefault(C, pb, u) { if (C.head[pb]) return [C.head[pb]]; var A = pbAncG(pb); for (var i = 0; i < A.length; i++) { var b = ((u && u.dd || {})[A[i]] || []).filter(function (m) { return C.ids[m]; }); if (b.length) return b; if (C.head[A[i]]) return [C.head[A[i]]]; } return C.gd ? [C.gd] : []; } // 1.0.9: chưa có trưởng → lên phòng cấp trên → Giám đốc // 13/11/2026 17:45 anh: Giám đốc chỉ là người duyệt dự phòng
+  function pqDdDefault(C, pb, u) { if (C.head[pb]) return [C.head[pb]]; var A = pbAncG(pb); for (var i = 0; i < A.length; i++) { var b = ((u && u.dd || {})[A[i]] || []).filter(function (m) { return C.allIds[m]; }); if (b.length) return b; if (C.head[A[i]]) return [C.head[A[i]]]; } return C.gd ? [C.gd] : []; } // 1.0.9: chưa có trưởng → lên phòng cấp trên → Giám đốc // 13/11/2026 17:45 anh: Giám đốc chỉ là người duyệt dự phòng
   // người duyệt thực tế của 1 nhân viên + nguồn: 'nv' riêng, 'pb' theo phòng ban, 'md' mặc định
   function pqDdEff(u, C, e) {
-    var id = e['Mã NV'], pb = e['Phòng ban'] || '', ok = function (l) { return (l || []).filter(function (m, i, a) { return m !== id && C.ids[m] && a.indexOf(m) === i; }); };
+    var id = e['Mã NV'], pb = e['Phòng ban'] || '', ok = function (l) { return (l || []).filter(function (m, i, a) { return m !== id && C.allIds[m] && a.indexOf(m) === i; }); };
     var a = ok((u.ddnv || {})[id]); if (a.length) return { l: a, src: 'nv' };
-    var ch = pbDuyetChain(u.dd, C.head, C.ids, C.gd, id, pb); return { l: ch.l, src: ch.src === 'cha' ? 'cha' : ch.src, pb: ch.pb }; // 1.0.9: thiết lập phòng → trưởng phòng → lần lượt các phòng cấp trên → Giám đốc (1 cấp: như cũ) // trưởng bộ phận; người đứng đầu phòng / không có trưởng bộ phận → Giám đốc
+    var ch = pbDuyetChain(u.dd, C.head, C.allIds, C.gd, id, pb); return { l: ch.l, src: ch.src === 'cha' ? 'cha' : ch.src, pb: ch.pb }; // 1.0.9: thiết lập phòng → trưởng phòng → lần lượt các phòng cấp trên → Giám đốc (1 cấp: như cũ) // trưởng bộ phận; người đứng đầu phòng / không có trưởng bộ phận → Giám đốc
   }
-  function pqDdChips(C, l) { return l.length ? l.map(function (m) { return '<span class="tag tag-info pq-chip">' + esc(C.ids[m]['Họ và tên']) + '</span>'; }).join('') : '<span class="tag tag-bad">Chưa có ai</span>'; }
+  function pqDdChips(C, l) { return l.length ? l.map(function (m) { return '<span class="tag tag-info pq-chip">' + esc(C.allIds[m]['Họ và tên']) + (C.allUnit[m] ? ' <small style="opacity:.75">· ' + esc(C.allUnit[m]) + '</small>' : '') + '</span>'; }).join('') : '<span class="tag tag-bad">Chưa có ai</span>'; }
   function pqDuyetHtml() {
-    var us = selUnits(), f = ps('pqdd', { open: {} }), h = '<div class="notice" style="margin-bottom:14px">' + ic('info') + '<div><b>Thiết lập người duyệt đơn nghỉ theo phòng ban, rồi chỉnh riêng cho từng nhân sự nếu cần.</b> Chọn được nhiều người: đơn hiện ở tất cả những người này trên ứng dụng nhân viên (mục Bộ phận của tôi); ai duyệt trước thì đơn chuyển sang Đã duyệt hoặc Từ chối và ghi tên người đó. Không ai tự duyệt đơn của mình: đơn của người đứng đầu phòng ban chuyển lên quản lý trực tiếp hoặc Giám đốc.<br><span class="muted">Mặc định: quản lý trực tiếp và trưởng bộ phận; Giám đốc chỉ nhận đơn khi nhân sự không có hai người này. Ở bản dùng thử, ứng dụng nhân viên mẫu dùng chung dữ liệu mẫu nên đang chạy theo mặc định. Thiết lập ở đây được gửi sang ứng dụng khi đơn vị kết nối máy chủ riêng.</span></div></div>';
+    var us = selUnits(), f = ps('pqdd', { open: {} }), h = '<div class="notice" style="margin-bottom:14px">' + ic('info') + '<div><b>Thiết lập người duyệt đơn nghỉ theo phòng ban, rồi chỉnh riêng cho từng nhân sự nếu cần.</b> Chọn được nhiều người (kể cả nhân sự quản lý từ đơn vị khác): đơn hiện ở tất cả những người này trên ứng dụng nhân viên (mục Bộ phận của tôi); ai duyệt trước thì đơn chuyển sang Đã duyệt hoặc Từ chối và ghi tên người đó. Không ai tự duyệt đơn của mình: đơn của người đứng đầu phòng ban chuyển lên quản lý trực tiếp hoặc Giám đốc.<br><span class="muted">Mặc định: quản lý trực tiếp và trưởng bộ phận; Giám đốc chỉ nhận đơn khi nhân sự không có hai người này. Ở bản dùng thử, ứng dụng nhân viên mẫu dùng chung dữ liệu mẫu nên đang chạy theo mặc định. Thiết lập ở đây được gửi sang ứng dụng khi đơn vị kết nối máy chủ riêng.</span></div></div>';
     if (!us.length) return h + '<div class="card empty"><h2>Chưa có đơn vị nào</h2><p>Nhập Hồ sơ nhân viên trước rồi quay lại thiết lập người duyệt đơn.</p></div>';
     us.forEach(function (u) {
       var C = pqDdCtx(u), cnt = {}, pbs = [], by = {}; C.live.forEach(function (e) { var p = e['Phòng ban'] || ''; if (!p) return; if (!cnt[p]) { cnt[p] = 0; pbs.push(p); by[p] = []; } cnt[p]++; by[p].push(e); });
       (u.data.PB || []).forEach(function (x) { var p = x['Tên phòng ban']; if (p && cnt[p] == null) { cnt[p] = 0; pbs.push(p); by[p] = []; } }); pbs = pbOpt(pbs); // 1.0.9: xếp theo cây
       h += '<div class="card" style="margin-bottom:16px"><div class="card-head" style="padding:14px 18px 0"><div><h3>' + esc(shortUnit(u.name)) + '</h3><p>' + pbs.length + ' phòng ban · ' + C.live.length + ' người đang làm việc</p></div></div><div class="tbl-wrap"><table class="tbl pq-tbl pq-dd"><thead><tr><th class="l">Phòng ban, nhân sự</th><th>Số người</th><th class="l">Người được duyệt đơn nghỉ</th><th>Thao tác</th></tr></thead><tbody>' +
         pbs.map(function (p) {
-          var cfg = ((u.dd || {})[p] || []).filter(function (m) { return C.ids[m]; }), list = cfg.length ? cfg : pqDdDefault(C, p, u), key = u.id + '|' + p, rieng = by[p].filter(function (e) { return ((u.ddnv || {})[e['Mã NV']] || []).length; }).length, open = f.open[key] != null ? f.open[key] : rieng > 0;
+          var cfg = ((u.dd || {})[p] || []).filter(function (m) { return C.allIds[m]; }), list = cfg.length ? cfg : pqDdDefault(C, p, u), key = u.id + '|' + p, rieng = by[p].filter(function (e) { return ((u.ddnv || {})[e['Mã NV']] || []).length; }).length, open = f.open[key] != null ? f.open[key] : rieng > 0;
           var r = '<tr class="pq-dd-pb"><td class="l"><button type="button" class="pq-dd-tg" data-act="pq-dd-open" data-id="' + esc(key) + '" aria-expanded="' + open + '"' + (by[p].length ? '' : ' disabled') + '><span class="cv">' + (open ? '▾' : '▸') + '</span><b>' + esc(pbLbl(p)) + '</b></button>' + (rieng ? ' <span class="tag tag-warn" style="white-space:nowrap">' + rieng + ' người chỉnh riêng</span>' : '') + '</td><td>' + cnt[p] + '</td><td class="l">' + pqDdChips(C, list) + (cfg.length ? '' : ' <span class="faint pq-nt">mặc định</span>') + '</td><td><button class="btn btn-sm" data-act="pq-dd" data-id="' + u.id + '" data-pb="' + esc(p) + '">Chọn người duyệt</button></td></tr>';
           if (open) r += by[p].slice().sort(function (x, y) { return (C.head[p] === y['Mã NV'] ? 1 : 0) - (C.head[p] === x['Mã NV'] ? 1 : 0) || String(x['Họ và tên']).localeCompare(String(y['Họ và tên']), 'vi'); }).map(function (e) {
             var ef = pqDdEff(u, C, e);
@@ -27052,10 +27069,13 @@ if (f.view === 'cv') {
     if (!pqOnlyAdmin()) return; var u = S.units.filter(function (x) { return x.id === id; })[0], pb = a.getAttribute('data-pb'), nv = a.getAttribute('data-nv') || ''; if (!u) return;
     var old = document.querySelector('.pq-pk'); if (old) old.remove();
     var C = pqDdCtx(u), me = nv ? C.ids[nv] : null, cur = {}; ((nv ? (u.ddnv || {})[nv] : (u.dd || {})[pb]) || []).forEach(function (m) { cur[m] = 1; });
-    var srt = C.live.filter(function (e) { return e['Mã NV'] !== nv; }).sort(function (x, y) { return (cur[y['Mã NV']] ? 1 : 0) - (cur[x['Mã NV']] ? 1 : 0) || (x['Phòng ban'] === pb ? 0 : 1) - (y['Phòng ban'] === pb ? 0 : 1) || String(x['Họ và tên']).localeCompare(String(y['Họ và tên']), 'vi'); });
+    var srt = C.allLive.filter(function (x) { return x.e['Mã NV'] !== nv; }).sort(function (a, b) {
+      var x = a.e, y = b.e;
+      return (cur[y['Mã NV']] ? 1 : 0) - (cur[x['Mã NV']] ? 1 : 0) || (a.same ? 0 : 1) - (b.same ? 0 : 1) || (a.same && x['Phòng ban'] === pb ? 0 : 1) - (b.same && y['Phòng ban'] === pb ? 0 : 1) || String(x['Họ và tên']).localeCompare(String(y['Họ và tên']), 'vi');
+    });
     var box = document.createElement('div'); box.className = 'pq-pk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chọn người duyệt đơn');
-    box.innerHTML = '<div class="pq-pk-h">' + esc(nv ? 'Người duyệt đơn của ' + me['Họ và tên'] : 'Người duyệt đơn: ' + pb) + '</div><input class="input pq-pk-q" type="search" placeholder="Gõ tên hoặc chức danh để tìm nhanh" autocomplete="off"><div class="pq-pk-l">' +
-      srt.map(function (e) { var id2 = e['Mã NV'], cd = e['Chức danh công việc'] || e['Chức vụ'] || ''; return '<label data-k="' + esc(HR.stripAcc(e['Họ và tên'] + ' ' + cd).toLowerCase()) + '"><input type="checkbox" value="' + esc(id2) + '"' + (cur[id2] ? ' checked' : '') + '><span>' + esc(e['Họ và tên']) + (cd ? ' <i>- ' + esc(cd) + '</i>' : '') + '</span></label>'; }).join('') +
+    box.innerHTML = '<div class="pq-pk-h">' + esc(nv ? 'Người duyệt đơn của ' + me['Họ và tên'] : 'Người duyệt đơn: ' + pb) + '</div><input class="input pq-pk-q" type="search" placeholder="Gõ tên, chức danh hoặc công ty để tìm nhanh" autocomplete="off"><div class="pq-pk-l">' +
+      srt.map(function (it) { var e = it.e, id2 = e['Mã NV'], cd = e['Chức danh công việc'] || e['Chức vụ'] || '', uTagTxt = !it.same && it.uLbl ? ' · ' + it.uLbl : ''; return '<label data-k="' + esc(HR.stripAcc(e['Họ và tên'] + ' ' + cd + ' ' + (it.uLbl || '')).toLowerCase()) + '"><input type="checkbox" value="' + esc(id2) + '"' + (cur[id2] ? ' checked' : '') + '><span>' + esc(e['Họ và tên']) + (cd || uTagTxt ? ' <i>' + (cd ? '- ' + esc(cd) : '') + esc(uTagTxt) + '</i>' : '') + '</span></label>'; }).join('') +
       '<p class="pq-pk-0" hidden>Không tìm thấy ai.</p></div><div class="pq-pk-f"><span class="pq-pk-n"></span><button type="button" class="btn btn-sm" data-pk="def">' + (nv ? 'Theo phòng ban' : 'Dùng mặc định') + '</button><button type="button" class="btn btn-sm btn-primary" data-pk="ok">Lưu</button></div>';
     document.body.appendChild(box);
     var r = a.getBoundingClientRect(), w = 360, left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)), top = r.bottom + 6, hh = box.offsetHeight; if (top + hh > window.innerHeight - 8) top = Math.max(8, r.top - hh - 6);
@@ -27070,7 +27090,7 @@ if (f.view === 'cv') {
     setTimeout(function () { document.addEventListener('mousedown', out, true); document.addEventListener('keydown', esc2, true); q.focus(); }, 0);
     function save(list) {
       var k = nv ? 'ddnv' : 'dd', key = nv || pb; u[k] = u[k] || {}; if (list.length) u[k][key] = list; else delete u[k][key]; u.ver = (u.ver || 0) + 1; saveUnits();
-      var ten = list.map(function (x) { return C.ids[x]['Họ và tên']; }).join(', ');
+      var ten = list.map(function (x) { return C.allIds[x]['Họ và tên']; }).join(', ');
       log('Phân quyền: người duyệt đơn nghỉ của ' + (nv ? me['Họ và tên'] + ' (chỉnh riêng)' : pb) + ' – ' + u.name + ': ' + (list.length ? ten : nv ? 'về theo phòng ban' : 'về mặc định'));
       if (nv) ps('pqdd', { open: {} }).open[u.id + '|' + pb] = true;
       close(); toast(list.length ? 'Đã lưu người duyệt đơn' + (nv ? ' của ' + me['Họ và tên'] : ' cho ' + pb) : nv ? me['Họ và tên'] + ' về theo phòng ban' : 'Đã đưa ' + pb + ' về mặc định', 'ok', list.length ? ten : ''); render();

@@ -280,7 +280,10 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
             <li><span class="n">6</span><div><b>Tháng này của bạn &amp; Bảng tin cuối trang:</b> 4 thẻ chỉ số nhanh (Giờ công, Phép năm còn, Tăng ca, Lương tạm tính có nút ẩn/hiện) và luồng <b>Bảng tin nội bộ</b> mới nhất ở phía dưới.</div></li>
           </ol>
           <div class="note">
-            <b>Thanh điều hướng:</b> Trên điện thoại gồm các tab chính ở cạnh dưới (<code>Home</code>, <code>Học tập</code>, <code>Lịch</code>, <code>Công</code>, <code>Đơn</code>, <code>Lương</code>). Trên máy tính thanh menu nằm bên trái và hiển thị đầy đủ thêm <code>Danh bạ</code>, <code>Bảng tin</code>, <code>Khảo sát</code>, <code>Gắn kết</code>.
+            <b>Thanh điều hướng:</b> Trên điện thoại gồm 5 tab chính ở cạnh dưới (<code>Home</code>, <code>Công</code>, <code>Học tập</code>, <code>Đơn</code>, <code>Cá nhân</code> — trong đó tab <b>Công</b> có nút chuyển nhanh sang <i>Lịch làm việc</i>, và tab <b>Cá nhân</b> chứa mục <i>Lương</i>). Trên máy tính thanh menu nằm bên trái và hiển thị đầy đủ 6 mục chính kèm <code>Lịch</code>, <code>Lương</code> và <code>Cá nhân</code>.
+          </div>
+          <div class="note warn">
+            <b>Cảnh báo đi muộn tự động:</b> Ngay sau khi chấm vào ca, nếu số buổi đi muộn trong tháng của bạn vượt quá <b>3 buổi</b> (không tính ngày đã có đơn đi muộn hoặc nghỉ phép buổi sáng đã duyệt), App sẽ tự động hiện thông báo nhắc nhở (cảnh báo vàng từ buổi thứ 4, cảnh báo đỏ từ buổi thứ 5 trở đi).
           </div>
         </div>
 
@@ -319,8 +322,8 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
                 <div><b>••••• <small>đ</small></b><small>Lương tạm tính 👁</small></div>
               </div>
             </div>
-            <div class="mock-nav">
-              <span class="on">Home</span><span>Học tập</span><span>Lịch</span><span>Công</span><span>Đơn</span><span>Lương</span>
+            <div class="mock-nav" style="grid-template-columns:repeat(5,1fr)">
+              <span class="on">Home</span><span>Công</span><span>Học tập</span><span>Đơn</span><span>Cá nhân</span>
             </div>
           </div>
           <figcaption>Bố cục Trang chủ mới: Chấm công → Lối tắt Gắn kết/Bảng tin/Sự kiện → Cột mốc → Việc cần làm → Chỉ số tháng → Bảng tin</figcaption>
@@ -337,14 +340,14 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
         <div class="att-box rec">
           <span class="att-tag">KHUYẾN KHÍCH SỬ DỤNG</span>
           <h4>1. Chấm công qua Wi‑Fi văn phòng trên App</h4>
-          <ul>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-2)">
             <li>Kết nối Wi‑Fi công ty, mở App và bấm <b>Chấm vào ca</b> / <b>Chấm công (Cập nhật giờ ra)</b> ngay tại Trang chủ.</li>
-            <li>Ghi nhận tức thì theo giờ máy chủ, không cần xếp hàng chờ máy chấm công.</li>
+            <li>Ghi nhận tức thì theo giờ máy chủ, không cần xếp hàng chờ máy chấm công (hệ thống tự chặn bấm trùng liên tiếp trong thời gian ngắn).</li>
             <li>Giờ vào/ra thực tế hiển thị ngay lập tức kèm nguồn <code>Wi‑Fi</code>.</li>
           </ul>
         </div>
         <div class="att-box">
-          <span class="att-tag">SONG SONG HIỆN TẠI</span>
+          <span class="att-tag">ÁP DỤNG THEO BỘ PHẬN / KHU VỰC</span>
           <h4>2. Chấm bằng Máy chấm công (Vân tay / Khuôn mặt)</h4>
           <ul>
             <li>Máy chấm công hiện tại tại văn phòng / kho vẫn hoạt động bình thường như trước nay.</li>
@@ -355,26 +358,65 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
       </div>
 
       <div class="note warn">
-        <b>Đang kết nối Wi‑Fi văn phòng nhưng App báo "Ngoài mạng văn phòng"?</b><br>
-        1. Tắt <b>4G/5G</b> trên điện thoại, chỉ bật Wi‑Fi công ty.<br>
-        2. Tắt các ứng dụng <b>VPN</b> (1.1.1.1, WARP...).<br>
-        3. Trên iPhone: vào <i>Cài đặt → Apple ID → iCloud → Chuyển tiếp bảo mật (Private Relay)</i> → tạm tắt. Sau đó bấm <b>↻ Kiểm tra lại mạng</b> ngay dưới thẻ chấm công (hoặc chấm tạm bằng máy chấm công / quét QR nếu đơn vị có đặt Trạm Lễ tân).
+        <b>Đang kết nối Wi‑Fi văn phòng nhưng App báo "Ngoài mạng văn phòng" (hoặc hiện IP lạ như <code>172.225.x.x</code>)?</b><br>
+        1. <b>Tắt 4G/5G</b> trên điện thoại, chỉ bật Wi‑Fi công ty (tránh máy tự chuyển sang mạng di động khi sóng Wi‑Fi yếu).<br>
+        2. <b>Tắt VPN</b> nếu đang bật (1.1.1.1, WARP, AdGuard VPN... — trên Android kiểm tra góc trên màn hình nếu có biểu tượng <b>chìa khóa / VPN</b> thì tắt đi).<br>
+        3. <b>Trên iPhone — Tắt Chuyển tiếp bảo mật (iCloud Private Relay):</b> tính năng này của Apple tự ẩn IP Wi‑Fi công ty sang dải IP trung gian (như <code>172.225.x.x</code>). Anh/chị làm theo 1 trong 2 cách dưới đây:
+        <ul style="margin:6px 0 6px 18px;padding:0">
+          <li><b>Cách nhanh nhất (Khuyên dùng — chỉ tắt cho Wi‑Fi công ty, không ảnh hưởng mạng ngoài):</b><br>
+            Vào <i>Cài đặt → Wi‑Fi → bấm chữ <b>(i)</b> cạnh tên Wi‑Fi công ty → tắt <b>Giới hạn theo dõi địa chỉ IP</b> (Limit IP Address Tracking)</i>.</li>
+          <li><b>Hoặc tắt toàn bộ Private Relay:</b><br>
+            Vào <i>Cài đặt → Apple ID (tên ở trên cùng) → iCloud → Chuyển tiếp bảo mật (Private Relay) → <b>Tắt</b></i>.</li>
+        </ul>
+        4. Quay lại App và bấm <b>↻ Kiểm tra lại mạng</b> ngay dưới thẻ chấm công (hoặc chấm bằng máy chấm công tại khu vực có bố trí máy).
+      </div>
+
+      <div class="shot-pair">
+        <figure class="shot phone">
+          <img src="/hd-img/hd-iphone-wifi-ip.svg" alt="Cách 1: Tắt Giới hạn theo dõi địa chỉ IP cho riêng Wi-Fi công ty trên iPhone">
+          <figcaption><b>Cách 1 (Khuyên dùng):</b> Tắt riêng cho Wi‑Fi công ty (bấm vào ảnh để phóng to)</figcaption>
+        </figure>
+        <figure class="shot phone">
+          <img src="/hd-img/hd-iphone-private-relay.svg" alt="Cách 2: Tắt Chuyển tiếp bảo mật iCloud Private Relay trên iPhone">
+          <figcaption><b>Cách 2:</b> Tắt toàn bộ Chuyển tiếp bảo mật trong iCloud (bấm vào ảnh để phóng to)</figcaption>
+        </figure>
       </div>
     </article>
 
     <!-- MỤC 4 -->
-    <article class="sec" id="sec-4" data-title="4. Gửi đơn từ &amp; Xem Lịch làm việc">
-      <h2><span class="badge-step">4</span>Gửi đơn trực tuyến &amp; Lịch làm việc / Đăng ký ca</h2>
-      <p class="lead">Mọi đơn phát sinh đều gửi trực tiếp trên App (không cần đơn giấy hay email) và theo dõi lịch làm việc theo từng tháng.</p>
+    <article class="sec" id="sec-4" data-title="4. Gửi đơn từ, Giải trình, Đi muộn/Về sớm &amp; Lịch làm việc">
+      <h2><span class="badge-step">4</span>Gửi đơn từ, Giải trình quên chấm, Đi muộn/Về sớm &amp; Lịch làm việc</h2>
+      <p class="lead">Mọi đơn phát sinh đều gửi trực tiếp trên App và tự động đối chiếu với bảng công, ca làm việc và hạn mức quy định của công ty.</p>
       <div class="guide-grid mob">
         <div>
-          <h3>Gửi đơn từ (Tab Đơn)</h3>
+          <h3>1. Đơn nghỉ phép &amp; Làm việc Online (Tab Đơn → + Tạo đơn)</h3>
           <ol class="steps">
-            <li><span class="n">1</span><div>Mở tab <b>Đơn</b> và bấm nút <b>+ Tạo đơn</b>.</div></li>
-            <li><span class="n">2</span><div>Chọn đúng loại đơn: <i>Nghỉ phép / Nghỉ việc riêng / Nghỉ ốm / Thai sản / Không lương</i> (chọn cả ngày hoặc <b>nửa ngày sáng/chiều</b>, gán người phụ trách thay), <i>Đi muộn / Về sớm</i>, <i>Làm thêm / Đổi ca</i> hoặc <i>Giải trình quên chấm</i> (có thể đính kèm ảnh).</div></li>
-            <li><span class="n">3</span><div>Theo dõi trạng thái <code>Chờ duyệt</code> → <code>Đã duyệt</code> / <code>Từ chối</code> và kiểm tra quỹ <b>Phép năm còn lại</b>. Khi đơn đang chờ duyệt có thể bấm <b>Hủy đơn</b> nếu muốn sửa lại.</div></li>
+            <li><span class="n">1</span><div><b>Chọn loại đơn:</b> <i>Nghỉ phép năm / Nghỉ việc riêng có lương / Nghỉ ốm / Nghỉ thai sản / Nghỉ không lương / Làm việc Online</i> (và các loại đơn riêng của đơn vị).</div></li>
+            <li><span class="n">2</span><div><b>Nghỉ cả ngày hoặc nửa ngày:</b> Khi chọn cùng 1 ngày, anh/chị có thể chọn nghỉ <b>buổi sáng</b> hoặc <b>buổi chiều</b> (hệ thống cho phép gửi 2 đơn nửa ngày khác buổi trong cùng 1 ngày). Có thể gắn <b>người nhận thông tin / phụ trách thay (CC)</b> để đồng nghiệp nhận thông báo.</div></li>
+            <li><span class="n">3</span><div><b>Đơn Làm việc Online:</b> Bắt buộc nhập <b>Kế hoạch công việc</b>; chỉ xin trong phạm vi 1 tháng và tối đa <b>1 ngày/tháng</b> (tương đương tối đa <b>2 buổi nửa ngày/tháng</b>).</div></li>
+            <li><span class="n">4</span><div><b>Thời hạn gửi đơn:</b> Tùy từng loại nghỉ, công ty có thể quy định phải gửi trước tối thiểu số giờ/ngày (tính đến giờ vào ca) hoặc cho phép gửi bù trong thời hạn nhất định. Nếu quá hạn, liên hệ quản lý trực tiếp để HCNS/Kế toán hỗ trợ nhập đơn.</div></li>
           </ol>
-          <h3>Lịch làm việc &amp; Đăng ký ca (Tab Lịch)</h3>
+
+          <h3>2. Đơn Đi muộn / Về sớm</h3>
+          <ul class="steps">
+            <li><span class="n">•</span><div>Áp dụng cho ngày <b>có ca làm việc</b> (gửi trước tối đa 60 ngày). Nhập giờ dự kiến đến (phải sau giờ vào ca) hoặc giờ dự kiến về (phải trước giờ ra ca) và ghi rõ lý do.</div></li>
+            <li><span class="n">•</span><div>Tuân thủ <b>thời hạn gửi</b> (trước giờ vào ca/ra ca hoặc gửi bù theo quy định) và <b>giới hạn số lượt tối đa mỗi tháng</b>. App sẽ hiển thị cảnh báo khi bạn sắp dùng hết lượt trong tháng.</div></li>
+          </ul>
+
+          <h3>3. Giải trình quên chấm công (kèm ảnh)</h3>
+          <ul class="steps">
+            <li><span class="n">•</span><div>Chỉ gửi cho <b>hôm nay hoặc ngày trong 2 tháng gần nhất</b> (tháng này và tháng trước).</div></li>
+            <li><span class="n">•</span><div><b>Chỉ giải trình giờ bị thiếu (Vào hoặc Ra):</b> Nếu trong ngày đã có 1 lượt chấm, giờ giải trình phải cách lượt chấm hiện có <b>ít nhất 15 phút</b>. Nếu ngày đó đã có đủ cả giờ vào và giờ ra nhưng bị sai giờ, không dùng Giải trình mà vào Tab <b>Công</b> bấm <b>Báo sai ngày này</b>.</div></li>
+            <li><span class="n">•</span><div><b>Ảnh minh chứng &amp; Hạn mức:</b> Hỗ trợ đính kèm tối đa <b>3 ảnh</b> (JPG/PNG/WebP, ≤ 900 KB/ảnh; bắt buộc nếu công ty bật yêu cầu ảnh). Lưu ý: số ngày giải trình quên chấm và báo sai công <b>dùng chung hạn mức tối đa mỗi tháng</b> theo quy định công ty.</div></li>
+          </ul>
+
+          <h3>4. Làm thêm giờ, Đổi ca &amp; Hủy đơn</h3>
+          <ul class="steps">
+            <li><span class="n">•</span><div><b>Đơn đổi ca:</b> Sau khi gửi, đơn ở trạng thái <code>Chờ đồng ý</code> để <b>đồng nghiệp được đổi ca xác nhận</b> trước, sau đó mới chuyển sang <code>Chờ duyệt</code> cho Quản lý.</div></li>
+            <li><span class="n">•</span><div><b>Hủy đơn:</b> Mọi loại đơn khi còn ở trạng thái <code>Chờ duyệt</code> (hoặc <code>Chờ đồng ý</code>) đều có thể bấm <b>Hủy đơn</b> để sửa lại thông tin.</div></li>
+          </ul>
+
+          <h3>5. Lịch làm việc &amp; Đăng ký ca (Tab Công → Lịch / Tab Lịch)</h3>
           <ul class="steps">
             <li><span class="n">•</span><div>Xem lịch làm việc theo tháng, chi nhánh, ngày nghỉ lễ và các ngày nghỉ phép đã duyệt.</div></li>
             <li><span class="n">•</span><div>Nếu bộ phận áp dụng xếp ca linh hoạt, khi đến kỳ mở đăng ký, mục <b>Đăng ký lịch làm</b> sẽ hiện ngay ở đầu tab Lịch và trong <i>Việc cần làm</i>.</div></li>
@@ -383,7 +425,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
         <div class="shot-pair" style="margin-top:0">
           <figure class="shot phone">
             <img src="/hd-img/nv-don.webp" alt="Tab Đơn của nhân viên">
-            <figcaption>(1) + Tạo đơn · (2) Theo dõi trạng thái đơn</figcaption>
+            <figcaption>(1) + Tạo đơn · (2) Bộ lọc loại đơn &amp; Theo dõi trạng thái</figcaption>
           </figure>
           <figure class="shot phone">
             <img src="/hd-img/nv-tao-don.webp" alt="Các loại đơn trong hộp thoại Tạo đơn">
@@ -408,7 +450,10 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
         </figure>
       </div>
       <div class="note ok" style="margin-top:14px">
-        <b>Xác nhận công cuối tháng:</b> Khi HCNS/Kế toán chốt bảng công, tab <b>Công</b> và mục <i>Việc cần làm</i> sẽ hiện thẻ xác nhận kèm hạn chót. Hãy bấm vào từng ngày kiểm tra giờ vào/ra rồi chọn <b>Đồng ý</b> hoặc <b>Báo sai</b> (ghi rõ ngày cần điều chỉnh) trước khi hết hạn.
+        <b>Báo sai ngày công &amp; Xác nhận công cuối tháng:</b><br>
+        • Khi bấm vào từng ngày trong tab <b>Công</b>, bạn sẽ thấy rõ giờ vào/ra và nguồn ghi nhận (<code>Wi‑Fi</code>, <code>Máy chấm công</code>, <code>Giải trình đã duyệt</code> hoặc <code>Nhập tay</code>).<br>
+        • Nếu phát hiện sai giờ ở ngày đã chấm (trong vòng 100 ngày gần nhất), chọn <b>Báo sai ngày này</b> để gửi ghi chú cho HCNS &amp; Quản lý (số ngày báo sai dùng chung hạn mức mỗi tháng với Giải trình quên chấm; sửa lại nội dung ngày đã báo không tính thêm lượt).<br>
+        • Khi HCNS/Kế toán chốt bảng công cuối tháng, tab <b>Công</b> và mục <i>Việc cần làm</i> sẽ hiện thẻ xác nhận kèm hạn chót — hãy kiểm tra và bấm <b>Đồng ý</b> hoặc <b>Báo sai</b> trước khi hết hạn.
       </div>
     </article>
 
@@ -489,7 +534,10 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
         </figure>
       </div>
       <div class="note" style="margin-top:14px">
-        <b>Nguyên tắc duyệt khi có nhiều người cùng quyền:</b> Hệ thống hiển thị danh sách người cùng có quyền duyệt ở cuối thẻ đơn. <b>Ai bấm Duyệt hoặc Từ chối trước thì đơn chốt theo quyết định và ghi tên người đó</b>, tránh duyệt trùng lặp.
+        <b>Lưu ý dành cho Quản lý trực tiếp / Trưởng bộ phận:</b><br>
+        • <b>Phạm vi duyệt:</b> Duyệt toàn bộ đơn nghỉ phép, Làm việc Online, Đi muộn/Về sớm, Giải trình quên chấm (xem trực tiếp ảnh minh chứng đính kèm) và Làm thêm/Đổi ca của nhân sự trong nhóm.<br>
+        • <b>Nguyên tắc duyệt khi có nhiều người cùng quyền:</b> Hệ thống hiển thị danh sách người cùng có quyền duyệt ở cuối thẻ đơn. <b>Ai bấm Duyệt hoặc Từ chối trước thì đơn chốt theo quyết định và ghi tên người đó</b>, tránh duyệt trùng lặp.<br>
+        • <b>Theo dõi sĩ số nhóm:</b> Trong mục <i>Bộ phận của tôi</i>, các nhân sự đang nghỉ thai sản, đã có đơn chờ duyệt hoặc không có lịch làm trong ngày được tách riêng khỏi danh sách <i>Chưa chấm công</i> để quản lý nắm sĩ số chính xác.
       </div>
     </article>
   </main>

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" width="360" height="540" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- iOS Background -->
+  <rect width="360" height="540" fill="#F2F2F7" rx="22"/>
+
+  <!-- Status bar -->
+  <text x="26" y="24" font-size="13" font-weight="600" fill="#000">10:54</text>
+  <g transform="translate(274, 13)">
+    <rect x="0" y="6" width="3" height="5" rx="1" fill="#000"/>
+    <rect x="4.5" y="4" width="3" height="7" rx="1" fill="#000"/>
+    <rect x="9" y="2" width="3" height="9" rx="1" fill="#000"/>
+    <rect x="13.5" y="0" width="3" height="11" rx="1" fill="#000"/>
+    <rect x="24" y="1" width="22" height="10" rx="2.5" fill="none" stroke="#000" stroke-width="1.2"/>
+    <rect x="26" y="3" width="16" height="6" rx="1" fill="#000"/>
+    <rect x="47" y="4" width="2" height="4" rx="1" fill="#000"/>
+  </g>
+
+  <!-- Step 1: Wi-Fi list -->
+  <text x="20" y="54" font-size="12" font-weight="700" fill="#64748B" letter-spacing="0.3">BƯỚC 1: VÀO CÀI ĐẶT → WI-FI</text>
+  <g filter="url(#shadow)">
+    <rect x="16" y="64" width="328" height="54" rx="12" fill="#FFFFFF"/>
+  </g>
+  <!-- Checkmark -->
+  <path d="M29 91 l4 4 l8 -8" fill="none" stroke="#007AFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="88" font-size="15.5" font-weight="600" fill="#000">Wi-Fi Công ty (Alpha Books)</text>
+  <text x="50" y="106" font-size="11.5" fill="#16A34A" font-weight="500">Đã kết nối</text>
+
+  <!-- Lock + Wifi + (i) icon -->
+  <g transform="translate(274, 83)" fill="none" stroke="#000" stroke-width="1.5">
+    <rect x="0" y="6" width="9" height="7" rx="1.5" fill="#1E293B" stroke="none"/>
+    <path d="M2 6 V4 a2.5 2.5 0 0 1 5 0 V6" stroke="#1E293B" stroke-width="1.4"/>
+  </g>
+  <!-- Info (i) button highlighted -->
+  <circle cx="316" cy="91" r="11" fill="none" stroke="#007AFF" stroke-width="1.6"/>
+  <text x="316" y="96" font-size="13.5" font-weight="700" fill="#007AFF" text-anchor="middle">i</text>
+  <!-- Red callout circle around (i) -->
+  <circle cx="316" cy="91" r="18" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="4 2"/>
+  <circle cx="332" cy="73" r="10" fill="#DC2626"/>
+  <text x="332" y="77" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+
+  <!-- Arrow down -->
+  <path d="M180 124 V146 M174 140 l6 6 l6 -6" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 2: Wi-Fi detail screen -->
+  <text x="20" y="164" font-size="12" font-weight="700" fill="#64748B" letter-spacing="0.3">BƯỚC 2: TẮT GIỚI HẠN THEO DÕI IP</text>
+
+  <!-- Nav header -->
+  <g filter="url(#shadow)">
+    <rect x="16" y="174" width="328" height="296" rx="14" fill="#FFFFFF"/>
+  </g>
+  <rect x="16" y="174" width="328" height="44" rx="14" fill="#F9F9FB"/>
+  <rect x="16" y="204" width="328" height="14" fill="#F9F9FB"/>
+  <line x1="16" y1="218" x2="344" y2="218" stroke="#E5E5EA" stroke-width="1"/>
+  <text x="28" y="201" font-size="14" fill="#007AFF">‹ Wi-Fi</text>
+  <text x="188" y="201" font-size="15" font-weight="600" fill="#000" text-anchor="middle">Wi-Fi Công ty</text>
+
+  <!-- Row 1: Tự động kết nối -->
+  <text x="32" y="246" font-size="14.5" fill="#000">Tự động kết nối</text>
+  <rect x="284" y="229" width="44" height="26" rx="13" fill="#34C759"/>
+  <circle cx="315" cy="242" r="11" fill="#FFFFFF"/>
+  <line x1="32" y1="264" x2="344" y2="264" stroke="#E5E5EA" stroke-width="1"/>
+
+  <!-- Row 2: Địa chỉ Wi-Fi riêng -->
+  <text x="32" y="288" font-size="14.5" fill="#000">Địa chỉ Wi-Fi riêng</text>
+  <text x="328" y="288" font-size="13.5" fill="#8E8E93" text-anchor="end">Cố định</text>
+  <line x1="32" y1="306" x2="344" y2="306" stroke="#E5E5EA" stroke-width="1"/>
+
+  <!-- Row 3: HIGHLIGHTED - Giới hạn theo dõi địa chỉ IP -->
+  <rect x="22" y="313" width="316" height="62" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2.2"/>
+  <text x="32" y="337" font-size="14" font-weight="700" fill="#991B1B">Giới hạn theo dõi địa chỉ IP</text>
+  <text x="32" y="355" font-size="11.5" fill="#7F1D1D">(Limit IP Address Tracking)</text>
+
+  <!-- Toggle OFF -->
+  <rect x="284" y="328" width="44" height="26" rx="13" fill="#D1D5DB"/>
+  <circle cx="297" cy="341" r="11" fill="#FFFFFF"/>
+  <text x="306" y="368" font-size="10" font-weight="700" fill="#DC2626" text-anchor="middle">TẮT</text>
+
+  <!-- Badge 2 -->
+  <circle cx="22" cy="313" r="10" fill="#DC2626"/>
+  <text x="22" y="317" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+
+  <!-- Helper description inside iOS -->
+  <text x="32" y="396" font-size="11.5" fill="#64748B">Gạt công tắc sang trái (màu xám) để tắt</text>
+  <text x="32" y="412" font-size="11.5" fill="#64748B">Chuyển tiếp bảo mật riêng cho Wi-Fi này.</text>
+
+  <!-- Row 4: Định cấu hình IP -->
+  <line x1="32" y1="428" x2="344" y2="428" stroke="#E5E5EA" stroke-width="1"/>
+  <text x="32" y="452" font-size="14" fill="#000">Định cấu hình IP</text>
+  <text x="328" y="452" font-size="13.5" fill="#8E8E93" text-anchor="end">Tự động ›</text>
+
+  <!-- Bottom Action Tip -->
+  <rect x="16" y="482" width="328" height="42" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="1.2"/>
+  <text x="180" y="500" font-size="12" font-weight="700" fill="#065F46" text-anchor="middle">✓ Xong! Quay lại App bấm "↻ Kiểm tra lại mạng"</text>
+  <text x="180" y="516" font-size="11" fill="#047857" text-anchor="middle">Chỉ tắt cho Wi-Fi công ty, mạng ngoài không bị ảnh hưởng</text>
+</svg>

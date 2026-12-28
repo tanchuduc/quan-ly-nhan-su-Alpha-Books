@@ -56,6 +56,7 @@ function isDemo(env, url) { return env.DEMO === '1' || /^chamcong-thu\./i.test(u
 /* ----- 0.4.2: lịch xếp ca ----- */
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, MA_RE = /^[^\x00-\x1f<>"'`\\]{1,20}$/; // 18/11/2026 1.0.2: Mã NV linh hoạt (khớp phần mềm), chỉ chặn ký tự đặc biệt nguy hiểm
 function mccMetaCfg(cfg) { try { const o = JSON.parse((cfg && cfg.mcc_meta) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function mccHiddenCfg(cfg) { try { const o = JSON.parse((cfg && cfg.mcc_an) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 
 function buildNvMatchMaps(nvs) {
   const byMa = {}, byMaNz = {}, byMcc = {}, offByMa = {}, offByMaNz = {}, offByMcc = {};
@@ -4037,7 +4038,7 @@ async function api(req, env, url) {
   if (p.startsWith('/api/ql/')) {
     if (!await sess('ql')) return bad('Cần đăng nhập quản lý.', 401);
     const r = p.slice(8);
-    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || r === 'mcc-khop-lai' || r === 'mcc-ten' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
+    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || r === 'mcc-khop-lai' || r === 'mcc-ten' || r === 'mcc-xoa' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
     if (r === 'tong-quan') {
       const ngay = String(url.searchParams.get('ngay') || '');
       const tu = String(url.searchParams.get('tu') || ''), den = String(url.searchParams.get('den') || '');
@@ -4065,11 +4066,15 @@ async function api(req, env, url) {
         const cur = mayMap[m.ten] || (mayMap[m.ten] = { ten: m.ten, last_t: 0, tong: 0, hom_nay: 0, loi_tong: 0, loi_hom_nay: 0, loi_last_t: 0 });
         cur.loi_tong = m.loi_tong || 0; cur.loi_hom_nay = m.loi_hom_nay || 0; cur.loi_last_t = m.loi_last_t || 0;
       });
-      const mayMerged = Object.values(mayMap).sort((a, b) => Math.max(b.last_t || 0, b.loi_last_t || 0) - Math.max(a.last_t || 0, a.loi_last_t || 0));
+      const mccAn = mccHiddenCfg(cfg);
+      const mayMerged = Object.values(mayMap).filter(m => {
+        const anAt = Number(mccAn[m.ten] || 0);
+        return !anAt || Math.max(m.last_t || 0, m.loi_last_t || 0) > anAt;
+      }).sort((a, b) => Math.max(b.last_t || 0, b.loi_last_t || 0) - Math.max(a.last_t || 0, a.loi_last_t || 0));
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, zalo_cfg, zalo_hook, zalo_seen, zalo_qlog, zalo_botname, theme_config, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.zalo = zaloPubCfg(cfg, env); pub.mcc_meta = mccMetaCfg(cfg);
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, mail_senders, mail_flows, topcv_key, lark_cfg, zalo_cfg, zalo_hook, zalo_seen, zalo_qlog, zalo_botname, theme_config, mcc_an, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg); pub.zalo = zaloPubCfg(cfg, env); pub.mcc_meta = mccMetaCfg(cfg);
       const hsMap = await hsLite(db, demo);
       const pbSet = new Set();
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
@@ -4296,6 +4301,16 @@ async function api(req, env, url) {
       else next[goc] = { ten: ten || goc, kv };
       await setCfg(db, { mcc_meta: JSON.stringify(next) });
       return json({ ok: true, mcc_meta: next });
+    }
+    if (r === 'mcc-xoa' && req.method === 'POST') {
+      const goc = String(body.goc || '').trim().slice(0, 80);
+      if (!goc) return bad('Thiếu tên máy gốc.');
+      const nextMeta = { ...mccMetaCfg(cfg) };
+      delete nextMeta[goc];
+      const nextAn = { ...mccHiddenCfg(cfg), [goc]: now };
+      await setCfg(db, { mcc_meta: JSON.stringify(nextMeta), mcc_an: JSON.stringify(nextAn) });
+      await db.prepare("DELETE FROM tu_choi WHERE ly_do LIKE 'Máy chấm công:%' AND COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') = ?").bind(goc).run();
+      return json({ ok: true, mcc_meta: nextMeta });
     }
     if (r === 'tu-choi-xoa' && req.method === 'POST') {
       if (Array.isArray(body.ids)) {

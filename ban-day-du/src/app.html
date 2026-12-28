@@ -5327,7 +5327,7 @@ function tabTb() {
   h += '<div class="card"><h3 style="font-size:16px">IP Wi‑Fi văn phòng theo chi nhánh, địa điểm</h3><p class="muted small">Lượt bấm qua Wi‑Fi được chấp nhận khi trùng một IP còn hiệu lực dưới đây. IPv4 so trùng hoàn toàn; IPv6 so theo 4 nhóm đầu. Chỉ IP do Quản lý thêm tay mới có hiệu lực lâu dài.</p>' + dl +
     '<div class="ipadd"><div><label class="lbl">Chi nhánh, địa điểm</label><input id="dd-v" type="text" list="dd-list" placeholder="VD: Trụ sở Hà Nội, Kho Long Biên" maxlength="60"></div><div><label class="lbl">IP</label><input id="ip-v" type="text" placeholder="Để trống = IP của máy này (' + esc(d.ip_loai) + ')" style="max-width:260px"></div><div class="ipadd-b"><button class="btn pri" id="ip-add">Thêm IP</button></div></div>' +
     '<p class="hint" style="margin-top:6px">Gõ tên mới hoặc chọn tên đã có trong danh sách. Để trống ô IP thì thêm IP của máy đang mở trang này.</p>' +
-    (d.ip_vp.length ? '<div class="row" style="justify-content:space-between;margin:14px 0 8px"><div class="row" style="gap:8px"><select id="ip-f-dd" style="max-width:260px"><option value="">Tất cả địa điểm (' + d.ip_vp.length + ' IP)</option>' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (fDd === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + (d.ip_vp.some(function (r) { return !r.dd; }) ? '<option value="__none__"' + (fDd === '__none__' ? ' selected' : '') + '>' + KO + '</option>' : '') + '</select>' + (fDd && fDd !== '__none__' ? '<button class="btn sm" id="ip-ren-btn">Đổi tên địa điểm</button><span id="ip-ren-box"></span>' : '') + '</div></div><div class="tblw"><table><thead><tr><th>Chi nhánh / Địa điểm</th><th>IP</th><th>Loại</th><th>Nguồn</th><th class="num">Lần cuối</th><th>Hiệu lực</th><th></th></tr></thead><tbody id="ip-tbody"></tbody></table></div>'
+    (d.ip_vp.length ? '<div class="row" style="justify-content:space-between;margin:14px 0 8px;gap:8px;flex-wrap:wrap"><div class="row" style="gap:8px;flex-wrap:wrap;flex:1"><input id="ip-q" type="search" value="' + esc(QL.fIpQ || '') + '" placeholder="Tìm theo tên địa điểm hoặc IP…" style="min-width:210px;max-width:280px" aria-label="Tìm theo tên địa điểm hoặc IP"><select id="ip-f-dd" style="max-width:260px"><option value="">Tất cả địa điểm (' + d.ip_vp.length + ' IP)</option>' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (fDd === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + (d.ip_vp.some(function (r) { return !r.dd; }) ? '<option value="__none__"' + (fDd === '__none__' ? ' selected' : '') + '>' + KO + '</option>' : '') + '</select>' + (fDd && fDd !== '__none__' ? '<button class="btn sm" id="ip-ren-btn">Đổi tên địa điểm</button><span id="ip-ren-box"></span>' : '') + '</div><span class="muted small" id="ip-cnt"></span></div><div class="tblw"><table><thead><tr><th>Chi nhánh / Địa điểm</th><th>IP</th><th>Loại</th><th>Nguồn</th><th class="num">Lần cuối</th><th>Hiệu lực</th><th></th></tr></thead><tbody id="ip-tbody"></tbody></table></div>'
       : '<div class="empty" style="margin-top:10px">Chưa có IP văn phòng. Nhập tên địa điểm rồi bấm Thêm IP khi máy này đang dùng Wi‑Fi văn phòng.</div>') +
     '</div>';
   h += '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h3 style="font-size:16px">Máy chấm công (Vân tay / Khuôn mặt)</h3><p class="muted small" style="margin:4px 0 0">Dữ liệu từ máy chấm công ZKTeco trong mạng LAN được công cụ <code>AlphaBooks-ZKTeco-Bridge</code> đẩy tự động lên hệ thống. Bạn có thể đặt lại tên hiển thị và khu vực cho từng máy.</p></div><button class="btn sm" id="tb-go-cd">Cấu hình Mã kết nối →</button></div>' +
@@ -5342,7 +5342,7 @@ function tabTb() {
         '<td class="num">' + (m.tong || 0) + '</td>' +
         '<td class="num">' + (m.loi_tong ? '<button type="button" class="badge err" data-mcc-err="' + esc(m.ten) + '" style="cursor:pointer;border:0" title="Xem nhật ký chưa khớp của máy này">' + m.loi_tong + ' lượt</button>' : '<span class="faint">0</span>') + '</td>' +
         '<td class="num">' + (lastTs ? (fTime(lastTs) + ' ' + fDate(lastTs)) : '—') + '</td>' +
-        '<td>' + (DEMO ? '' : '<button type="button" class="btn sm" data-mcc-edit="' + idx + '">Đặt tên / Khu vực</button>') + '</td>' +
+        '<td>' + (DEMO ? '' : '<div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap"><button type="button" class="btn sm" data-mcc-edit="' + idx + '">Đặt tên / Khu vực</button><button type="button" class="btn sm dan" data-mcc-del="' + idx + '">Xóa</button></div>') + '</td>' +
       '</tr>';
     }).join('') : '<tr><td colspan="7" class="empty">Chưa ghi nhận lượt đồng bộ nào từ máy chấm công.</td></tr>') +
     '</tbody></table></div></div>';
@@ -5382,20 +5382,39 @@ function tabTb() {
       };
     });
   }
+  if ($('#mcc-tbody')) {
+    $('#mcc-tbody').querySelectorAll('[data-mcc-del]').forEach(function (b) {
+      b.onclick = function () {
+        var idx = +b.getAttribute('data-mcc-del'), m = mayList[idx];
+        if (!m) return;
+        var info = mccInfo(m.ten);
+        var label = info.ten + (info.kv ? ' (' + info.kv + ')' : '');
+        if (!confirm('Xóa máy chấm công "' + label + '" khỏi danh sách?\n\nLưu ý:\n- Dữ liệu chấm công đã đồng bộ của nhân viên vẫn được giữ lại.\n- Các lượt chưa khớp của máy này (nếu có) sẽ bị xóa.\n- Nếu sau này cầu nối ZKTeco đẩy dữ liệu mới lên, máy sẽ tự hiện lại.')) return;
+        api('/api/ql/mcc-xoa', { goc: info.goc }).then(function (j) {
+          after(j, 'Đã xóa máy chấm công "' + label + '".');
+        });
+      };
+    });
+  }
+  function ipNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
   function drawIpRows() {
     if (!$('#ip-tbody')) return;
+    var q = ipNorm((QL.fIpQ || '').trim());
     var list = d.ip_vp.filter(function (r) {
+      if (q && ipNorm((r.dd || '') + ' ' + (r.ip || '')).indexOf(q) < 0) return false;
       if (!QL.fDd) return true;
       if (QL.fDd === '__none__') return !r.dd;
       return r.dd === QL.fDd;
     });
-    $('#ip-tbody').innerHTML = list.map(function (r) {
+    if ($('#ip-cnt')) $('#ip-cnt').textContent = (q || QL.fDd) ? ('Đang hiện ' + list.length + ' / ' + d.ip_vp.length + ' IP') : (d.ip_vp.length + ' IP');
+    $('#ip-tbody').innerHTML = list.length ? list.map(function (r) {
       return '<tr><td><input class="dd-in" type="text" list="dd-list" data-sua="' + esc(r.ip) + '" value="' + esc(r.dd || '') + '" placeholder="Chọn / nhập địa điểm" style="min-width:170px" aria-label="Địa điểm của IP ' + esc(r.ip) + '"></td><td><span class="ql-chip-code">' + esc(r.ip) + '</span></td><td>' + (r.ip.indexOf(':') >= 0 ? 'IPv6' : 'IPv4') + '</td><td>' + (r.nguon === 'tay' ? 'Nhập tay' : 'Trang Mã QR') + '</td><td class="num">' + fTime(r.last) + ' ' + fDate(r.last) + '</td><td>' + (r.hieu_luc ? '<span class="badge wifi">Còn</span>' : '<span class="badge">Hết</span>') + '</td><td><button class="btn sm" data-x="' + esc(r.ip) + '">Xóa</button></td></tr>';
-    }).join('');
+    }).join('') : '<tr><td colspan="7" class="empty">Không có IP nào khớp bộ lọc.</td></tr>';
     $('#ip-tbody').querySelectorAll('[data-sua]').forEach(function (el) { el.onchange = function () { api('/api/ql/ip', { sua: el.getAttribute('data-sua'), dd: el.value.trim() }).then(function (j) { after(j, el.value.trim() ? 'Đã gắn IP vào ' + el.value.trim() + '.' : 'Đã bỏ tên địa điểm của IP.'); }); }; });
     $('#ip-tbody').querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { api('/api/ql/ip', { xoa: b.getAttribute('data-x') }).then(function (j) { after(j, 'Đã xóa IP.'); }); }; });
   }
   drawIpRows();
+  if ($('#ip-q')) $('#ip-q').oninput = function () { QL.fIpQ = this.value; drawIpRows(); };
   if ($('#ip-f-dd')) $('#ip-f-dd').onchange = function () { QL.fDd = this.value; tabTb(); };
   if ($('#ip-ren-btn')) $('#ip-ren-btn').onclick = function () {
     var o = QL.fDd; $('#ip-ren-box').innerHTML = '<input id="ren-v" value="' + esc(o) + '" maxlength="60" style="max-width:220px"> <button class="btn sm pri" id="ren-ok">Lưu</button>';
