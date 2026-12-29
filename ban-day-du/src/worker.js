@@ -2728,7 +2728,7 @@ async function api(req, env, url) {
         if (expRev !== undefined && expRev !== null && Number(expRev) !== curCfg.revision) {
           return json({ ok: false, loi: 'Cấu hình giao diện vừa được quản trị viên khác cập nhật. Vui lòng tải lại.', ...getThemeAdminConfig(cfg, now) }, 409);
         }
-        const v = validateThemeInput(body && body.config ? body.config : body, curCfg);
+        const v = validateThemeInput(body && body.config ? body.config : body, curCfg, U && U.ten ? U.ten : 'Quản trị hệ thống');
         if (!v.ok) return bad(v.error);
         await setCfg(db, { theme_config: JSON.stringify(v.config) });
         await qtLog(db, U, 'Cấu hình theme App Nhân viên', v.config.preset + ' (' + v.config.mode + ')', 'ok');
@@ -4521,9 +4521,9 @@ export default {
         const seasonAttr = pubTheme.active && pubTheme.preset !== 'default' ? ' data-season="' + htmlEsc(pubTheme.preset) + '"' + (pubTheme.effects && pubTheme.effects.dock === false ? ' data-season-dock="off"' : '') : '';
         if (seasonAttr) html = html.replace(/<html([^>]*)>/i, '<html$1' + seasonAttr + '>');
         const presetCss = pubTheme.active && pubTheme.preset !== 'default'
-          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-10">\n'
+          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-11">\n'
           : '';
-        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-8">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-10">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-10"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-8">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-11">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-11"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
       }
       if (!isDemo(env, url)) {
         const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || '');

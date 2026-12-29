@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150" fill="none">
+  <defs><g id="cloud" stroke="#ffdb80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 30H41C28 30 26 16 41 13C50 11 55 17 57 20C59 9 77 7 86 15C95 12 111 18 109 29H132C145 29 147 41 134 42H100M49 34H76C86 34 89 43 78 47H61C51 47 49 55 60 55H100M11 42H35M109 55H132"/>
+  </g></defs>
+  <g transform="translate(156 5) scale(.84)"><use href="#cloud"/></g>
+  <g transform="translate(7 77) scale(.95)"><use href="#cloud"/></g>
+</svg>

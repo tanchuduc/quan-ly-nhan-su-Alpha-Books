@@ -60,22 +60,22 @@
       hubArt: ''
     },
     'alpha-birthday-2027': {
-      layout: 'editorial',
-      themeColor: '#FFF9F4',
+      layout: 'classic',
+      themeColor: '#973500',
       statusLabel: 'Sinh nhật Alpha Books · Chế độ sáng đang áp dụng',
       defaultTitle: 'Mừng sinh nhật Alpha Books',
-      accentText: '',
-      accentBig: false,
-      defaultWish: 'Mừng sinh nhật Alpha Books - Cùng nhau viết tiếp hành trình tri thức.',
-      defaultSub: 'Cùng nhau viết tiếp hành trình tri thức.',
-      heroTag: '',
-      wishIcon: CAKE_SVG,
-      heroArt: '/modules/theme/assets/birthday-2027-art.jpg',
+      defaultWish: 'Mừng sinh nhật Alpha Books - 22 năm cùng tri thức',
+      defaultSlogan: '22 năm cùng tri thức',
+      dateRange: '21.01.2005 – 21.01.2027',
+      wishIcon: '',
+      useStringLights: false,
+      oneShotConfetti: true,
+      heroArt: '/modules/theme/assets/birthday-22-books.webp',
       heroArtFramed: false,
-      effectUrl: '/modules/theme/effects/confetti.js?v=2',
-      avatarHat: '/modules/theme/assets/birthday-hat.svg',
-      bandAccent: '/modules/theme/assets/birthday-cake.svg',
-      hubArt: '/modules/theme/assets/birthday-cake.svg'
+      effectUrl: '/modules/theme/effects/fireworks.js?v=2',
+      avatarHat: '',
+      bandAccent: '',
+      hubArt: ''
     },
     'tet-2027': {
       layout: 'editorial',
@@ -109,6 +109,7 @@
     effectModule: null,
     effectUrlLoaded: '',
     lightsModule: null,
+    bday22Dispose: null,
     observer: null,
     transitionTimer: null
   };
@@ -225,7 +226,8 @@
 
   async function syncGlobalEffect(eff) {
     const existing = document.querySelector('.ab-global-snow');
-    if (!eff.active || !eff.snow) {
+    const manifest = eff.active ? getManifest(eff.preset) : null;
+    if (!eff.active || !eff.snow || !manifest || !manifest.effectUrl) {
       if (state.effectModule) state.effectModule.stopSnow();
       if (existing) existing.remove();
       return;
@@ -234,7 +236,6 @@
     const saveData = navigator.connection && navigator.connection.saveData;
     if (reduced || saveData) return;
 
-    const manifest = getManifest(eff.preset);
     let container = existing;
     if (!container) {
       container = document.createElement('div');
@@ -254,16 +255,67 @@
     } catch {}
   }
 
+  function getVietnamIsoDate() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const get = t => parts.find(p => p.type === t)?.value;
+      return [get('year'), get('month'), get('day')].join('-');
+    } catch { return ''; }
+  }
+
+  function playBirthday22Confetti(hero, eff) {
+    if (!hero || !eff.active || eff.preset !== 'alpha-birthday-2027' || !eff.snow) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (hero.querySelector('.ab22-confetti-layer')) return;
+    if (getVietnamIsoDate() !== '2027-01-21') return;
+    const storageKey = 'alpha-hr-birthday-22-confetti-2027-01-21';
+    try {
+      if (localStorage.getItem(storageKey)) return;
+      localStorage.setItem(storageKey, '1');
+    } catch { return; }
+
+    const layer = document.createElement('div');
+    layer.className = 'ab22-confetti-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    const colors = ['#ffe2a1', '#ffc75c', '#fff3d1', '#f47b2b'];
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('i');
+      p.className = 'ab22-confetti';
+      p.style.left = (4 + Math.random() * 92) + '%';
+      p.style.setProperty('--piece-color', colors[i % colors.length]);
+      p.style.setProperty('--fall-delay', Math.round(Math.random() * 300) + 'ms');
+      p.style.setProperty('--fall-duration', (1.35 + Math.random() * 0.55) + 's');
+      p.style.setProperty('--piece-drift', (Math.random() * 70 - 35) + 'px');
+      layer.appendChild(p);
+    }
+    hero.appendChild(layer);
+    const timer = setTimeout(() => { layer.remove(); if (state.bday22Dispose) state.bday22Dispose = null; }, 2400);
+    state.bday22Dispose = () => { clearTimeout(timer); layer.remove(); };
+  }
+
+  function cleanupBirthday22() {
+    if (state.bday22Dispose) {
+      state.bday22Dispose();
+      state.bday22Dispose = null;
+    }
+    document.querySelectorAll('.ab22-waves,.ab22-banner,.ab22-confetti-layer').forEach(el => el.remove());
+  }
+
   function syncDecorationsSync(eff) {
     const hero = document.querySelector('.nvx-hero');
     const subHeaders = Array.from(document.querySelectorAll('.nvx-hd'));
 
     if (!eff.active) {
+      cleanupBirthday22();
       document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-event-banner,.ab-punch-clk-wrap,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art,.ny-fireworks,.ny-skyline').forEach(el => el.remove());
     } else {
       const manifest = getManifest(eff.preset);
       const isEditorial = manifest.layout === 'editorial';
       const useLights = manifest.useStringLights !== false;
+      if (eff.preset !== 'alpha-birthday-2027') cleanupBirthday22();
 
       if (isEditorial) {
         document.querySelectorAll('.ab-string-lights,.ab-hero-wish').forEach(el => el.remove());
@@ -343,70 +395,121 @@
           } else if (!useLights) {
             hero.querySelectorAll(':scope > .ab-string-lights').forEach(el => el.remove());
           }
-          if (eff.preset === 'newyear-2027') {
-            if (!hero.querySelector(':scope > .ny-fireworks')) {
-              const fw = document.createElement('img');
-              fw.className = 'ny-fireworks';
-              fw.src = '/modules/theme/assets/fireworks-gold.svg';
-              fw.alt = '';
-              fw.setAttribute('aria-hidden', 'true');
-              hero.insertBefore(fw, hero.firstChild);
-            }
-            if (!hero.querySelector(':scope > .ny-skyline')) {
-              const sky = document.createElement('img');
-              sky.className = 'ny-skyline';
-              sky.src = '/modules/theme/assets/city-skyline.svg';
-              sky.alt = '';
-              sky.setAttribute('aria-hidden', 'true');
-              hero.insertBefore(sky, hero.firstChild);
-            }
-          } else {
+          if (eff.preset === 'alpha-birthday-2027') {
             hero.querySelectorAll(':scope > .ny-fireworks, :scope > .ny-skyline').forEach(el => el.remove());
-          }
-          const heroInner = hero.querySelector('.in');
-          if (heroInner) {
-            let wish = heroInner.querySelector('.ab-hero-wish');
-            if (wish && wish.getAttribute('data-preset') !== eff.preset) {
-              wish.remove();
-              wish = null;
+            if (!hero.querySelector(':scope > .ab22-waves')) {
+              const waves = document.createElement('img');
+              waves.className = 'ab22-waves';
+              waves.src = '/modules/theme/assets/gold-ribbon-waves.svg';
+              waves.alt = '';
+              waves.setAttribute('aria-hidden', 'true');
+              hero.insertBefore(waves, hero.firstChild);
             }
-            if (!wish) {
-              wish = document.createElement('div');
-              wish.className = 'ab-hero-wish' + (eff.preset === 'newyear-2027' ? ' ab-ny-wish' : '');
-              wish.setAttribute('data-preset', eff.preset);
-              const artCls = eff.preset === 'newyear-2027'
-                ? 'ab-hero-wish-art ab-ny-calendar'
-                : (manifest.heroArtFramed ? 'ab-hero-wish-art framed' : 'ab-hero-wish-art');
-              const titleHtml = eff.preset === 'newyear-2027'
-                ? '<span class="ny-title-main">' + manifest.defaultTitle + '</span> <span class="ny-title-year">2027<svg class="ny-year-swash" viewBox="0 0 110 14" fill="none" aria-hidden="true"><path d="M4 10 C32 3, 76 2, 106 7" stroke="#FFE394" stroke-width="3.2" stroke-linecap="round"/></svg></span>'
-                : (manifest.wishIcon + '<span>' + manifest.defaultTitle + '</span>');
-              wish.innerHTML =
-                '<div class="ab-hero-wish-tx"><b>' + titleHtml + '</b><p></p></div>' +
-                '<img class="' + artCls + '" src="' + manifest.heroArt + '" width="144" height="96" decoding="async" alt="" aria-hidden="true">';
-              heroInner.appendChild(wish);
+            const heroInner = hero.querySelector('.in');
+            if (heroInner) {
+              heroInner.querySelectorAll('.ab-hero-wish').forEach(el => el.remove());
+              let b22 = heroInner.querySelector('.ab22-banner');
+              if (!b22) {
+                b22 = document.createElement('div');
+                b22.className = 'ab22-banner';
+                b22.setAttribute('data-preset', 'alpha-birthday-2027');
+                b22.innerHTML =
+                  '<div class="ab22-copy">' +
+                    '<h2 class="ab22-title"></h2>' +
+                    '<p class="ab22-slogan"><span class="ab22-slogan-tx"></span><svg class="ab22-candle" viewBox="0 0 24 32" fill="none" aria-hidden="true"><rect x="9" y="13" width="6" height="15" rx="2" fill="#FFE8A8" stroke="#D95F18" stroke-width="1.2"/><path d="M9 18L15 16M9 23L15 21" stroke="#F47B2B" stroke-width="1.2" stroke-linecap="round"/><path class="ab22-flame" d="M12 2.5C14.8 6.4 15.5 9.2 12 12C8.5 9.2 9.2 6.4 12 2.5Z" fill="#FFD166" stroke="#FFF8E1" stroke-width="0.8"/></svg></p>' +
+                    '<span class="ab22-date"></span>' +
+                  '</div>' +
+                  '<div class="ab22-art" aria-hidden="true">' +
+                    '<img class="ab22-sparkles" src="/modules/theme/assets/sparkles-gold.svg" alt="">' +
+                    '<img class="ab22-open-book" src="/modules/theme/assets/open-book-gold.svg" alt="">' +
+                    '<img class="ab22-centerpiece" src="' + manifest.heroArt + '" width="800" height="731" decoding="async" alt="">' +
+                  '</div>';
+                heroInner.appendChild(b22);
+              }
+              const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
+              const titleEl = b22.querySelector('.ab22-title');
+              const sloganEl = b22.querySelector('.ab22-slogan-tx');
+              const dateEl = b22.querySelector('.ab22-date');
+              const nextTitle = parts.length > 1 ? parts[0].trim() : manifest.defaultTitle;
+              const nextSlogan = parts.length > 1 ? parts.slice(1).join(' - ').trim() : manifest.defaultSlogan;
+              if (titleEl && titleEl.dataset.raw !== nextTitle) {
+                titleEl.dataset.raw = nextTitle;
+                if (nextTitle === 'Mừng sinh nhật Alpha Books') {
+                  titleEl.innerHTML = '<span>Mừng sinh nhật</span><span>Alpha Books</span>';
+                } else {
+                  titleEl.textContent = nextTitle;
+                }
+              }
+              if (sloganEl && sloganEl.textContent !== nextSlogan) sloganEl.textContent = nextSlogan;
+              if (dateEl && dateEl.textContent !== manifest.dateRange) dateEl.textContent = manifest.dateRange;
             }
-            const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
-            const subEl = wish.querySelector('p');
+            playBirthday22Confetti(hero, eff);
+          } else {
             if (eff.preset === 'newyear-2027') {
-              const titleMain = wish.querySelector('.ny-title-main');
-              const titleYear = wish.querySelector('.ny-title-year');
-              let rawTitle = parts.length > 1 ? parts[0].trim() : manifest.defaultTitle;
-              const has2027 = /\b2027\b/.test(rawTitle);
-              const cleanMain = has2027 ? rawTitle.replace(/\s*\b2027\b\s*/, ' ').trim() : rawTitle;
-              if (titleMain && titleMain.textContent !== cleanMain) titleMain.textContent = cleanMain;
-              if (titleYear) titleYear.style.display = (has2027 || parts.length === 1) ? '' : 'none';
-              const nextSub = parts.length > 1 ? parts.slice(1).join(' - ').trim() : (eff.banner || manifest.defaultWish);
-              if (subEl && subEl.textContent !== nextSub) subEl.textContent = nextSub;
+              if (!hero.querySelector(':scope > .ny-fireworks')) {
+                const fw = document.createElement('img');
+                fw.className = 'ny-fireworks';
+                fw.src = '/modules/theme/assets/fireworks-gold.svg';
+                fw.alt = '';
+                fw.setAttribute('aria-hidden', 'true');
+                hero.insertBefore(fw, hero.firstChild);
+              }
+              if (!hero.querySelector(':scope > .ny-skyline')) {
+                const sky = document.createElement('img');
+                sky.className = 'ny-skyline';
+                sky.src = '/modules/theme/assets/city-skyline.svg';
+                sky.alt = '';
+                sky.setAttribute('aria-hidden', 'true');
+                hero.insertBefore(sky, hero.firstChild);
+              }
             } else {
-              const titleEl = wish.querySelector('b span');
-              if (parts.length > 1) {
-                const t = parts[0].trim();
-                const s = parts.slice(1).join(' - ').trim();
-                if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
-                if (subEl && subEl.textContent !== s) subEl.textContent = s;
+              hero.querySelectorAll(':scope > .ny-fireworks, :scope > .ny-skyline').forEach(el => el.remove());
+            }
+            const heroInner = hero.querySelector('.in');
+            if (heroInner) {
+              let wish = heroInner.querySelector('.ab-hero-wish');
+              if (wish && wish.getAttribute('data-preset') !== eff.preset) {
+                wish.remove();
+                wish = null;
+              }
+              if (!wish) {
+                wish = document.createElement('div');
+                wish.className = 'ab-hero-wish' + (eff.preset === 'newyear-2027' ? ' ab-ny-wish' : '');
+                wish.setAttribute('data-preset', eff.preset);
+                const artCls = eff.preset === 'newyear-2027'
+                  ? 'ab-hero-wish-art ab-ny-calendar'
+                  : (manifest.heroArtFramed ? 'ab-hero-wish-art framed' : 'ab-hero-wish-art');
+                const titleHtml = eff.preset === 'newyear-2027'
+                  ? '<span class="ny-title-main">' + manifest.defaultTitle + '</span> <span class="ny-title-year">2027<svg class="ny-year-swash" viewBox="0 0 110 14" fill="none" aria-hidden="true"><path d="M4 10 C32 3, 76 2, 106 7" stroke="#FFE394" stroke-width="3.2" stroke-linecap="round"/></svg></span>'
+                  : (manifest.wishIcon + '<span>' + manifest.defaultTitle + '</span>');
+                wish.innerHTML =
+                  '<div class="ab-hero-wish-tx"><b>' + titleHtml + '</b><p></p></div>' +
+                  '<img class="' + artCls + '" src="' + manifest.heroArt + '" width="144" height="96" decoding="async" alt="" aria-hidden="true">';
+                heroInner.appendChild(wish);
+              }
+              const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
+              const subEl = wish.querySelector('p');
+              if (eff.preset === 'newyear-2027') {
+                const titleMain = wish.querySelector('.ny-title-main');
+                const titleYear = wish.querySelector('.ny-title-year');
+                let rawTitle = parts.length > 1 ? parts[0].trim() : manifest.defaultTitle;
+                const has2027 = /\b2027\b/.test(rawTitle);
+                const cleanMain = has2027 ? rawTitle.replace(/\s*\b2027\b\s*/, ' ').trim() : rawTitle;
+                if (titleMain && titleMain.textContent !== cleanMain) titleMain.textContent = cleanMain;
+                if (titleYear) titleYear.style.display = (has2027 || parts.length === 1) ? '' : 'none';
+                const nextSub = parts.length > 1 ? parts.slice(1).join(' - ').trim() : (eff.banner || manifest.defaultWish);
+                if (subEl && subEl.textContent !== nextSub) subEl.textContent = nextSub;
               } else {
-                if (titleEl && titleEl.textContent !== manifest.defaultTitle) titleEl.textContent = manifest.defaultTitle;
-                if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+                const titleEl = wish.querySelector('b span');
+                if (parts.length > 1) {
+                  const t = parts[0].trim();
+                  const s = parts.slice(1).join(' - ').trim();
+                  if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
+                  if (subEl && subEl.textContent !== s) subEl.textContent = s;
+                } else {
+                  if (titleEl && titleEl.textContent !== manifest.defaultTitle) titleEl.textContent = manifest.defaultTitle;
+                  if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+                }
               }
             }
           }
@@ -608,7 +711,9 @@
         const useLights = manifest.useStringLights !== false;
         const needsHero = hero && (isEditorial
           ? (!hero.querySelector('.ab-event-banner') || (punch && !punch.querySelector('.ab-punch-clk-wrap')))
-          : (!hero.querySelector('.ab-hero-wish') || (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights'))));
+          : (state.effective.preset === 'alpha-birthday-2027'
+            ? (!hero.querySelector('.ab22-banner') || !hero.querySelector(':scope > .ab22-waves'))
+            : (!hero.querySelector('.ab-hero-wish') || (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')))));
         const needsHd = !isEditorial && useLights && Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
         const needsHub = !isEditorial && manifest.hubArt && Array.from(document.querySelectorAll('#alpha-hub-inline .hub-head')).some(hh => !hh.querySelector(':scope > .ab-hub-art'));
         const needsMe = manifest.avatarHat && document.querySelector('.nvx-me2') && !document.querySelector('.nvx-me2 .ab-santa-hat');

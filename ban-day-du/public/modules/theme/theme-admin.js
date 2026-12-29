@@ -49,48 +49,33 @@
       effectLabel: 'Pháo hoa vàng champagne nhẹ'
     },
     'alpha-birthday-2027': {
-      layout: 'editorial',
-      badge: 'Tháng 1/2027',
-      swatch: 'linear-gradient(135deg, #D95F18 0%, #F47830 100%)',
-      btnColor: '#C84E14',
-      cardBg: '#FFF9F4',
-      heroTag: 'Thứ sáu, 18 tháng 12',
+      layout: 'classic',
+      badge: '22 năm Alpha Books',
+      swatch: 'linear-gradient(155deg, #973500 0%, #AD4109 50%, #F47B2B 100%)',
+      btnColor: '#D7101B',
+      cardBg: '#FAF6F6',
+      heroBg: 'linear-gradient(155deg, #973500 0%, #AD4109 50%, #DC600E 82%, #F47B2B 100%)',
       title: 'Mừng sinh nhật Alpha Books',
-      accentText: '',
-      accentBig: false,
-      ebBg: '#E26720',
-      ebScrim: 'linear-gradient(90deg, #D95F18 0%, rgba(226, 103, 32, 0.94) 42%, rgba(226, 103, 32, 0) 70%)',
-      ebTitle: '#FFFFFF',
-      ebAccent: '#FFE5A2',
-      ebSub: 'rgba(255, 255, 255, 0.95)',
-      art: '/modules/theme/assets/birthday-2027-art.jpg',
+      art: '/modules/theme/assets/birthday-22-books.webp',
       artFramed: false,
       emoji: '🎂',
-      defaultMessage: 'Mừng sinh nhật Alpha Books - Cùng nhau viết tiếp hành trình tri thức.',
-      defaultSchedule: { startDate: '2027-01-04', endDate: '2027-01-22' },
-      effectLabel: 'Pháo giấy rực rỡ & ánh kim lấp lánh'
+      defaultMessage: 'Mừng sinh nhật Alpha Books - 22 năm cùng tri thức',
+      defaultSchedule: { startDate: '2027-01-19', endDate: '2027-01-24' },
+      effectLabel: 'Ánh kim lấp lánh & pháo giấy ngày 21/01'
     },
     'tet-2027': {
-      layout: 'editorial',
+      layout: 'classic',
       badge: 'Xuân Đinh Mùi',
-      swatch: 'linear-gradient(135deg, #99141B 0%, #C81E25 65%, #DC2F2F 100%)',
-      btnColor: '#B81D24',
-      cardBg: '#FFFBF5',
-      heroTag: 'Alpha Books · Xuân 2027',
+      swatch: 'linear-gradient(155deg, #963400 0%, #a43b05 44%, #d85406 78%, #f47b2b 100%)',
+      btnColor: '#D7101B',
+      cardBg: '#FAF6F6',
       title: 'Chúc mừng năm mới',
-      accentText: 'Xuân 2027',
-      accentBig: false,
-      ebBg: '#A8121B',
-      ebScrim: 'linear-gradient(90deg, #99141B 0%, rgba(168, 18, 27, 0.94) 42%, rgba(168, 18, 27, 0) 70%)',
-      ebTitle: '#FFFFFF',
-      ebAccent: '#FFD966',
-      ebSub: 'rgba(255, 255, 255, 0.94)',
-      art: '/modules/theme/assets/tet-2027-art.jpg',
+      art: '/modules/theme/assets/goat-books-lixi.webp',
       artFramed: false,
       emoji: '🧧',
-      defaultMessage: 'Chúc mừng năm mới - Khai xuân tri thức, đón năm an vui.',
-      defaultSchedule: { startDate: '2027-01-25', endDate: '2027-02-14' },
-      effectLabel: 'Cánh hoa mai vàng & hoa đào rơi'
+      defaultMessage: 'Chúc mừng năm mới - Xuân Đinh Mùi 2027 - An khang – Thịnh vượng',
+      defaultSchedule: { startDate: '2027-01-29', endDate: '2027-02-14' },
+      effectLabel: 'Ánh sáng lấp lánh & cánh mai rơi'
     }
   };
 
@@ -99,7 +84,7 @@
     { id: 'xmas-2026', label: 'Giáng sinh 2026 · Đỏ & Trắng', description: 'Đỏ Giáng sinh, tuyết rơi & sách quà tặng' },
     { id: 'newyear-2027', label: 'Tết Dương lịch 2027', description: 'Gradient cam Alpha rực rỡ, pháo hoa vàng champagne, đường chân trời thành phố & lịch 2027' },
     { id: 'alpha-birthday-2027', label: 'Sinh nhật Alpha Books · Tháng 1/2027', description: 'Cam Alpha rực rỡ, bánh sinh nhật tri thức, bóng bay & pháo giấy' },
-    { id: 'tet-2027', label: 'Tết Âm lịch · Xuân 2027', description: 'Đỏ son hoàng gia, mai đào khoe sắc, bánh chưng & lì xì khai xuân' }
+    { id: 'tet-2027', label: 'Tết Âm lịch · Xuân Đinh Mùi 2027', description: 'Gradient cam Alpha, dê vàng Đinh Mùi, hoa mai rực rỡ & bao lì xì khai xuân' }
   ];
 
   function injectStyles() {
