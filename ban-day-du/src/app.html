@@ -4263,9 +4263,8 @@ function nvBind(st, X) {
     if ($('#d-cc-q')) $('#d-cc-q').addEventListener('input', renderCcList);
     loadOrg().then(function (o) {
       if (!o || !o.list) { if ($('#d-cc-list')) $('#d-cc-list').innerHTML = '<span class="muted small">Không tải được danh sách</span>'; return; }
-      var me = st.me.ma, myPb = (HS && HS.pb) || '';
-      var isBdh = function (pb) { return /ban\s*điều\s*hành|\bbđh\b/i.test(String(pb || '')); };
-      ccAll = o.list.filter(function (x) { return x.ma !== me && ((myPb && x.pb === myPb) || isBdh(x.pb)); });
+      var me = st.me.ma;
+      ccAll = o.list.filter(function (x) { return x.ma !== me; });
       renderCcList();
     });
     (function () { var bw = function () { var a = vnIso($('#d-tu').value), b = $('#d-den').value ? vnIso($('#d-den').value) : a, one = !b || !a || a === b; $('#d-bw').style.display = one ? '' : 'none'; if (!one) $('#d-buoi').value = ''; }; ['d-tu', 'd-den'].forEach(function (id) { $('#' + id).addEventListener('input', bw); $('#' + id).addEventListener('change', bw); }); })(); // 01/12/2026 1.0.6: nghỉ nửa ngày
