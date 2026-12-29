@@ -89,7 +89,7 @@
       useStringLights: false,
       heroArt: '/modules/theme/assets/goat-books-lixi.webp',
       heroArtFramed: false,
-      effectUrl: '',
+      effectUrl: '/modules/theme/effects/petals.js?v=5',
       avatarHat: '',
       bandAccent: '',
       hubArt: ''
@@ -561,7 +561,7 @@
                 tb.setAttribute('data-preset', 'tet-2027');
                 tb.innerHTML =
                   '<div class="tet-copy">' +
-                    '<h2 class="tet-title">Chúc mừng<br>năm mới</h2>' +
+                    '<h2 class="tet-title">Chúc mừng <br>năm mới</h2>' +
                     '<div class="tet-subtitle">Xuân Đinh Mùi 2027</div>' +
                     '<p class="tet-wish">An khang – Thịnh vượng</p>' +
                   '</div>' +
@@ -576,7 +576,7 @@
               const tWish = tb.querySelector('.tet-wish');
               const isCustom = eff.banner && eff.banner !== manifest.defaultWish;
               if (!isCustom) {
-                if (tTitle && tTitle.innerHTML !== 'Chúc mừng<br>năm mới') tTitle.innerHTML = 'Chúc mừng<br>năm mới';
+                if (tTitle && tTitle.innerHTML !== 'Chúc mừng <br>năm mới') tTitle.innerHTML = 'Chúc mừng <br>năm mới';
                 if (tSub && tSub.textContent !== manifest.accentText) tSub.textContent = manifest.accentText;
                 if (tWish && !tWish.dataset.tetFirstGreeting && tWish.textContent !== manifest.defaultSlogan) {
                   tWish.textContent = manifest.defaultSlogan;
