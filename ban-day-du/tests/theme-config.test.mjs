@@ -33,3 +33,11 @@ test('invalid date/order rejected, omitted current config safe', () => {
   assert.equal(validateThemeInput({ preset: 'alpha-birthday-2027', mode: 'scheduled', schedule: { startDate: '2027-01-04', endDate: '2027-01-22' } }).ok, true);
   assert.equal(validateThemeInput({ preset: 'tet-2027', mode: 'scheduled', schedule: { startDate: '2027-01-25', endDate: '2027-02-14' } }).ok, true);
 });
+test('stocking dock menu bar defaults on and can be switched off', () => {
+  assert.equal(getPublicThemeConfig({ theme_config: config }, 0).effects.dock, true);
+  const off = validateThemeInput({ ...config, effects: { snow: true, dock: false } }, null);
+  assert.equal(off.ok, true);
+  assert.equal(off.config.effects.dock, false);
+  assert.equal(getPublicThemeConfig({ theme_config: JSON.stringify(off.config) }, 0).effects.dock, false);
+  assert.equal(validateThemeInput({ ...config, effects: { snow: true } }, null).config.effects.dock, true);
+});

@@ -14,6 +14,7 @@ Toàn văn giấy phép ở thư mục [`giay-phep-ben-thu-ba/`](giay-phep-ben-t
 | Phông IBM Plex Mono | Chữ số, mã | SIL OFL 1.1 | IBM Corp. – `IBM-Plex-Mono-OFL-1.1.txt` |
 | Phông Be Vietnam Pro | Chữ app nhân viên | SIL OFL 1.1 | The Be Vietnam Pro Project Authors – `Be-Vietnam-Pro-OFL-1.1.txt` |
 | Phông Patrick Hand | Chữ viết tay ở Hội nhập (app nhân viên) | SIL OFL 1.1 | Patrick Wagesreiter – `Patrick-Hand-OFL-1.1.txt` |
+| Fragma UI – StockingDock (chuyển thể sang CSS) | Thanh menu app nhân viên ở giao diện Giáng sinh (`ban-day-du/public/modules/theme/presets/xmas-2026.css`) | MIT | Fragma UI contributors – `Fragma-UI-MIT.txt` |
 
 Phông chữ lấy từ Fontsource, chỉ gồm bộ ký tự tiếng Việt, Latin, Latin mở rộng.
 

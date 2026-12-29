@@ -251,23 +251,29 @@
     fab.id = 'alpha-hr-copilot-fab';
     fab.title = 'Hỏi Trợ lý Alpha HR về cách dùng phần mềm';
     fab.setAttribute('aria-label', 'Mở Trợ lý Alpha HR');
+    var fabLabel = document.createElement('span');
     function placeFab() {
       var isCompact = window.innerWidth <= 960;
-      fab.style.right = isCompact ? '14px' : '20px';
-      fab.style.bottom = isCompact ? '138px' : '88px';
+      var isMob = window.innerWidth <= 760;
+      fab.style.right = isCompact ? '12px' : '20px';
+      fab.style.bottom = isMob ? '128px' : isCompact ? '138px' : '88px';
+      fab.style.padding = isMob ? '8px 11px' : '10px 16px';
+      fab.style.fontSize = isMob ? '12px' : '13.5px';
+      fabLabel.textContent = isMob ? 'Trợ lý HR' : 'Trợ lý Alpha HR';
       if (panel) applyGeom();
     }
     fab.style.cssText =
-      'position: fixed; right: 20px; bottom: 88px; z-index: 99990; border: 0; cursor: pointer; font-family: inherit;' +
-      'display: inline-flex; align-items: center; gap: 8px;' +
+      'position: fixed; right: 20px; bottom: 88px; z-index: 85; border: 0; cursor: pointer; font-family: inherit;' +
+      'display: inline-flex; align-items: center; gap: 6px;' +
       'padding: 10px 16px; border-radius: 999px;' +
       'background: #F47830; color: #ffffff;' +
       'font-size: 13.5px; font-weight: 600; line-height: 1;' +
       'box-shadow: 0 10px 24px -4px rgba(244, 120, 48, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.12);' +
       'transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;';
     fab.innerHTML =
-      '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:99px;background:rgba(255,255,255,0.22);font-size:12px;">✨</span>' +
-      '<span>Trợ lý Alpha HR</span>';
+      '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:99px;background:rgba(255,255,255,0.22);font-size:12px;">✨</span>';
+    fabLabel.textContent = 'Trợ lý Alpha HR';
+    fab.appendChild(fabLabel);
     fab.onmouseenter = function () { fab.style.transform = 'translateY(-2px)'; fab.style.background = '#E0641C'; };
     fab.onmouseleave = function () { fab.style.transform = 'translateY(0)'; fab.style.background = '#F47830'; };
 
@@ -276,7 +282,7 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Trợ lý Alpha HR');
     panel.style.cssText =
-      'position: fixed; left: 0; top: 0; z-index: 99991; width: 380px; height: 520px; display: none; flex-direction: column;' +
+      'position: fixed; left: 0; top: 0; z-index: 95; width: 380px; height: 520px; display: none; flex-direction: column;' +
       'background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; font-family: inherit;' +
       'box-shadow: 0 24px 48px -12px rgba(15,23,42,.28), 0 6px 16px -4px rgba(15,23,42,.12);';
     panel.innerHTML =
@@ -384,7 +390,7 @@
     function saveGeom() { try { localStorage.setItem(GK, JSON.stringify(geom)); } catch (e) {} }
     function applyGeom() {
       var g;
-      if (isSmall()) { var hh = Math.min(vh() - 210, 600); g = { w: vw() - 16, h: hh, x: 8, y: vh() - hh - 190 }; }
+      if (isSmall()) { var hh = Math.min(vh() - 150, 560); g = { w: vw() - 16, h: hh, x: 8, y: Math.max(8, vh() - hh - 74) }; }
       else if (maxed) g = { x: 16, y: 16, w: vw() - 32, h: vh() - 32 };
       else { if (!geom) geom = defGeom(); g = clampG(geom); }
       panel.style.left = g.x + 'px'; panel.style.top = g.y + 'px'; panel.style.width = g.w + 'px';

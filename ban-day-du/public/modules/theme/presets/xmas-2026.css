@@ -230,7 +230,7 @@
   color: #241C1F !important;
 }
 
-/* Navigation: Clean White Bottom Bar & Desktop Sidebar (Zero Orange Dots) */
+/* Navigation: Clean White Bottom Bar & Desktop Sidebar — dùng khi Quản trị TẮT menu bar Stocking Dock */
 :root[data-season="xmas-2026"] .nvx-nav {
   background: #FFFFFF !important;
   border-color: #E8DCE0 !important;
@@ -278,6 +278,251 @@
 }
 
 :root[data-season="xmas-2026"] .nvx-wrap.dk .nvx-nav .dk-hoc-badge {
+  background: #C81E2B !important;
+  color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   Navigation — "Stocking Dock" (23/12/2026)
+   Phong cách chuyển thể từ Fragma UI StockingDock (MIT, © 2026 Fragma UI contributors).
+   Chỉ CSS + SVG data-URI, không đổi HTML/JS: nắp tuyết (nav::before), dải kẹo gậy
+   (nav::after), tất đung đưa (button::after), tab chọn "đá chân" khi đổi tab.
+   ========================================================================== */
+
+/* ---------- Điện thoại: dock đỏ nổi + tất treo bên dưới ---------- */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-scr {
+  padding-bottom: calc(126px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Lớp mờ nền dưới dock để tất không lẫn với nội dung đang cuộn */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx:has(> .nvx-nav:not(.hide))::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 39;
+  height: calc(64px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(rgba(250, 246, 246, 0), #FAF6F6 60%);
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav {
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(36px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%);
+  width: min(calc(100% - 20px), 440px);
+  gap: 2px !important;
+  padding: 11px 6px 7px !important;
+  border: 2px solid #ffb181 !important;
+  border-radius: 17px;
+  background: linear-gradient(#d83343, #a90c29) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 6px #6f1322, 0 20px 35px #031c21a8, inset 0 4px 10px #fa524e !important;
+  overflow: visible !important;
+  isolation: isolate;
+  color: #fff;
+}
+
+/* Nắp tuyết */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 0;
+  width: 100%;
+  height: 23px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 23' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 17Q3 2 29 5Q51 -1 83 6Q102 10 117 6T160 6Q189 0 205 4T259 6Q288 -2 315 5Q323 8 358 5Q398 1 400 18Q392 12 383 13Q379 13 378 19Q374 26 370 17T351 13Q334 15 300 11T243 13Q239 13 238 18Q232 24 229 15Q226 11 202 13T139 12Q106 9 88 14Q66 18 50 12Q40 11 39 19Q34 27 29 16Q25 9 0 17Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 #bfdeec);
+}
+
+/* Dải kẹo gậy */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 4%;
+  width: 92%;
+  height: 6px;
+  border-radius: 5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(-54deg, #fff2d5 0 6px, #ef283a 7px 14px);
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button {
+  --tc: currentColor !important;
+  position: relative;
+  flex: 1 1 0 !important;
+  max-width: none !important;
+  min-width: 0;
+  min-height: 48px !important;
+  gap: 3px !important;
+  padding: 6px 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font: 600 11px/1.15 "Be Vietnam Pro", "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif !important;
+  transition: background .35s, color .35s, box-shadow .35s !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button svg {
+  color: inherit !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button.on {
+  background: #fff6df !important;
+  color: #ac152c !important;
+  box-shadow: 0 4px 12px #63162777 !important;
+  font-weight: 700 !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:focus-visible {
+  outline: 3px solid #58e8ff !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #163057 !important;
+}
+
+/* Chấm báo việc mới: vàng đèn để nổi trên nền đỏ lẫn nền kem */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav .dot {
+  top: 3px;
+  right: 7px;
+  background: #ffdf69 !important;
+  border-color: #a90c29 !important;
+}
+
+/* Tất Giáng sinh */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 11px);
+  left: 50%;
+  width: 22px;
+  height: 28px;
+  margin-left: -11px;
+  pointer-events: none;
+  background: var(--xd-sock) center / contain no-repeat;
+  transform-origin: 60% top;
+  filter: drop-shadow(0 4px 3px #001d2459);
+  animation: xdSock 2.6s ease-in-out infinite alternate;
+  transition: scale .35s;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:nth-of-type(4n+1) {
+  --xd-sock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M34 20Q28 1 36 2Q43 2 34 20' fill='none' stroke='%23fbe69e' stroke-width='3'/%3E%3Cpath d='M21 17H50V55Q50 70 37 70H12Q-2 66 5 54Q8 50 21 47Z' fill='%23ec384c'/%3E%3Cpath fill='%23fff5db' d='M6 53Q20 52 20 70H12Q-2 66 6 53M50 52V57Q49 69 35 70Q33 55 50 52Z'/%3E%3Cpath d='M35 29V49M26 34L44 44M26 44L44 34' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='16' y='12' width='39' height='14' rx='6' fill='%23fff8ef'/%3E%3C/svg%3E");
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:nth-of-type(4n+2) {
+  --xd-sock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M34 20Q28 1 36 2Q43 2 34 20' fill='none' stroke='%23fbe69e' stroke-width='3'/%3E%3Cpath d='M21 17H50V55Q50 70 37 70H12Q-2 66 5 54Q8 50 21 47Z' fill='%23267759'/%3E%3Cpath fill='%23fff5db' d='M6 53Q20 52 20 70H12Q-2 66 6 53M50 52V57Q49 69 35 70Q33 55 50 52Z'/%3E%3Cpath d='M35 29V49M26 34L44 44M26 44L44 34' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='16' y='12' width='39' height='14' rx='6' fill='%23fff8ef'/%3E%3C/svg%3E");
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:nth-of-type(4n+3) {
+  --xd-sock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M34 20Q28 1 36 2Q43 2 34 20' fill='none' stroke='%23fbe69e' stroke-width='3'/%3E%3Cpath d='M21 17H50V55Q50 70 37 70H12Q-2 66 5 54Q8 50 21 47Z' fill='%23cf193e'/%3E%3Cpath fill='%23fff5db' d='M6 53Q20 52 20 70H12Q-2 66 6 53M50 52V57Q49 69 35 70Q33 55 50 52Z'/%3E%3Cpath d='M35 29V49M26 34L44 44M26 44L44 34' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='16' y='12' width='39' height='14' rx='6' fill='%23fff8ef'/%3E%3C/svg%3E");
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:nth-of-type(4n+4) {
+  --xd-sock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M34 20Q28 1 36 2Q43 2 34 20' fill='none' stroke='%23fbe69e' stroke-width='3'/%3E%3Cpath d='M21 17H50V55Q50 70 37 70H12Q-2 66 5 54Q8 50 21 47Z' fill='%2328857a'/%3E%3Cpath fill='%23fff5db' d='M6 53Q20 52 20 70H12Q-2 66 6 53M50 52V57Q49 69 35 70Q33 55 50 52Z'/%3E%3Cpath d='M35 29V49M26 34L44 44M26 44L44 34' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='16' y='12' width='39' height='14' rx='6' fill='%23fff8ef'/%3E%3C/svg%3E");
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:nth-of-type(odd)::after {
+  animation-delay: -1.7s;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button.on::after {
+  animation: xdKick .86s ease-out both;
+}
+
+@media (hover: hover) {
+  :root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:hover:not(.on) {
+    background: rgba(255, 255, 255, .12) !important;
+  }
+  :root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button:hover::after {
+    scale: 1.09;
+  }
+}
+
+@keyframes xdSock {
+  from { rotate: -6deg; }
+  to { rotate: 7deg; }
+}
+
+@keyframes xdKick {
+  0% { rotate: 0deg; }
+  28% { rotate: 37deg; }
+  58% { rotate: -15deg; }
+  82% { rotate: 15deg; }
+  100% { rotate: 7deg; scale: 1.1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button,
+  :root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap:not(.dk) .nvx-nav button.on::after {
+    rotate: 7deg;
+    scale: 1.1;
+  }
+}
+
+/* ---------- Máy tính: sidebar dọc, chỉ thêm dải kẹo gậy + tab chọn kem/đỏ ---------- */
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav {
+  background: #FFFFFF !important;
+  border-color: #E8DCE0 !important;
+  box-shadow: none !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  pointer-events: none;
+  background: repeating-linear-gradient(-54deg, #fff2d5 0 6px, #ef283a 7px 14px);
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav .dot {
+  background: #C81E2B !important;
+  border-color: #FFFFFF !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button,
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button.dk-hoc-nav {
+  --tc: #62585B !important;
+  color: #62585B !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-size: 14px;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button.on,
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button.dk-hoc-nav.on {
+  --tc: #ac152c !important;
+  color: #ac152c !important;
+  background: #fff6df !important;
+  box-shadow: inset 0 0 0 1px #ffb181 !important;
+  font-weight: 700;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button:focus-visible {
+  outline: 3px solid #58e8ff !important;
+  outline-offset: 2px;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav button svg {
+  color: inherit !important;
+}
+
+:root[data-season="xmas-2026"]:not([data-season-dock="off"]) .nvx-wrap.dk .nvx-nav .dk-hoc-badge {
   background: #C81E2B !important;
   color: #FFFFFF !important;
 }

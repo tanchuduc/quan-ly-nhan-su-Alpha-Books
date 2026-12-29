@@ -163,7 +163,7 @@
     if (existing) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = href + '?v=9';
+    link.href = href + '?v=10';
     document.head.appendChild(link);
   }
 
@@ -184,6 +184,7 @@
       preset: b.preset,
       snow: snowOn,
       intensity: (b.effects && b.effects.intensity) || 'low',
+      dock: !(b.effects && b.effects.dock === false),
       banner
     };
   }
@@ -201,10 +202,12 @@
       if (metaCs) metaCs.setAttribute('content', 'light only');
       if (metaTc) metaTc.setAttribute('content', manifest.themeColor);
       root.setAttribute('data-effects', eff.snow ? 'on' : 'off');
+      root.setAttribute('data-season-dock', eff.dock ? 'on' : 'off');
     } else {
       const wasSeason = root.hasAttribute('data-season');
       root.removeAttribute('data-season');
       root.removeAttribute('data-effects');
+      root.removeAttribute('data-season-dock');
       if (wasSeason) {
         let saved = '';
         try { saved = localStorage.getItem('qtt-theme') || ''; } catch {}

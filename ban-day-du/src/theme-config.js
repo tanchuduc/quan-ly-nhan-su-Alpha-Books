@@ -59,7 +59,8 @@ export const DEFAULT_THEME_CONFIG = {
   allowEmployeeOverride: true,
   effects: {
     snow: true,
-    intensity: 'low' // 'low' | 'medium'
+    intensity: 'low', // 'low' | 'medium'
+    dock: true // 23/12/2026: menu bar app nhân viên kiểu Stocking Dock (chỉ preset xmas-2026)
   },
   banner: {
     enabled: true,
@@ -106,6 +107,7 @@ export function parseThemeConfig(raw) {
   if (obj.effects && typeof obj.effects === 'object') {
     if (typeof obj.effects.snow === 'boolean') base.effects.snow = obj.effects.snow;
     if (['low', 'medium'].includes(obj.effects.intensity)) base.effects.intensity = obj.effects.intensity;
+    if (typeof obj.effects.dock === 'boolean') base.effects.dock = obj.effects.dock;
   }
   if (obj.banner && typeof obj.banner === 'object') {
     if (typeof obj.banner.enabled === 'boolean') base.banner.enabled = obj.banner.enabled;
@@ -148,6 +150,7 @@ export function validateThemeInput(input, currentConfig) {
   const eff = input.effects && typeof input.effects === 'object' ? input.effects : {};
   next.effects.snow = eff.snow === true;
   next.effects.intensity = eff.intensity === 'medium' ? 'medium' : 'low';
+  next.effects.dock = eff.dock !== false;
 
   const ban = input.banner && typeof input.banner === 'object' ? input.banner : {};
   next.banner.enabled = ban.enabled !== false;
@@ -190,7 +193,8 @@ export function getPublicThemeConfig(cfg, nowMs = Date.now()) {
     allowEmployeeOverride: c.allowEmployeeOverride,
     effects: {
       snow: c.effects.snow,
-      intensity: c.effects.intensity
+      intensity: c.effects.intensity,
+      dock: c.effects.dock
     },
     banner: {
       enabled: c.banner.enabled && !!c.banner.message,
