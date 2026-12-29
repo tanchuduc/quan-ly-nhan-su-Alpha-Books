@@ -44,19 +44,17 @@
       hubArt: '/modules/theme/assets/snowman.svg'
     },
     'newyear-2027': {
-      layout: 'editorial',
-      themeColor: '#FAF7F2',
+      layout: 'classic',
+      themeColor: '#AD3200',
       statusLabel: 'Tết Dương lịch 2027 · Chế độ sáng đang áp dụng',
       defaultTitle: 'Chào năm mới',
       accentText: '2027',
-      accentBig: true,
-      defaultWish: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
-      defaultSub: 'Mở trang mới, vững bước cùng Alpha.',
-      heroTag: 'Alpha Books · Năm mới 2027',
-      wishIcon: CAKE_SVG,
-      heroArt: '/modules/theme/assets/newyear-2027-art.jpg',
+      defaultWish: 'Chào năm mới 2027 - Cùng Alpha bước vào năm mới với những mục tiêu lớn hơn!',
+      wishIcon: '',
+      useStringLights: false,
+      heroArt: '/modules/theme/assets/new-year-calendar.webp',
       heroArtFramed: false,
-      effectUrl: '/modules/theme/effects/fireworks.js?v=1',
+      effectUrl: '/modules/theme/effects/fireworks.js?v=2',
       avatarHat: '',
       bandAccent: '',
       hubArt: ''
@@ -258,10 +256,11 @@
     const subHeaders = Array.from(document.querySelectorAll('.nvx-hd'));
 
     if (!eff.active) {
-      document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-event-banner,.ab-punch-clk-wrap,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art').forEach(el => el.remove());
+      document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-event-banner,.ab-punch-clk-wrap,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art,.ny-fireworks,.ny-skyline').forEach(el => el.remove());
     } else {
       const manifest = getManifest(eff.preset);
       const isEditorial = manifest.layout === 'editorial';
+      const useLights = manifest.useStringLights !== false;
 
       if (isEditorial) {
         document.querySelectorAll('.ab-string-lights,.ab-hero-wish').forEach(el => el.remove());
@@ -336,8 +335,30 @@
         document.querySelectorAll('.ab-event-banner,.ab-punch-clk-wrap').forEach(el => el.remove());
         if (hero) {
           hero.querySelectorAll('.ab-hero-decor').forEach(el => el.remove());
-          if (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')) {
+          if (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')) {
             state.lightsModule.mountStringLights(hero, { spacing: 36 });
+          } else if (!useLights) {
+            hero.querySelectorAll(':scope > .ab-string-lights').forEach(el => el.remove());
+          }
+          if (eff.preset === 'newyear-2027') {
+            if (!hero.querySelector(':scope > .ny-fireworks')) {
+              const fw = document.createElement('img');
+              fw.className = 'ny-fireworks';
+              fw.src = '/modules/theme/assets/fireworks-gold.svg';
+              fw.alt = '';
+              fw.setAttribute('aria-hidden', 'true');
+              hero.insertBefore(fw, hero.firstChild);
+            }
+            if (!hero.querySelector(':scope > .ny-skyline')) {
+              const sky = document.createElement('img');
+              sky.className = 'ny-skyline';
+              sky.src = '/modules/theme/assets/city-skyline.svg';
+              sky.alt = '';
+              sky.setAttribute('aria-hidden', 'true');
+              hero.insertBefore(sky, hero.firstChild);
+            }
+          } else {
+            hero.querySelectorAll(':scope > .ny-fireworks, :scope > .ny-skyline').forEach(el => el.remove());
           }
           const heroInner = hero.querySelector('.in');
           if (heroInner) {
@@ -348,31 +369,48 @@
             }
             if (!wish) {
               wish = document.createElement('div');
-              wish.className = 'ab-hero-wish';
+              wish.className = 'ab-hero-wish' + (eff.preset === 'newyear-2027' ? ' ab-ny-wish' : '');
               wish.setAttribute('data-preset', eff.preset);
-              const artCls = manifest.heroArtFramed ? 'ab-hero-wish-art framed' : 'ab-hero-wish-art';
+              const artCls = eff.preset === 'newyear-2027'
+                ? 'ab-hero-wish-art ab-ny-calendar'
+                : (manifest.heroArtFramed ? 'ab-hero-wish-art framed' : 'ab-hero-wish-art');
+              const titleHtml = eff.preset === 'newyear-2027'
+                ? '<span class="ny-title-main">' + manifest.defaultTitle + '</span> <span class="ny-title-year">2027<svg class="ny-year-swash" viewBox="0 0 110 14" fill="none" aria-hidden="true"><path d="M4 10 C32 3, 76 2, 106 7" stroke="#FFE394" stroke-width="3.2" stroke-linecap="round"/></svg></span>'
+                : (manifest.wishIcon + '<span>' + manifest.defaultTitle + '</span>');
               wish.innerHTML =
-                '<div class="ab-hero-wish-tx"><b>' + manifest.wishIcon + '<span>' + manifest.defaultTitle + '</span></b><p></p></div>' +
-                '<img class="' + artCls + '" src="' + manifest.heroArt + '" width="128" height="96" decoding="async" alt="" aria-hidden="true">';
+                '<div class="ab-hero-wish-tx"><b>' + titleHtml + '</b><p></p></div>' +
+                '<img class="' + artCls + '" src="' + manifest.heroArt + '" width="144" height="96" decoding="async" alt="" aria-hidden="true">';
               heroInner.appendChild(wish);
             }
             const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
-            const titleEl = wish.querySelector('b span');
             const subEl = wish.querySelector('p');
-            if (parts.length > 1) {
-              const t = parts[0].trim();
-              const s = parts.slice(1).join(' - ').trim();
-              if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
-              if (subEl && subEl.textContent !== s) subEl.textContent = s;
+            if (eff.preset === 'newyear-2027') {
+              const titleMain = wish.querySelector('.ny-title-main');
+              const titleYear = wish.querySelector('.ny-title-year');
+              let rawTitle = parts.length > 1 ? parts[0].trim() : manifest.defaultTitle;
+              const has2027 = /\b2027\b/.test(rawTitle);
+              const cleanMain = has2027 ? rawTitle.replace(/\s*\b2027\b\s*/, ' ').trim() : rawTitle;
+              if (titleMain && titleMain.textContent !== cleanMain) titleMain.textContent = cleanMain;
+              if (titleYear) titleYear.style.display = (has2027 || parts.length === 1) ? '' : 'none';
+              const nextSub = parts.length > 1 ? parts.slice(1).join(' - ').trim() : (eff.banner || manifest.defaultWish);
+              if (subEl && subEl.textContent !== nextSub) subEl.textContent = nextSub;
             } else {
-              if (titleEl && titleEl.textContent !== manifest.defaultTitle) titleEl.textContent = manifest.defaultTitle;
-              if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+              const titleEl = wish.querySelector('b span');
+              if (parts.length > 1) {
+                const t = parts[0].trim();
+                const s = parts.slice(1).join(' - ').trim();
+                if (titleEl && titleEl.textContent !== t) titleEl.textContent = t;
+                if (subEl && subEl.textContent !== s) subEl.textContent = s;
+              } else {
+                if (titleEl && titleEl.textContent !== manifest.defaultTitle) titleEl.textContent = manifest.defaultTitle;
+                if (subEl && subEl.textContent !== eff.banner) subEl.textContent = eff.banner;
+              }
             }
           }
         }
       }
 
-      if (!isEditorial && state.lightsModule) {
+      if (!isEditorial && useLights && state.lightsModule) {
         subHeaders.forEach(hd => {
           if (!hd.querySelector(':scope > .ab-string-lights')) {
             state.lightsModule.mountStringLights(hd, { spacing: 36 });
@@ -564,10 +602,11 @@
         const isEditorial = manifest.layout === 'editorial';
         const hero = document.querySelector('.nvx-hero');
         const punch = document.querySelector('.nvx-punch');
+        const useLights = manifest.useStringLights !== false;
         const needsHero = hero && (isEditorial
           ? (!hero.querySelector('.ab-event-banner') || (punch && !punch.querySelector('.ab-punch-clk-wrap')))
-          : (!hero.querySelector('.ab-hero-wish') || (state.lightsModule && !hero.querySelector(':scope > .ab-string-lights'))));
-        const needsHd = !isEditorial && Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
+          : (!hero.querySelector('.ab-hero-wish') || (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights'))));
+        const needsHd = !isEditorial && useLights && Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
         const needsHub = !isEditorial && manifest.hubArt && Array.from(document.querySelectorAll('#alpha-hub-inline .hub-head')).some(hh => !hh.querySelector(':scope > .ab-hub-art'));
         const needsMe = manifest.avatarHat && document.querySelector('.nvx-me2') && !document.querySelector('.nvx-me2 .ab-santa-hat');
         if (needsHero || needsHd || needsHub || needsMe) {

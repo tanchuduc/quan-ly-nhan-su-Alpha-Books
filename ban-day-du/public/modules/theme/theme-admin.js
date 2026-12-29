@@ -35,27 +35,18 @@
       effectLabel: 'Tuyết rơi tinh thể & dây đèn'
     },
     'newyear-2027': {
-      layout: 'editorial',
+      layout: 'classic',
       badge: 'Dương lịch 2027',
-      swatch: 'linear-gradient(135deg, #F6E6CA 0%, #EED09D 100%)',
-      swatchDarkText: true,
-      btnColor: '#C84E14',
-      cardBg: '#FAF7F2',
-      heroTag: 'Alpha Books · Năm mới 2027',
-      title: 'Chào năm mới',
-      accentText: '2027',
-      accentBig: true,
-      ebBg: '#F4DFBA',
-      ebScrim: 'linear-gradient(90deg, #F6E6CA 0%, rgba(244, 223, 186, 0.94) 42%, rgba(244, 223, 186, 0) 70%)',
-      ebTitle: '#1E1C1A',
-      ebAccent: '#1E1C1A',
-      ebSub: '#4A3F35',
-      art: '/modules/theme/assets/newyear-2027-art.jpg',
+      swatch: 'linear-gradient(160deg, #ad3200 0%, #c23c00 42%, #d94c05 71%, #ff9b35 100%)',
+      btnColor: '#D7101B',
+      cardBg: '#FAF6F6',
+      title: 'Chào năm mới 2027',
+      art: '/modules/theme/assets/new-year-calendar.webp',
       artFramed: false,
-      emoji: '🥂',
-      defaultMessage: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
-      defaultSchedule: { startDate: '2026-12-28', endDate: '2027-01-03' },
-      effectLabel: 'Pháo hoa vàng kim & kim tuyến'
+      emoji: '🎆',
+      defaultMessage: 'Chào năm mới 2027 - Cùng Alpha bước vào năm mới với những mục tiêu lớn hơn!',
+      defaultSchedule: { startDate: '2026-12-30', endDate: '2027-01-05' },
+      effectLabel: 'Pháo hoa vàng champagne nhẹ'
     },
     'alpha-birthday-2027': {
       layout: 'editorial',
@@ -106,7 +97,7 @@
   let presetsMeta = [
     { id: 'default', label: 'Mặc định Alpha Books', description: 'Giao diện tiêu chuẩn quanh năm' },
     { id: 'xmas-2026', label: 'Giáng sinh 2026 · Đỏ & Trắng', description: 'Đỏ Giáng sinh, tuyết rơi & sách quà tặng' },
-    { id: 'newyear-2027', label: 'Tết Dương lịch 2027', description: 'Vàng champagne sang trọng, pháo hoa vàng kim & chồng sách đón năm mới' },
+    { id: 'newyear-2027', label: 'Tết Dương lịch 2027', description: 'Gradient cam Alpha rực rỡ, pháo hoa vàng champagne, đường chân trời thành phố & lịch 2027' },
     { id: 'alpha-birthday-2027', label: 'Sinh nhật Alpha Books · Tháng 1/2027', description: 'Cam Alpha rực rỡ, bánh sinh nhật tri thức, bóng bay & pháo giấy' },
     { id: 'tet-2027', label: 'Tết Âm lịch · Xuân 2027', description: 'Đỏ son hoàng gia, mai đào khoe sắc, bánh chưng & lì xì khai xuân' }
   ];

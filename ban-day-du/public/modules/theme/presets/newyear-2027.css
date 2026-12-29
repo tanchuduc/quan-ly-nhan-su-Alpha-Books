@@ -1,59 +1,58 @@
-﻿/* Alpha Books HRM â€” Alpha Books Birthday (Warm Orange & Gold Editorial, Light-Only) */
+﻿/* Alpha Books HRM — New Year 2027 (Orange Gradient + Champagne Gold, Light-Only) */
 :root[data-season="newyear-2027"] {
-  --ab-eb-bg: #F4DFBA;
-  --ab-eb-scrim: linear-gradient(90deg, #F6E6CA 0%, rgba(244, 223, 186, 0.94) 38%, rgba(244, 223, 186, 0) 66%);
-  --ab-eb-shadow: rgba(166, 124, 56, 0.22);
-  --ab-eb-title: #1E1C1A;
-  --ab-eb-accent: #1E1C1A;
-  --ab-eb-sub: #4A3F35;
+  --ny-orange-deep: #ad3200;
+  --ny-orange-mid: #d94c05;
+  --ny-orange-bright: #ff9b35;
+  --ny-gold: #ffe3a0;
+  --ny-cream: #fff5df;
   color-scheme: light only;
-  --bg-app: #FAF7F2;
+  --bg-app: #FAF6F6;
   --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #FFF2E6;
-  --bg-surface-hover: #FDE5D2;
+  --bg-surface-subtle: #FFF4EB;
+  --bg-surface-hover: #FBE6D6;
   --bg-nav: #FFFFFF;
   --text-primary: #241C1F;
   --text-secondary: #3D3337;
   --text-muted: #62585B;
   --text-faint: #786D71;
   --muted: #62585B;
-  --border-subtle: #F0DDD0;
+  --border-subtle: #ECE2DE;
   --border-strong: #C8BCC0;
-  --alpha-orange: #C84E14;
-  --alpha-orange-2: #A83D0D;
-  --alpha-orange-active: #9E3B0E;
-  --alpha-orange-soft: #FFF0E5;
-  --alpha-orange-border: #F0DDD0;
-  --alpha-gradient: #C84E14;
-  --accent: #C84E14 !important;
-  --accent-2: #A83D0D !important;
-  --accent-strong: #9E3B0E !important;
-  --accent-soft: #FFF0E5 !important;
-  --hub-primary: #C84E14;
-  --hub-primary-gradient: #C84E14;
-  --hub-primary-soft: #FFF0E5;
+  --alpha-orange: #D7101B;
+  --alpha-orange-2: #B30D16;
+  --alpha-orange-active: #9B1520;
+  --alpha-orange-soft: #FCECEF;
+  --alpha-orange-border: #ECE2DE;
+  --alpha-gradient: #D7101B;
+  --accent: #D7101B !important;
+  --accent-2: #B30D16 !important;
+  --accent-strong: #9B1520 !important;
+  --accent-soft: #FCECEF !important;
+  --hub-primary: #D7101B;
+  --hub-primary-gradient: #D7101B;
+  --hub-primary-soft: #FCECEF;
   --hub-on-primary: #FFFFFF;
 }
 
 :root[data-season="newyear-2027"] .nvx {
-  --m: #C84E14 !important;
-  --m2: #A83D0D !important;
-  --mbg: #FAF7F2;
+  --m: #D7101B !important;
+  --m2: #B30D16 !important;
+  --mbg: #FAF6F6;
   --mcard: #FFFFFF;
-  --mline: #F0DDD0;
+  --mline: #ECE2DE;
   --mtx: #241C1F;
   --mmut: #62585B;
-  --mws: #FFF0E5;
-  --mwt: #C84E14;
+  --mws: #FCECEF;
+  --mwt: #D7101B;
   --mwarn: #FEF9EC;
   --mwarnb: #EED082;
   --mwarnt: #8A5A00;
   --mwarns: #FEF4D6;
   --moff: #F4EFF1;
   --cwd: #FFFFFF;
-  --cwdb: #F0DDD0;
+  --cwdb: #ECE2DE;
   --coff: #F2EEF0;
-  --ctd: #FFF0E5;
+  --ctd: #FCECEF;
   --minf: #EAF2FF;
   --minft: #1D4ED8;
   --mhol: #FEF7E0;
@@ -68,52 +67,210 @@
 :root[data-season="newyear-2027"] body,
 :root[data-season="newyear-2027"] .nvx-wrap,
 :root[data-season="newyear-2027"] .nvx-wrap::before {
-  background: #FAF7F2 !important;
-  background-color: #FAF7F2 !important;
+  background: #FAF6F6 !important;
+  background-color: #FAF6F6 !important;
   color: #241C1F !important;
 }
 
-/* Status bar seamlessly matches festive red header on Home AND all subpages */
-:root[data-season="newyear-2027"] .nvx:has(.nvx-hero) .nvx-sb {
-  background: #FAF7F2 !important;
-  color: #1E1C1A !important;
-}
-
+/* Status bar & safe-area top strip match deep orange hero */
+:root[data-season="newyear-2027"] .nvx-wrap:has(.nvx-hero)::before,
+:root[data-season="newyear-2027"] .nvx:has(.nvx-hero) .nvx-sb,
 :root[data-season="newyear-2027"] .nvx:has(.nvx-hd) .nvx-sb {
-  background: #9E3B0E !important;
+  background: #AD3200 !important;
   color: #FFFFFF !important;
 }
 
 :root[data-season="newyear-2027"] .nvx:not(:has(.nvx-hero)):not(:has(.nvx-hd)) .nvx-sb {
-  background: #FAF7F2 !important;
+  background: #FAF6F6 !important;
   color: #241C1F !important;
 }
 
-/* Clean light editorial Hero */
-:root[data-season="newyear-2027"] .nvx-hero,
-:root[data-season="newyear-2027"] .nvx-hero.sang,
-:root[data-season="newyear-2027"] .nvx-hero.chieu,
-:root[data-season="newyear-2027"] .nvx-hero.night,
-:root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero,
+/* Home Hero: Deep-to-Bright Alpha Orange Gradient + Skyline + Gold Fireworks */
+/* Specificity (0,5,0) guarantees override over dynamic #co-brand-css (.nvx-hero:not(.sang):not(.chieu):not(.night)) */
+:root[data-season="newyear-2027"] .nvx .nvx-hero:not(#_):not(#_),
+:root[data-season="newyear-2027"] .nvx .nvx-hero.sang,
+:root[data-season="newyear-2027"] .nvx .nvx-hero.chieu,
+:root[data-season="newyear-2027"] .nvx .nvx-hero.night,
+:root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero:not(#_):not(#_),
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero.sang,
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero.chieu,
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero.night {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  color: #1E1C1A !important;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden !important;
+  background-color: #C23C00 !important;
+  background-image:
+    radial-gradient(ellipse at 88% 82%, #ffae49 0%, transparent 48%),
+    linear-gradient(160deg, var(--ny-orange-deep) 0%, #c23c00 42%, var(--ny-orange-mid) 71%, var(--ny-orange-bright) 100%) !important;
+  color: #FFFFFF !important;
+  padding-bottom: 58px !important;
+}
+
+/* Warm golden horizon hill curve above the overlapping Check-in card */
+:root[data-season="newyear-2027"] .nvx-hero::after {
+  content: "";
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: 18px;
+  height: 46px;
+  background: linear-gradient(180deg, #ffe0a5 0%, #f7aa49 100%);
+  border-top: 1px solid #ffe6ad;
+  border-radius: 50% 52% 0 0 / 64% 70% 0 0;
+  transform: rotate(-1.5deg);
+  z-index: 0;
+  pointer-events: none;
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero::after {
+  bottom: -20px;
+  height: 54px;
 }
 
 :root[data-season="newyear-2027"] .nvx-hero > .nvx-scene {
   opacity: 0 !important;
+  pointer-events: none;
+}
+
+:root[data-season="newyear-2027"] .nvx-hero > .ny-skyline {
+  position: absolute;
+  bottom: 42px;
+  right: 0;
+  width: min(94%, 490px);
+  height: auto;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 0;
+}
+
+:root[data-season="newyear-2027"] .nvx-hero > .ny-fireworks {
+  position: absolute;
+  right: -2%;
+  top: 21%;
+  width: min(52%, 235px);
+  height: auto;
+  opacity: 0.96;
+  pointer-events: none;
+  z-index: 0;
+  animation: ny-fw-pulse 4.2s ease-in-out infinite;
+}
+
+@keyframes ny-fw-pulse {
+  0%, 100% { opacity: 0.96; transform: scale(1); }
+  50% { opacity: 0.76; transform: scale(1.025); }
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero > .ny-skyline {
+  bottom: 0;
+  width: min(56%, 540px);
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero > .ny-fireworks {
+  top: 12%;
+  right: 2%;
+  width: min(32%, 280px);
 }
 
 :root[data-season="newyear-2027"] .nvx-hero > .in {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
-/* Desktop Hero: give ? and Bell icons dedicated headroom so they NEVER overlap the clock */
+:root[data-season="newyear-2027"] .nvx-hero .d {
+  color: rgba(255, 245, 223, 0.92) !important;
+  text-shadow: 0 1px 2px rgba(100, 20, 0, 0.25);
+}
+
+:root[data-season="newyear-2027"] .nvx-hero h1,
+:root[data-season="newyear-2027"] .nvx-hero .sub,
+:root[data-season="newyear-2027"] .nvx-hero .r2 b,
+:root[data-season="newyear-2027"] .nvx-hero .cty {
+  color: #FFFFFF !important;
+}
+
+:root[data-season="newyear-2027"] .nvx-hero .ca {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 211, 155, 0.65) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-season="newyear-2027"] .nvx-hero .nvx-bell,
+:root[data-season="newyear-2027"] .nvx-hero .nvx-help {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-season="newyear-2027"] .nvx-hero .nvx-bell i {
+  border-color: #AD3200 !important;
+  background: #D7101B !important;
+}
+
+/* Festive Wish + Calendar 2027 inside Hero */
+:root[data-season="newyear-2027"] .ab-hero-wish.ab-ny-wish {
+  border-top: 0;
+  padding: 4px 0 0;
+  margin-top: 2px;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ab-hero-wish-tx {
+  padding-bottom: 10px;
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ab-hero-wish-tx b {
+  display: block;
+  font-size: clamp(16.5px, 4.4vw, 21px);
+  font-weight: 800;
+  color: #FFE8AE;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(120, 28, 0, 0.22);
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ny-title-year {
+  position: relative;
+  display: inline-block;
+  font-family: "Segoe Script", "Apple Chancery", Georgia, "Be Vietnam Pro", serif;
+  font-size: 1.24em;
+  font-style: italic;
+  font-weight: 800;
+  color: #FFE89E;
+  padding-bottom: 4px;
+  white-space: nowrap;
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ny-year-swash {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  width: calc(100% + 4px);
+  height: 9px;
+  pointer-events: none;
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ab-hero-wish-tx p {
+  font-size: clamp(12.5px, 3.3vw, 14px);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.96);
+  line-height: 1.35;
+  max-width: 26ch;
+}
+
+:root[data-season="newyear-2027"] .ab-ny-wish .ab-ny-calendar {
+  width: clamp(114px, 32vw, 148px);
+  height: auto;
+  max-height: 112px;
+  margin-right: -4px;
+  margin-bottom: -14px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(110, 24, 0, 0.32));
+}
+
+/* Desktop Hero Adjustments */
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-hero {
   padding: 36px 44px 28px !important;
 }
@@ -137,23 +294,45 @@
   line-height: 1;
 }
 
-:root[data-season="newyear-2027"] .nvx-hero .nvx-bell i {
-  border-color: #A83D0D;
+:root[data-season="newyear-2027"] .nvx-wrap.dk .ab-hero-wish.ab-ny-wish {
+  background: rgba(120, 28, 0, 0.22);
+  border: 1px solid rgba(255, 227, 160, 0.36);
+  border-radius: 18px;
+  padding: 12px 22px;
+  margin-top: 8px;
+  align-items: center;
 }
 
-/* Subpage Headers (.nvx-hd): Crisp Christmas Red festive banner bar with breathing room below string lights */
+:root[data-season="newyear-2027"] .nvx-wrap.dk .ab-ny-wish .ab-hero-wish-tx {
+  padding-bottom: 0;
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .ab-ny-wish .ab-hero-wish-tx b {
+  font-size: 23px;
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .ab-ny-wish .ab-hero-wish-tx p {
+  font-size: 15px;
+  max-width: 44ch;
+}
+
+:root[data-season="newyear-2027"] .nvx-wrap.dk .ab-ny-wish .ab-ny-calendar {
+  width: 170px;
+  max-height: 128px;
+  margin-bottom: -4px;
+  margin-right: 0;
+}
+
+/* Subpage Headers (.nvx-hd) */
 :root[data-season="newyear-2027"] .nvx-hd {
   position: relative;
-  background-color: #A83D0D !important;
+  background-color: #AD3200 !important;
   background-image:
-    linear-gradient(135deg, rgba(184, 68, 14, 0.94) 0%, rgba(232, 106, 36, 0.92) 100%),
-    radial-gradient(circle at 85% 20%, rgba(255, 229, 162, 0.28) 0%, transparent 45%) !important;
-  background-size: cover !important;
-  background-position: center !important;
+    linear-gradient(155deg, #AD3200 0%, #D94C05 70%, #F47830 100%) !important;
   color: #FFFFFF !important;
-  padding-top: calc(28px + var(--sat)) !important;
+  padding-top: calc(18px + var(--sat)) !important;
   padding-bottom: 14px !important;
-  border-bottom: 2px solid #E5C168 !important;
+  border-bottom: 2px solid #FFE3A0 !important;
   margin-bottom: 10px;
 }
 
@@ -161,7 +340,7 @@
   border-radius: 18px;
   margin-top: 16px;
   margin-bottom: 16px;
-  padding-top: 30px !important;
+  padding-top: 22px !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-hd h1,
@@ -173,7 +352,7 @@
 }
 
 :root[data-season="newyear-2027"] .nvx-hd .d {
-  color: rgba(255, 245, 240, 0.90) !important;
+  color: rgba(255, 245, 223, 0.90) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-hd .nvx-bell {
@@ -182,7 +361,7 @@
   color: #FFFFFF !important;
 }
 
-/* Semantic Status Badges: Pine Green for Success ("ÄÃ£ duyá»‡t", "Wi-Fi vÄƒn phÃ²ng", "Äáº¡t") */
+/* Semantic Status Badges */
 :root[data-season="newyear-2027"] .pill.ok,
 :root[data-season="newyear-2027"] .badge.ok,
 :root[data-season="newyear-2027"] .nvx .pill.ok,
@@ -204,31 +383,31 @@
 :root[data-season="newyear-2027"] .nvx-kpi .k {
   background: #FFFFFF !important;
   background-image: none !important;
-  border: 1px solid #F0DDD0 !important;
+  border: 1px solid #ECE2DE !important;
   box-shadow: 0 2px 10px rgba(36, 28, 31, 0.04) !important;
   color: #241C1F !important;
 }
 
-/* Primary Buttons: Solid Christmas Red (#C84E14 -> hover #9E3B0E) */
+/* Primary Buttons: Solid Crimson Red (#D7101B -> hover #B30D16) matching reference UI */
 :root[data-season="newyear-2027"] .nvx-big,
 :root[data-season="newyear-2027"] .btn.pri,
 :root[data-season="newyear-2027"] .nvx .btn.pri {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   background-image: none !important;
   color: #FFFFFF !important;
-  border: 1px solid #C84E14 !important;
-  box-shadow: 0 4px 12px -4px rgba(200, 78, 20, 0.36) !important;
+  border: 1px solid #D7101B !important;
+  box-shadow: 0 4px 12px -4px rgba(215, 16, 27, 0.36) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-big.ra {
-  background: #9E3B0E !important;
-  border-color: #9E3B0E !important;
+  background: #9B1520 !important;
+  border-color: #9B1520 !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-big:hover,
 :root[data-season="newyear-2027"] .btn.pri:hover {
-  background: #9E3B0E !important;
-  border-color: #9E3B0E !important;
+  background: #B30D16 !important;
+  border-color: #B30D16 !important;
 }
 
 :root[data-season="newyear-2027"] .nvx .btn:not(.pri) {
@@ -237,15 +416,15 @@
   color: #241C1F !important;
 }
 
-/* Navigation: Clean White Bottom Bar & Desktop Sidebar (Zero Orange Dots) */
+/* Navigation: Clean White Bottom Bar & Desktop Sidebar with Red Active State */
 :root[data-season="newyear-2027"] .nvx-nav {
   background: #FFFFFF !important;
-  border-color: #F0DDD0 !important;
+  border-color: #ECE2DE !important;
   box-shadow: 0 -2px 10px rgba(36, 28, 31, 0.05) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-nav .dot {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   border-color: #FFFFFF !important;
 }
 
@@ -262,9 +441,9 @@
 }
 
 :root[data-season="newyear-2027"] .nvx-wrap:not(.dk) .nvx-nav button.on {
-  --tc: #C84E14 !important;
-  color: #C84E14 !important;
-  background: #FFF0E5 !important;
+  --tc: #D7101B !important;
+  color: #D7101B !important;
+  background: #FCECEF !important;
   font-weight: 700;
 }
 
@@ -274,9 +453,9 @@
 
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-nav button.on,
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-nav button.dk-hoc-nav.on {
-  --tc: #C84E14 !important;
-  color: #C84E14 !important;
-  background: #FFF0E5 !important;
+  --tc: #D7101B !important;
+  color: #D7101B !important;
+  background: #FCECEF !important;
   font-weight: 700;
 }
 
@@ -285,40 +464,34 @@
 }
 
 :root[data-season="newyear-2027"] .nvx-wrap.dk .nvx-nav .dk-hoc-badge {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
 }
 
-/* Internal Learning Card (.nvx-dt) & LMS Pages (.dtx-*) â€” Complete Orange Removal */
+/* Internal Learning Card (.nvx-dt) & LMS Pages (.dtx-*) */
 :root[data-season="newyear-2027"] .nvx-dt {
-  background: linear-gradient(135deg, #FFF5F6 0%, #FFFFFF 65%, #F2FAF5 100%) !important;
-  border: 1.5px solid #E8C4CA !important;
-  box-shadow: 0 8px 22px -14px rgba(155, 21, 32, 0.35) !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-dt:hover {
-  box-shadow: 0 12px 26px -14px rgba(155, 21, 32, 0.45) !important;
+  background: linear-gradient(135deg, #FFF7EF 0%, #FFFFFF 65%, #FFFDF5 100%) !important;
+  border: 1.5px solid #F2D8C4 !important;
+  box-shadow: 0 8px 22px -14px rgba(173, 50, 0, 0.28) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt .ic {
-  background: linear-gradient(135deg, #C84E14, #9E3B0E) !important;
+  background: linear-gradient(135deg, #D7101B, #AD3200) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 10px -4px rgba(155, 21, 32, 0.5) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt b {
-  color: #9E3B0E !important;
+  color: #9B1520 !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt > .r > svg,
 :root[data-season="newyear-2027"] .nvx-dt .nx em {
-  color: #B01A28 !important;
+  color: #D7101B !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt .cta {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 10px -4px rgba(200, 30, 43, 0.42) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt .bar,
@@ -326,7 +499,7 @@
 :root[data-season="newyear-2027"] .dtx-prog .bar,
 :root[data-season="newyear-2027"] .dtx-vp .bar,
 :root[data-season="newyear-2027"] .dtx-tb {
-  background: #FFF0E5 !important;
+  background: #FCECEF !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-dt .bar i,
@@ -334,47 +507,47 @@
 :root[data-season="newyear-2027"] .dtx-prog .bar i,
 :root[data-season="newyear-2027"] .dtx-vp .bar i,
 :root[data-season="newyear-2027"] .dtx-tb i {
-  background: linear-gradient(90deg, #C84E14 0%, #D4A437 100%) !important;
+  background: linear-gradient(90deg, #D7101B 0%, #E5A93B 100%) !important;
 }
 
 :root[data-season="newyear-2027"] .dtx-tabs em {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
 }
 
 :root[data-season="newyear-2027"] .dtx-vplay {
-  background: rgba(200, 30, 43, 0.94) !important;
+  background: rgba(215, 16, 27, 0.94) !important;
 }
 
 :root[data-season="newyear-2027"] .dtx-rank-me {
-  background: linear-gradient(135deg, #FFF5F6, #F2FAF5) !important;
-  border-color: #E8C4CA !important;
+  background: linear-gradient(135deg, #FFF7EF, #FFFDF5) !important;
+  border-color: #F2D8C4 !important;
 }
 
 :root[data-season="newyear-2027"] .dtx-rank-me b,
 :root[data-season="newyear-2027"] .dtx-rki .pts {
-  color: #A83D0D !important;
+  color: #AD3200 !important;
 }
 
 :root[data-season="newyear-2027"] .dtx-rki.me {
-  border-color: #C84E14 !important;
-  background: #FFF7F8 !important;
+  border-color: #D7101B !important;
+  background: #FFF9F8 !important;
 }
 
-/* Salary & Onboarding Cards â€” Complete Orange Removal */
+/* Salary & Onboarding Cards */
 :root[data-season="newyear-2027"] .nvx-bars .b.on i {
-  background: linear-gradient(180deg, #C84E14, #9E3B0E) !important;
+  background: linear-gradient(180deg, #D7101B, #AD3200) !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-net,
 :root[data-season="newyear-2027"] .nvx-hn {
-  background: linear-gradient(145deg, #9E3B0E 0%, #C84E14 100%) !important;
-  box-shadow: 0 10px 24px -12px rgba(155, 21, 32, 0.5) !important;
+  background: linear-gradient(145deg, #AD3200 0%, #D94C05 100%) !important;
+  box-shadow: 0 10px 24px -12px rgba(173, 50, 0, 0.45) !important;
 }
 
-/* Calendar (Lá»‹ch cÃ´ng & Lá»‹ch lÃ m viá»‡c) â€” Festive Pine Green, Crimson & Champagne Gold */
+/* Calendar */
 :root[data-season="newyear-2027"] .nvx-card:has(.nvx-cal) {
-  border-top: 3px solid #C84E14 !important;
+  border-top: 3px solid #D7101B !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-cal .w {
@@ -383,147 +556,54 @@
 }
 
 :root[data-season="newyear-2027"] .nvx-cal .w.su {
-  color: #C84E14 !important;
+  color: #D7101B !important;
   font-weight: 800;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c {
-  background: #FFFFFF !important;
-  border: 1px solid #EDE3E6 !important;
-  color: #241C1F !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c.off,
-:root[data-season="newyear-2027"] .nvx-cal .c.k-off {
-  background: #F4EFF1 !important;
-  border-color: transparent !important;
-  color: #6E6266 !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c.work,
-:root[data-season="newyear-2027"] .nvx-cal .c.k-work {
-  background: #EAF7EE !important;
-  border-color: #C2E5CE !important;
-  color: #14532D !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c.k-miss,
-:root[data-season="newyear-2027"] .nvx-cal .c.k-unpaid {
-  background: #FEF2F2 !important;
-  border-color: #FECACA !important;
-  color: #B91C1C !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c.hol,
-:root[data-season="newyear-2027"] .nvx-cal .c.k-hol {
-  background: #FEF7E0 !important;
-  border-color: #EED082 !important;
-  color: #8A5A00 !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-cal .c.leave,
-:root[data-season="newyear-2027"] .nvx-cal .c.k-paid {
-  background: #EAF2FF !important;
-  border-color: #C7DCFF !important;
-  color: #1D4ED8 !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-cal .c.today {
-  background: #FFF0E5 !important;
-  border: 2px solid #C84E14 !important;
-  color: #C84E14 !important;
-  box-shadow: 0 0 0 2px rgba(229, 193, 104, 0.35);
+  background: #FCECEF !important;
+  border: 2px solid #D7101B !important;
+  color: #D7101B !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-cal .c.today .n {
-  color: #C84E14 !important;
+  color: #D7101B !important;
   font-weight: 800;
 }
 
-:root[data-season="newyear-2027"] .nvx-cal .c.late:after,
-:root[data-season="newyear-2027"] .nvx-leg i.late {
-  background: #B7791F !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-leg i.work,
-:root[data-season="newyear-2027"] .nvx-leg i.k-work {
-  background: #15803D !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-leg i.hol,
-:root[data-season="newyear-2027"] .nvx-leg i.k-hol {
-  background: #B7791F !important;
-}
-
-/* Profile Card (Há»“ sÆ¡ cÃ¡ nhÃ¢n) â€” Festive Red Band, Crisp Circular Avatar & Zero Orange Stats */
+/* Profile Card */
 :root[data-season="newyear-2027"] .nvx-me2 {
   background: #FFFFFF !important;
-  border: 1px solid #F0DDD0 !important;
+  border: 1px solid #ECE2DE !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-me2 .band {
   position: relative;
   height: 58px;
-  background-color: #A83D0D !important;
-  background-image:
-    linear-gradient(135deg, rgba(184, 68, 14, 0.92) 0%, rgba(232, 106, 36, 0.92) 100%),
-    radial-gradient(circle at 85% 20%, rgba(255, 229, 162, 0.28) 0%, transparent 45%) !important;
-  background-size: cover !important;
-  border-bottom: 2px solid #E5C168;
-}
-
-:root[data-season="newyear-2027"] .nvx-me2 .nvx-avup {
-  position: relative;
-  overflow: visible !important;
+  background-color: #AD3200 !important;
+  background-image: linear-gradient(155deg, #AD3200 0%, #D94C05 70%, #F47830 100%) !important;
+  border-bottom: 2px solid #FFE3A0;
 }
 
 :root[data-season="newyear-2027"] .nvx-me2 .nvx-avi,
 :root[data-season="newyear-2027"] .nvx-me2 .nvx-avi.lg {
-  position: relative;
-  overflow: hidden !important;
-  border-radius: 50% !important;
-  background: #C84E14 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
   border-color: #FFFFFF !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-me2 .nvx-lstats b {
-  color: #A83D0D !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-me2 .pill {
-  background: #EAF7EE !important;
-  color: #15803D !important;
-  border: 1px solid #C2E5CE !important;
+  color: #AD3200 !important;
 }
 
 :root[data-season="newyear-2027"] .nvx-menu2 .ic,
 :root[data-season="newyear-2027"] .nvx-kpi .ic,
 :root[data-season="newyear-2027"] .nvx-list .ic {
-  background: #FFF0E5 !important;
-  color: #C84E14 !important;
+  background: #FCECEF !important;
+  color: #D7101B !important;
 }
 
-:root[data-season="newyear-2027"] .nvx-list .ic.bad {
-  background: #FEE2E2 !important;
-  color: #B91C1C !important;
-}
-
-/* Request cards: cleaner touch target for "áº¨n" action */
-:root[data-season="newyear-2027"] .an-x {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 2px 10px;
-  margin-top: 4px;
-  border-radius: 8px;
-  border: 1px solid #F0DDD0;
-  color: #62585B !important;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-/* Forms & Modals â€” Crisp White Controls (exclude inner search inputs to prevent double border) */
+/* Forms & Modals */
 :root[data-season="newyear-2027"] .nvx input:not(.hub-search-inp),
 :root[data-season="newyear-2027"] .nvx select,
 :root[data-season="newyear-2027"] .nvx textarea,
@@ -540,7 +620,6 @@
   min-height: 44px;
 }
 
-/* Prevent double border inside Hub search bars */
 :root[data-season="newyear-2027"] #alpha-hub-inline input[type="search"],
 :root[data-season="newyear-2027"] #alpha-hub-inline .hub-search input,
 :root[data-season="newyear-2027"] #alpha-hub-inline .hub-search-box input {
@@ -550,65 +629,41 @@
   box-shadow: none !important;
 }
 
-:root[data-season="newyear-2027"] .nvx input[readonly] {
-  background: #F6F1F2 !important;
-  color: #62585B !important;
-}
-
 :root[data-season="newyear-2027"] :focus-visible {
-  outline: 3px solid #9E3B0E !important;
+  outline: 3px solid #AD3200 !important;
   outline-offset: 2px;
 }
 
-/* Fix Empty States Splitting Text into Flex Columns */
-:root[data-season="newyear-2027"] .nvx-empty {
-  display: block !important;
-  text-align: center;
-  line-height: 1.6;
-  padding: 20px 16px;
-  color: #62585B !important;
-}
-
-:root[data-season="newyear-2027"] .nvx-empty > svg {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 8px;
-  color: #C84E14;
-}
-
-/* Unify Alpha Hub Modules (Báº£ng tin, Danh báº¡, Kháº£o sÃ¡t, Gáº¯n káº¿t) with Red Festive Header Accent */
+/* Alpha Hub Modules */
 :root[data-season="newyear-2027"] #alpha-hub-inline,
 :root[data-season="newyear-2027"] .hub-section,
 :root[data-season="newyear-2027"] .hub-card {
   --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #FFF2E6;
-  --border-subtle: #F0DDD0;
+  --bg-surface-subtle: #FFF4EB;
+  --border-subtle: #ECE2DE;
   --border-strong: #C8BCC0;
   --text-primary: #241C1F;
   --text-secondary: #3D3337;
   --text-muted: #62585B !important;
   --muted: #62585B !important;
-  --alpha-orange: #C84E14;
-  --alpha-orange-soft: #FFF0E5;
-  --alpha-gradient: #C84E14;
-  --hub-primary: #C84E14;
-  --hub-primary-gradient: #C84E14;
-  --hub-primary-soft: #FFF0E5;
+  --alpha-orange: #D7101B;
+  --alpha-orange-soft: #FCECEF;
+  --alpha-gradient: #D7101B;
+  --hub-primary: #D7101B;
+  --hub-primary-gradient: #D7101B;
+  --hub-primary-soft: #FCECEF;
   --hub-on-primary: #FFFFFF;
 }
 
 :root[data-season="newyear-2027"] #alpha-hub-inline .hub-head {
   position: relative;
   overflow: hidden;
-  background-color: #A83D0D;
-  background-image:
-    linear-gradient(135deg, rgba(184, 68, 14, 0.94) 0%, rgba(232, 106, 36, 0.92) 100%),
-    radial-gradient(circle at 85% 20%, rgba(255, 229, 162, 0.28) 0%, transparent 45%);
-  background-size: cover;
+  background-color: #AD3200;
+  background-image: linear-gradient(155deg, #AD3200 0%, #D94C05 70%, #F47830 100%);
   color: #FFFFFF;
-  padding: 28px 72px 16px 18px;
+  padding: 24px 20px 16px;
   border-radius: 16px;
-  border-bottom: 2px solid #E5C168;
+  border-bottom: 2px solid #FFE3A0;
 }
 
 :root[data-season="newyear-2027"] #alpha-hub-inline .hub-head h1,
@@ -619,13 +674,20 @@
 }
 
 :root[data-season="newyear-2027"] .hub-btn-pri {
-  background: #C84E14 !important;
+  background: #D7101B !important;
   background-image: none !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
 }
 
 :root[data-season="newyear-2027"] .hub-btn-pri:hover {
-  background: #9E3B0E !important;
+  background: #B30D16 !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ny-fireworks,
+  .ab-ny-calendar {
+    animation: none !important;
+    transition: none !important;
+  }
+}

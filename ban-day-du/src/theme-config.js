@@ -21,10 +21,10 @@ export const THEME_PRESET_META = [
   {
     id: 'newyear-2027',
     label: 'Tết Dương lịch 2027',
-    description: 'Vàng champagne sang trọng, pháo hoa vàng kim & chồng sách đón năm mới',
-    defaultMessage: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
-    defaultSchedule: { startDate: '2026-12-28', endDate: '2027-01-03' },
-    effectLabel: 'Pháo hoa vàng kim & kim tuyến'
+    description: 'Gradient cam Alpha rực rỡ, pháo hoa vàng champagne, đường chân trời thành phố & lịch 2027',
+    defaultMessage: 'Chào năm mới 2027 - Cùng Alpha bước vào năm mới với những mục tiêu lớn hơn!',
+    defaultSchedule: { startDate: '2026-12-30', endDate: '2027-01-05' },
+    effectLabel: 'Pháo hoa vàng champagne nhẹ'
   },
   {
     id: 'alpha-birthday-2027',

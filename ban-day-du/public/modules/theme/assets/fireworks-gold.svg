@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 200" fill="none">
+  <defs>
+    <radialGradient id="fw-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFDF2" stop-opacity="0.95"/>
+      <stop offset="28%" stop-color="#FFE69E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFAE49" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fw-ray" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFF7D6" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#FFE08C" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFC75F" stop-opacity="0.15"/>
+    </linearGradient>
+    <g id="fw-burst">
+      <circle cx="0" cy="0" r="24" fill="url(#fw-core)"/>
+      <g stroke="#FFE8A6" stroke-linecap="round">
+        <!-- Primary long graceful arcs -->
+        <path stroke-width="1.65" opacity="0.94" d="M0-7 Q-2-36 -7-68 M5-6 Q18-32 33-58 M8-4 Q31-21 55-36 M8 0 Q38-4 66-2 M8 4 Q35 15 60 32 M5 6 Q23 31 38 56 M0 7 Q2 37 1 66 M-5 6 Q-20 33 -35 58 M-8 4 Q-34 19 -58 36 M-8 0 Q-37 2 -65 6 M-7-4 Q-33-20 -56-36 M-4-6 Q-18-33 -31-59"/>
+        <!-- Secondary mid arcs -->
+        <path stroke-width="1.3" opacity="0.85" d="M2-6 Q10-26 17-49 M7-5 Q25-24 44-46 M9-1 Q32-11 53-16 M9 2 Q31 7 50 16 M6 6 Q25 22 44 43 M2 7 Q11 27 17 48 M-2 7 Q-10 27 -16 48 M-6 5 Q-25 22 -44 42 M-9 2 Q-31 9 -51 18 M-9-2 Q-31-10 -52-15 M-6-6 Q-24-24 -42-44 M-2-7 Q-9-27 -16-49"/>
+        <!-- Fine inner spark rays -->
+        <path stroke-width="1.05" opacity="0.72" d="M0-14 L-1-28 M11-11 L21-22 M15-2 L29-4 M12 10 L23 20 M2 15 L4 29 M-10 12 L-20 23 M-15 3 L-29 6 M-12-9 L-23-19"/>
+      </g>
+      <!-- Tiny sparkle tips -->
+      <g fill="#FFF5CC" opacity="0.9">
+        <circle cx="-7" cy="-68" r="1.3"/><circle cx="33" cy="-58" r="1.2"/><circle cx="55" cy="-36" r="1.3"/>
+        <circle cx="66" cy="-2" r="1.2"/><circle cx="60" cy="32" r="1.2"/><circle cx="38" cy="56" r="1.3"/>
+        <circle cx="1" cy="66" r="1.2"/><circle cx="-35" cy="58" r="1.3"/><circle cx="-58" cy="36" r="1.2"/>
+        <circle cx="-65" cy="6" r="1.2"/><circle cx="-56" cy="-36" r="1.3"/><circle cx="-31" cy="-59" r="1.2"/>
+        <circle cx="44" cy="-46" r="1.0"/><circle cx="-42" cy="-44" r="1.0"/><circle cx="44" cy="43" r="1.0"/>
+      </g>
+    </g>
+  </defs>
+  <g transform="translate(96 86) scale(1.06)"><use href="#fw-burst"/></g>
+  <g transform="translate(300 108) scale(0.78)"><use href="#fw-burst"/></g>
+</svg>
