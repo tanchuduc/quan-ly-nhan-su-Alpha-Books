@@ -4521,9 +4521,9 @@ export default {
         const seasonAttr = pubTheme.active && pubTheme.preset !== 'default' ? ' data-season="' + htmlEsc(pubTheme.preset) + '"' + (pubTheme.effects && pubTheme.effects.dock === false ? ' data-season-dock="off"' : '') : '';
         if (seasonAttr) html = html.replace(/<html([^>]*)>/i, '<html$1' + seasonAttr + '>');
         const presetCss = pubTheme.active && pubTheme.preset !== 'default'
-          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-9">\n'
+          ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-10">\n'
           : '';
-        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-8">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-8">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-9"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-8">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-10">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-10"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
       }
       if (!isDemo(env, url)) {
         const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || '');
