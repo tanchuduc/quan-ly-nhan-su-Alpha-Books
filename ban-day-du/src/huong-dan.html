@@ -144,6 +144,14 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
 .note.ok{border-left-color:var(--ok);background:var(--ok-soft);color:#134A38}
 .note.bad{border-left-color:var(--bad);background:var(--bad-soft);color:#7F1D1D}
 
+/* Bảng phân biệt loại đơn */
+.don-tbl-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+.don-tbl{width:100%;border-collapse:collapse;font-size:13.2px;min-width:520px}
+.don-tbl th,.don-tbl td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.don-tbl th{background:#F8FAFC;font-weight:700;color:var(--ink)}
+.don-tbl tr:last-child td{border-bottom:0}
+.don-tbl td:first-child{font-weight:700;white-space:nowrap}
+
 /* Lightbox */
 .lb{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.86);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
 .lb.on{display:flex}
@@ -394,8 +402,24 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
             <li><span class="n">1</span><div><b>Chọn loại đơn:</b> <i>Nghỉ phép năm / Nghỉ việc riêng có lương / Nghỉ ốm / Nghỉ thai sản / Nghỉ không lương / Làm việc Online</i> (và các loại đơn riêng của đơn vị).</div></li>
             <li><span class="n">2</span><div><b>Nghỉ cả ngày hoặc nửa ngày:</b> Khi chọn cùng 1 ngày, anh/chị có thể chọn nghỉ <b>buổi sáng</b> hoặc <b>buổi chiều</b> (hệ thống cho phép gửi 2 đơn nửa ngày khác buổi trong cùng 1 ngày). Có thể gắn <b>người nhận thông tin / phụ trách thay (CC)</b> để đồng nghiệp nhận thông báo.</div></li>
             <li><span class="n">3</span><div><b>Đơn Làm việc Online:</b> Bắt buộc nhập <b>Kế hoạch công việc</b>; chỉ xin trong phạm vi 1 tháng và tối đa <b>1 ngày/tháng</b> (tương đương tối đa <b>2 buổi nửa ngày/tháng</b>).</div></li>
-            <li><span class="n">4</span><div><b>Thời hạn gửi đơn:</b> Tùy từng loại nghỉ, công ty có thể quy định phải gửi trước tối thiểu số giờ/ngày (tính đến giờ vào ca) hoặc cho phép gửi bù trong thời hạn nhất định. Nếu quá hạn, liên hệ quản lý trực tiếp để HCNS/Kế toán hỗ trợ nhập đơn.</div></li>
+            <li><span class="n">4</span><div><b>Thời hạn gửi đơn:</b> Tùy từng loại nghỉ, công ty có thể quy định phải gửi trước tối thiểu số giờ/ngày (tính đến giờ vào ca, hoặc giờ vào ca chiều nếu nghỉ buổi chiều) hoặc cho phép gửi bù trong thời hạn nhất định. Nếu quá hạn, liên hệ quản lý trực tiếp để HCNS/Kế toán hỗ trợ nhập đơn.</div></li>
           </ol>
+
+          <p style="margin:14px 0 6px;font-weight:700;font-size:14.2px">Phân biệt nhanh các loại đơn để chọn cho đúng:</p>
+          <div class="don-tbl-wrap">
+            <table class="don-tbl">
+              <thead><tr><th>Loại đơn</th><th>Lương công ty</th><th>Trừ phép năm</th><th>Khi nào chọn &amp; Giấy tờ cần có</th></tr></thead>
+              <tbody>
+                <tr><td>Nghỉ phép năm</td><td>Hưởng đủ</td><td>Có</td><td>Nghỉ việc cá nhân thông thường bằng quỹ phép năm còn lại (Điều 113 BLLĐ).</td></tr>
+                <tr><td>Nghỉ việc riêng có lương</td><td>Hưởng đủ</td><td>Không</td><td>Chỉ áp dụng theo Điều 115 BLLĐ: bản thân kết hôn (3 ngày), con kết hôn (1 ngày), cha/mẹ hai bên, vợ/chồng, con mất (3 ngày).</td></tr>
+                <tr><td>Nghỉ ốm</td><td>Không <i>(BHXH trả)</i></td><td>Không</td><td>Nghỉ ốm có <b>Giấy chứng nhận nghỉ việc hưởng BHXH</b> để làm hồ sơ hưởng chế độ ốm đau.</td></tr>
+                <tr><td>Nghỉ thai sản</td><td>Không <i>(BHXH trả)</i></td><td>Không</td><td>Nghỉ chế độ thai sản theo hồ sơ BHXH quy định.</td></tr>
+                <tr><td>Nghỉ không lương</td><td>Không</td><td>Không</td><td>Khi đã hết phép năm hoặc nghỉ theo thỏa thuận (Điều 115 khoản 3 BLLĐ), không có giấy BHXH.</td></tr>
+                <tr><td>Làm việc Online</td><td>Hưởng đủ</td><td>Không</td><td>Làm từ xa (tối đa 1 ngày/tháng, 2 buổi); bắt buộc nhập Kế hoạch công việc.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note warn"><b>Lưu ý tránh chọn nhầm:</b> Nếu bị mệt nhẹ/ốm thông thường nhưng <b>không có Giấy chứng nhận nghỉ hưởng BHXH</b>, chọn <b>Nghỉ phép năm</b> (nếu còn phép) hoặc <b>Nghỉ không lương</b>; nếu nghỉ việc gia đình thông thường (không thuộc hiếu/hỉ nêu trên), chọn <b>Nghỉ phép năm</b>, không chọn <i>Nghỉ việc riêng có lương</i>.</div>
 
           <h3>2. Đơn Đi muộn / Về sớm</h3>
           <ul class="steps">

@@ -490,6 +490,16 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .cc-item{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:13.5px}
 .cc-item:hover{background:var(--moff)}
 .cc-item input{width:17px!important;height:17px;flex:none;margin:0}
+.lbl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px}.lbl-row .lbl{margin:0}
+.don-info-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;border:1px solid var(--mline);background:var(--mcard);color:var(--macc);font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.don-info-btn[aria-expanded="true"]{background:var(--macc);color:#fff;border-color:var(--macc)}
+.don-help-box{margin:4px 0 6px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--mline);background:var(--moff);display:flex;flex-direction:column;gap:8px}
+.don-help-box[hidden]{display:none}
+.don-help-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--mtx)}
+.don-help-hd button{border:0;background:none;color:var(--mmut);font-size:12.5px;font-weight:600;cursor:pointer;padding:2px 4px}
+.don-help-it{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:9px;background:var(--mcard);border:1px solid var(--mline);text-align:left;cursor:pointer}
+.don-help-it b{font-size:13px;color:var(--mtx)}.don-help-it small{font-size:12px;color:var(--mmut);line-height:1.4}
+.don-help-it.on{border-color:var(--macc);box-shadow:0 0 0 1px var(--macc)}
 /* 18:19 */
 .nvx .cdx{display:block}.nvx .kv2 dd{text-wrap:balance}
 /* vòng 4 */
@@ -4155,7 +4165,15 @@ function nvBind(st, X) {
     // 25/11/2026 (1.0.5): thêm loại đơn công ty tự tạo (VD Đơn đi công tác, Đơn làm việc tại nhà) – HS.dh[tên].c = 1
     var DHA = (X.HS && X.HS.dh) || {}, dTu = Object.keys(DHA).filter(function (l) { return DHA[l] && DHA[l].c && !DHA[l].off; });
     var baseOpts = ['Nghỉ phép năm', 'Nghỉ việc riêng có lương', 'Nghỉ ốm', 'Nghỉ thai sản', 'Nghỉ không lương', 'Làm việc Online'].filter(function (l) { var D = DHA[l]; return !(D && D.off); });
-    openSheet('Tạo đơn', '<div class="nvx-form"><label class="lbl" for="d-loai">Loại đơn</label><select id="d-loai">' + baseOpts.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('') + (dTu.length ? '<optgroup label="Loại đơn khác của công ty">' + dTu.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('') + '</optgroup>' : '') + '</select><div class="dqp dqp-me" id="d-qp" hidden></div><div class="nvx-note xm-rule" id="d-onl" hidden></div><p class="nvx-note" id="d-mo" hidden></p><p class="nvx-note xm-rule" id="d-han" hidden></p>' +
+    var DON_MO = {
+      'Nghỉ phép năm': '<b>Hưởng nguyên lương · Trừ quỹ phép năm.</b> Dùng cho nghỉ việc cá nhân thông thường.',
+      'Nghỉ việc riêng có lương': '<b>Hưởng nguyên lương · Không trừ phép năm.</b> Chỉ áp dụng theo Điều 115 BLLĐ: bản thân kết hôn (3 ngày), con kết hôn (1 ngày), cha/mẹ hai bên, vợ/chồng, con mất (3 ngày).',
+      'Nghỉ ốm': '<b>BHXH chi trả (không tính lương công ty) · Không trừ phép năm.</b> Cần có Giấy chứng nhận nghỉ việc hưởng BHXH.',
+      'Nghỉ thai sản': '<b>Hưởng chế độ BHXH · Không trừ phép năm.</b> Áp dụng theo hồ sơ thai sản.',
+      'Nghỉ không lương': '<b>Không hưởng lương · Không trừ phép năm.</b> Dùng khi đã hết phép năm hoặc nghỉ theo thỏa thuận.',
+      'Làm việc Online': '<b>Hưởng lương bình thường · Tối đa 1 ngày/tháng (2 buổi).</b> Bắt buộc nhập Kế hoạch công việc.'
+    };
+    openSheet('Tạo đơn', '<div class="nvx-form"><div class="lbl-row"><label class="lbl" for="d-loai">Loại đơn</label><button type="button" class="don-info-btn" id="d-info-btn" aria-expanded="false" aria-controls="d-help-box">' + ni('help', 14) + '<span>Phân biệt loại đơn</span></button></div><div class="don-help-box" id="d-help-box" hidden><div class="don-help-hd"><span>Khi nào chọn loại đơn nào?</span><button type="button" id="d-help-close">Đóng</button></div><div id="d-help-list"></div></div><select id="d-loai">' + baseOpts.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('') + (dTu.length ? '<optgroup label="Loại đơn khác của công ty">' + dTu.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('') + '</optgroup>' : '') + '</select><p class="nvx-note xm-rule" id="d-mo" hidden></p><div class="dqp dqp-me" id="d-qp" hidden></div><div class="nvx-note xm-rule" id="d-onl" hidden></div><p class="nvx-note xm-rule" id="d-han" hidden></p>' +
       '<div class="nvx-2 tight"><div><label class="lbl" for="d-tu">Từ ngày</label>' + vnDateBox('d-tu') + '</div><div><label class="lbl" for="d-den">Đến ngày</label>' + vnDateBox('d-den') + '</div></div>' +
       '<div id="d-bw"><label class="lbl" for="d-buoi" id="d-buoi-lbl">Thời gian nghỉ</label><select id="d-buoi"><option value="">Cả ngày</option><option value="S">Nửa ngày – buổi sáng</option><option value="C">Nửa ngày – buổi chiều</option></select><p class="nvx-note" id="d-buoi-note" style="margin:4px 0 0">Nghỉ nửa ngày: để trống Đến ngày hoặc chọn cùng ngày. Buổi còn lại vẫn chấm công bình thường.</p></div>' +
       '<div id="d-kh-wrap" hidden><label class="lbl" for="d-kh">Kế hoạch công việc khi làm Online *</label><textarea id="d-kh" rows="3" maxlength="1000" placeholder="Ghi rõ các đầu việc dự kiến hoàn thành khi làm Online..."></textarea></div>' +
@@ -4183,11 +4201,24 @@ function nvBind(st, X) {
       box.hidden = false;
       box.innerHTML = ni('help', 14) + '<span>Tháng <b>' + ym.slice(5) + '/' + ym.slice(0, 4) + '</b>: đã dùng <b>' + num(used) + '/1</b> ngày làm Online (tối đa 2 buổi/tháng). ' + (con > 0 ? 'Còn lại <b>' + num(con) + '</b> ngày.' : '<b class="bad-t">Đã hết hạn mức tháng này.</b>') + '</span>';
     };
-    var dhs = function () { var D = X.HS && X.HS.dh && X.HS.dh[$('#d-loai').value], p = $('#d-han'), pm = $('#d-mo'); pm.hidden = !(D && D.c && D.mo); if (!pm.hidden) pm.textContent = D.mo; if (!D || D.k === 'tudo') { p.hidden = true; return; } p.hidden = false; p.innerHTML = ni('help', 14) + '<span>Công ty quy định: ' + (D.k === 'truoc' ? 'gửi trước tối thiểu ' : 'cho gửi bù muộn nhất ') + esc(D.m % 1440 ? tpTxt(D.m) : D.m / 1440 + ' ngày') + (D.k === 'truoc' ? ' (tính đến giờ vào ca ngày bắt đầu nghỉ)' : ' sau khi bắt đầu nghỉ') + '.</span>'; }; if (pre && Array.prototype.some.call($('#d-loai').options, function (o) { return o.value === pre; })) $('#d-loai').value = pre; $('#d-loai').onchange = function () { dhs(); dqpMe(); updOnlUi(); }; dhs(); // 16/11 11:04: thời hạn gửi đơn nghỉ
+    var renderHelpList = function () {
+      var list = $('#d-help-list'); if (!list) return;
+      var cur = $('#d-loai').value, all = baseOpts.concat(dTu);
+      list.innerHTML = all.map(function (l) {
+        var D = DHA[l], desc = (D && D.mo) ? esc(D.mo) : (DON_MO[l] || 'Loại đơn riêng của công ty.');
+        return '<button type="button" class="don-help-it' + (l === cur ? ' on' : '') + '" data-pick-loai="' + esc(l) + '"><b>' + esc(l) + '</b><small>' + desc + '</small></button>';
+      }).join('');
+      list.querySelectorAll('[data-pick-loai]').forEach(function (b) {
+        b.onclick = function () { $('#d-loai').value = b.getAttribute('data-pick-loai'); $('#d-loai').onchange(); $('#d-help-box').hidden = true; $('#d-info-btn').setAttribute('aria-expanded', 'false'); };
+      });
+    };
+    $('#d-info-btn').onclick = function () { var bx = $('#d-help-box'), open = bx.hidden; bx.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) renderHelpList(); };
+    $('#d-help-close').onclick = function () { $('#d-help-box').hidden = true; $('#d-info-btn').setAttribute('aria-expanded', 'false'); };
+    var dhs = function () { var val = $('#d-loai').value, D = X.HS && X.HS.dh && X.HS.dh[val], p = $('#d-han'), pm = $('#d-mo'), moHtml = (D && D.mo) ? esc(D.mo) : (DON_MO[val] || ''); pm.hidden = !moHtml; if (moHtml) pm.innerHTML = ni('help', 14) + '<span>' + moHtml + '</span>'; if (!$('#d-help-box').hidden) renderHelpList(); if (!D || D.k === 'tudo') { p.hidden = true; return; } var a = vnIso($('#d-tu').value), b = $('#d-den').value ? vnIso($('#d-den').value) : a, isChieu = a && b === a && $('#d-buoi') && $('#d-buoi').value === 'C'; p.hidden = false; p.innerHTML = ni('help', 14) + '<span>Công ty quy định: ' + (D.k === 'truoc' ? 'gửi trước tối thiểu ' : 'cho gửi bù muộn nhất ') + esc(D.m % 1440 ? tpTxt(D.m) : D.m / 1440 + ' ngày') + (D.k === 'truoc' ? ' (tính đến giờ vào ca' + (isChieu ? ' chiều' : '') + ' ngày bắt đầu nghỉ)' : ' sau khi bắt đầu nghỉ' + (isChieu ? ' (tính từ giờ vào ca chiều)' : '')) + '.</span>'; }; if (pre && Array.prototype.some.call($('#d-loai').options, function (o) { return o.value === pre; })) $('#d-loai').value = pre; $('#d-loai').onchange = function () { dhs(); dqpMe(); updOnlUi(); }; dhs(); // 16/11 11:04: thời hạn gửi đơn nghỉ
     // 10/12/2026 (1.0.11): chọn Nghỉ phép năm → hiện phép còn và ước số còn lại sau đơn này (theo ngày làm việc trong tuần, trừ ngày lễ)
     var QPm = (X.HS && X.HS.qp) || (st.ho_so && st.ho_so.qp) || null;
     function dqpMe() { var box = $('#d-qp'); if (!box) return; if ($('#d-loai').value !== 'Nghỉ phép năm' || !QPm) { box.hidden = true; return; } var a = vnIso($('#d-tu').value), b = $('#d-den').value ? vnIso($('#d-den').value) : a, n = 0; if (a && b && b >= a) { if ($('#d-buoi') && $('#d-buoi').value && a === b) n = 0.5; else { var isSx = !!(X.HS && X.HS.lich && X.HS.lich.sx), LEm = leMap(X.HS), d = a; for (var i = 0; i < 400 && d <= b; i++) { if ((isSx || isWorkDow(X.HS && X.HS.lich, d)) && !LEm[d]) n++; var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); d = t.toISOString().slice(0, 10); } } } box.hidden = false; box.innerHTML = '<div class="dqp-k"><div><b>' + num(QPm.con) + (QPm.tong != null ? '<small>/' + num(QPm.tong) + '</small>' : '') + '</b><span>Phép năm còn</span></div>' + (n ? '<div class="' + (QPm.con - n < 0 ? 'bad' : '') + '"><b>' + num(QPm.con - n) + '</b><span>Sau đơn này (khoảng ' + num(n) + ' ngày)</span></div>' : '') + (+QPm.cho ? '<div><b>' + num(QPm.cho) + '</b><span>Đang chờ duyệt</span></div>' : '') + '</div>' + (n && QPm.con - n < 0 ? '<p class="dqp-w bad-t">Số ngày xin vượt phép năm còn lại – phần vượt có thể tính nghỉ không lương.</p>' : ''); }
-    ['d-tu', 'd-den', 'd-buoi'].forEach(function (id) { var el = $('#' + id); if (el) { el.addEventListener('input', function () { dqpMe(); updOnlUi(); }); el.addEventListener('change', function () { dqpMe(); updOnlUi(); }); el.addEventListener('blur', function () { dqpMe(); updOnlUi(); }); } }); dqpMe(); updOnlUi();
+    ['d-tu', 'd-den', 'd-buoi'].forEach(function (id) { var el = $('#' + id); if (el) { el.addEventListener('input', function () { dhs(); dqpMe(); updOnlUi(); }); el.addEventListener('change', function () { dhs(); dqpMe(); updOnlUi(); }); el.addEventListener('blur', function () { dhs(); dqpMe(); updOnlUi(); }); } }); dqpMe(); updOnlUi();
     var ccSel = [], ccAll = [];
     function renderCcChips() {
       var wrap = $('#d-cc-chips'); if (!wrap) return;

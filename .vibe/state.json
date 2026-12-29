@@ -1,0 +1,10 @@
+{
+  "slug": "alpha-books-hrm",
+  "act": 6,
+  "phase": "maintain",
+  "next": "vibe-update",
+  "version": "1.1.0",
+  "updated_at": "2026-12-29T12:04:30+07:00",
+  "last_commit": "770ac5b2dbffc20b978688459fb471448cf7fea8",
+  "note": "Nâng cấp theme Sinh nhật Alpha Books 22 năm (alpha-birthday-2027) và hệ thống hẹn lịch Multi-schedule + lịch sử Theme Studio"
+}

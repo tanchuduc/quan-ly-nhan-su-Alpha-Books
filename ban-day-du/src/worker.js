@@ -413,13 +413,13 @@ async function caNgay(db, cfg, HS, ma, ngay) {
   if (LC && (LC.sx || []).includes(ma)) {
     const r = await db.prepare('SELECT ca FROM lich WHERE ma = ? AND ngay = ?').bind(ma, ngay).first(); if (!r || !r.ca || r.ca === 'N') return null;
     const ps = String(r.ca).split('+').map(k => (LC.ca || []).find(c => c.id === k)).filter(Boolean); if (!ps.length || !ps[0].vao) return null;
-    return { vao: ps[0].vao, ra: ps[ps.length - 1].ra, som: +ps[0].som || 0 };
+    return { vao: ps[0].vao, ra: ps[ps.length - 1].ra, som: +ps[0].som || 0, chieu_vao: ps.length > 1 ? ps[ps.length - 1].vao : '' };
   }
   const L = HS && HS.lich, ca = L && L.ca; if (!ca || !ca.vao) return null;
   const dw = isoDowW(ngay); if (Array.isArray(L.tuan) && L.tuan.length && !L.tuan.includes(dw)) return null;
   if (Array.isArray(L.ct) && L.ct.includes(dw) && L.moc) { const w = Math.round((isoMonW(ngay) - isoMonW(L.moc)) / 604800000); if (((w % 2) + 2) % 2 !== 0) return null; }
   const ng = ca.ngay && ca.ngay[dw], som = +ca.som && (!Array.isArray(ca.som_ngay) || !ca.som_ngay.length || ca.som_ngay.includes(dw)) ? +ca.som : 0;
-  return { vao: ng ? ng.vao : ca.vao, ra: ng ? ng.ra : ca.ra, som };
+  return { vao: ng ? ng.vao : ca.vao, ra: ng ? ng.ra : ca.ra, som, nghi_den: (ng && ng.nghi_den) || ca.nghi_den || '' };
 }
 async function xmChoDuyet(db, by, me) {
   const pend = (await db.prepare("SELECT x.so, x.ma, n.ten, n.pb, x.ngay, x.kieu, x.gio, x.phut, x.ly_do, x.tao, x.duyet_ma FROM xin_muon x LEFT JOIN nv n ON n.ma = x.ma WHERE x.trang_thai = 'Chờ duyệt' AND x.ma != ? ORDER BY x.ngay LIMIT 400").bind(me).all()).results;
@@ -3660,9 +3660,25 @@ async function api(req, env, url) {
       if (usedOnl + soNgayOnline > 1) return bad('Tháng ' + ymOnl.slice(5) + '/' + ymOnl.slice(0, 4) + ' bạn đã dùng ' + usedOnl + '/1 ngày làm việc Online (tối đa 2 buổi/tháng).');
     }
     { const DH = HS && HS.dh && HS.dh[loai]; // 16/11 11:04 anh: thời hạn gửi đơn nghỉ theo từng loại (Thiết lập chấm công → Đơn xin)
-      if (DH && (DH.k === 'truoc' || DH.k === 'bu')) { const ca = await caNgay(db, cfg, HS, s.nv.ma, tu), st0 = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN + (ca ? hm2min(ca.vao) : 480) * 60e3, m = Math.max(0, +DH.m || 0), tt = m % 1440 ? (m >= 1440 ? Math.floor(m / 1440) + ' ngày ' : '') + (m % 1440 % 60 ? Math.round(m % 1440 / 6) / 10 + ' giờ' : (m % 1440) / 60 + ' giờ') : m / 1440 + ' ngày';
-        if (DH.k === 'truoc' && now > st0 - m * 60e3) return bad('Công ty quy định đơn ' + loai.toLowerCase() + ' phải gửi trước tối thiểu ' + tt + ' (tính đến giờ vào ca ngày bắt đầu nghỉ). Nghỉ đột xuất: báo quản lý trực tiếp để kế toán nhập đơn.');
-        if (DH.k === 'bu' && now > st0 + m * 60e3) return bad('Công ty cho gửi bù đơn ' + loai.toLowerCase() + ' muộn nhất ' + tt + ' sau khi bắt đầu nghỉ. Đơn này đã quá hạn – báo quản lý trực tiếp để kế toán nhập đơn.'); } }
+      if (DH && (DH.k === 'truoc' || DH.k === 'bu')) { const ca = await caNgay(db, cfg, HS, s.nv.ma, tu);
+        let startMin = ca ? hm2min(ca.vao) : 480;
+        if (buoi === 'C') {
+          if (ca && ca.nghi_den && hm2min(ca.nghi_den) !== null) {
+            startMin = hm2min(ca.nghi_den);
+            if (hm2min(ca.vao) !== null && startMin <= hm2min(ca.vao)) startMin += 1440;
+          } else if (ca && ca.chieu_vao && hm2min(ca.chieu_vao) !== null) {
+            startMin = hm2min(ca.chieu_vao);
+            if (hm2min(ca.vao) !== null && startMin <= hm2min(ca.vao)) startMin += 1440;
+          } else if (ca && hm2min(ca.vao) !== null && hm2min(ca.ra) !== null) {
+            const v0 = hm2min(ca.vao), r0 = hm2min(ca.ra);
+            startMin = Math.round((v0 + (r0 <= v0 ? r0 + 1440 : r0)) / 2);
+          } else {
+            startMin = 780;
+          }
+        }
+        const st0 = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN + startMin * 60e3, m = Math.max(0, +DH.m || 0), tt = m % 1440 ? (m >= 1440 ? Math.floor(m / 1440) + ' ngày ' : '') + (m % 1440 % 60 ? Math.round(m % 1440 / 6) / 10 + ' giờ' : (m % 1440) / 60 + ' giờ') : m / 1440 + ' ngày';
+        if (DH.k === 'truoc' && now > st0 - m * 60e3) return bad('Công ty quy định đơn ' + loai.toLowerCase() + ' phải gửi trước tối thiểu ' + tt + ' (tính đến giờ vào ca' + (buoi === 'C' ? ' chiều' : '') + ' ngày bắt đầu nghỉ). Nghỉ đột xuất: báo quản lý trực tiếp để kế toán nhập đơn.');
+        if (DH.k === 'bu' && now > st0 + m * 60e3) return bad('Công ty cho gửi bù đơn ' + loai.toLowerCase() + ' muộn nhất ' + tt + ' sau khi bắt đầu nghỉ' + (buoi === 'C' ? ' (tính từ giờ vào ca chiều)' : '') + '. Đơn này đã quá hạn – báo quản lý trực tiếp để kế toán nhập đơn.'); } }
     const rawCc = Array.isArray(body.cc) ? body.cc : String(body.ban_giao || '').split(/[,;]/);
     const ccMas = [...new Set(rawCc.map(x => String(x || '').trim().toUpperCase()).filter(x => x && x !== s.nv.ma))].slice(0, 20);
     const ccRows = [];
