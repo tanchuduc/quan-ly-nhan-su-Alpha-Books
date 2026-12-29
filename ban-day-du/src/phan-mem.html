@@ -8197,12 +8197,27 @@ if (typeof module !== 'undefined') module.exports = XW;
     return h + '</div>';
   }
   ACTS['acc-new'] = function (a, id) { var u = unitById(a.getAttribute('data-u')), e = u && nvIndex(u)[id]; if (e && !accBlocked(u, id)) anvPwBox(u, e, id, true); };
+  function isExactGdCv(cv) {
+    return /^(tổng\s+)?giám\s*đốc$/i.test(String(cv || '').trim());
+  }
+  function findGdId(live, head) {
+    var exact = (live || []).filter(function (x) { return isExactGdCv(x['Chức vụ']); })[0];
+    if (exact) return exact['Mã NV'] || '';
+    if (head) {
+      var topPb = Object.keys(head).filter(function (k) { return /ban\s*(tổng\s*)?giám\s*đốc|ban\s*điều\s*hành/i.test(k); })[0];
+      if (topPb && head[topPb]) return head[topPb];
+      var gdPb = Object.keys(head).filter(function (k) { return /giám\s*đốc/i.test(k); })[0];
+      if (gdPb && head[gdPb]) return head[gdPb];
+    }
+    var loose = (live || []).filter(function (x) { return /^giám\s*đốc/i.test(String(x['Chức vụ'] || '').trim()); })[0];
+    return loose ? (loose['Mã NV'] || '') : '';
+  }
   function orgRelOf(u, id, R) {
     var mat = HR.maternitySet(u.data, R);
     var live = (u.data.NV || []).filter(function (x) { return x['Mã NV'] && HR.staffState(x, R, mat) !== 'left'; }), ids = {};
     live.forEach(function (x) { ids[x['Mã NV']] = x; });
     var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
-    var gd = (live.filter(function (x) { return /^giám đốc/i.test(String(x['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
+    var gd = findGdId(live, head);
     function qlOf(emp) {
       if (!emp) return '';
       var eid = emp['Mã NV'], pb = emp['Phòng ban'] || '', hp = head[pb];
@@ -8222,6 +8237,20 @@ if (typeof module !== 'undefined') module.exports = XW;
     var dons = d.DON.filter(function (x) { return x['Mã NV'] === id; }).sort(function (a, b) { return cmp(b['Từ ngày'], a['Từ ngày']); });
     var als = alertList().filter(function (a) { return a.unitId === u.id && a.id === id; });
     var rel = orgRelOf(u, id, R);
+    var ddC = typeof pqDdCtx === 'function' ? pqDdCtx(u) : null;
+    var ddEff = ddC && typeof pqDdEff === 'function' ? pqDdEff(u, ddC, e) : { l: [], src: 'md' };
+    var ddSrcTxt = ddEff.src === 'nv' ? 'Thiết lập riêng' : ddEff.src === 'pb' ? 'Theo phòng ban' : ddEff.src === 'cha' ? 'Theo phòng cấp trên: ' + (ddEff.pb || '') : 'Mặc định (quản lý / TBP / GĐ)';
+    function ddPersonHtml(m, showDetail) {
+      var p = ddC && ddC.allIds[m]; if (!p) return esc(m);
+      var targetU = (ddC.ids && ddC.ids[m]) ? u : ((typeof maAllU === 'function' ? maAllU() : [u]).filter(function (ou) {
+        return ou && ou.data && (ou.data.NV || []).some(function (x) { return x['Mã NV'] === m; });
+      })[0] || null);
+      var link = targetU ? personLink(targetU, m, p['Họ và tên']) : '<b>' + esc(p['Họ và tên']) + '</b>';
+      var unitTag = ddC.allUnit && ddC.allUnit[m] ? ' · ' + esc(ddC.allUnit[m]) : '';
+      var detail = p['Chức danh công việc'] || p['Chức vụ'] || p['Phòng ban'] || m;
+      if (!showDetail) return link + (unitTag ? ' <span class="faint">(' + esc(ddC.allUnit[m]) + ')</span>' : ' <span class="faint">(' + esc(detail) + ')</span>');
+      return link + ' <span class="muted">· ' + esc(p['Chức danh công việc'] || p['Chức vụ'] || '') + (p['Phòng ban'] ? ' · ' + esc(p['Phòng ban']) : '') + unitTag + '</span>';
+    }
     var tabs = [['info', 'Thông tin'], ['team', 'Trực thuộc (' + rel.reports.length + ')'], ['time', 'Dòng thời gian'], ['ct', 'Quá trình công tác' + (dcList(u, id).length ? ' (' + dcList(u, id).length + ')' : '')], ['hd', 'Hợp đồng (' + hds.length + ')'], ['luong', 'Lương'], ['phep', 'Nghỉ phép'], ['cc', 'Chấm công'], ['al', 'Cảnh báo (' + als.length + ')']];
     if (window.dtProfileHtml) tabs.splice(7, 0, ['dt', 'Đào tạo (' + window.dtProfileCount(u, e) + ')']); // 12/11 17:44
     if (window.tsProfileCard) tabs.splice(tabs.length - 1, 0, ['ts', 'Thiết bị, tài sản (' + window.tsCount(u, id) + ')']); // 16/11 anh: tab riêng trước Cảnh báo
@@ -8231,14 +8260,19 @@ if (typeof module !== 'undefined') module.exports = XW;
       var miss = missingOf(e);
       h += miss.length ? '<div class="notice warn">' + ic('info') + '<div><b>Hồ sơ còn thiếu ' + miss.length + '/' + NEED.length + ' thông tin:</b> ' + esc(miss.join(', ')) + '.<div class="link-row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Bổ sung ngay</button></div></div></div>' : '<div class="notice">' + ic('check') + '<div>Hồ sơ đủ ' + NEED.length + ' thông tin cơ bản (cần cho hợp đồng, BHXH, trả lương).</div></div>';
       var qlHtml = rel.ql ? personLink(u, rel.ql['Mã NV'], rel.ql['Họ và tên']) + ' <span class="faint">(' + esc(rel.ql['Chức danh công việc'] || rel.ql['Chức vụ'] || rel.ql['Phòng ban'] || rel.ql['Mã NV']) + ')</span>' : '<span class="faint">—</span>';
+      var ddInfoHtml = ddEff.l.length ? ddEff.l.map(function (m) { return ddPersonHtml(m, false); }).join(', ') + ' <span class="faint">· ' + esc(ddSrcTxt) + '</span>' : '<span class="faint">—</span>';
       h += '<div class="dr-sec"><h4>Thông tin cá nhân</h4><dl class="kv2">' + kvRows(Object.assign({}, e, hvVals(u, e['Mã NV'])), [['Mã NV'], ['Họ và tên'], ['Giới tính'], ['Ngày sinh'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Số điện thoại'], ['Email công ty'], ['Email cá nhân'], ['Trình độ'], ['Trường ĐH/CĐ'], ['Ngành học'], ['Năm tốt nghiệp'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc'], ['Số con từ 6 tuổi trở xuống'], ['Thông tin con cái']]) + '</dl></div>' +
         '<div class="dr-sec"><h4>Giấy tờ, bảo hiểm, ngân hàng <button class="btn btn-sm" data-sens style="margin-left:8px">' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></h4><dl class="kv2">' + kvRows(e, [['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Nơi cấp CCCD'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1]]) + '</dl></div>' +
-        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Quản lý trực tiếp</dt><dd>' + qlHtml + '</dd><dt>Nhân sự trực thuộc</dt><dd>' + (rel.reports.length ? '<button type="button" class="plink" data-dtab="team" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">' + rel.reports.length + ' người · Xem danh sách →</button>' : '<span class="faint">—</span>') + '</dd><dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Vùng làm việc'], ['Địa điểm làm việc'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
+        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Quản lý trực tiếp</dt><dd>' + qlHtml + '</dd><dt>Người duyệt đơn</dt><dd>' + ddInfoHtml + '</dd><dt>Nhân sự trực thuộc</dt><dd>' + (rel.reports.length ? '<button type="button" class="plink" data-dtab="team" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">' + rel.reports.length + ' người · Xem danh sách →</button>' : '<span class="faint">—</span>') + '</dd><dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Vùng làm việc'], ['Địa điểm làm việc'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
     } else if (tab === 'team') {
       var qlCard = rel.ql
         ? '<p style="margin:0">' + personLink(u, rel.ql['Mã NV'], rel.ql['Họ và tên']) + ' <span class="muted">· ' + esc(rel.ql['Chức danh công việc'] || rel.ql['Chức vụ'] || '') + (rel.ql['Phòng ban'] ? ' · ' + esc(rel.ql['Phòng ban']) : '') + '</span></p>'
         : '<p class="muted" style="margin:0">Chưa có quản lý trực tiếp (hoặc đang ở cấp cao nhất).</p>';
+      var ddCard = ddEff.l.length
+        ? ddEff.l.map(function (m) { return '<p style="margin:0 0 4px">' + ddPersonHtml(m, true) + '</p>'; }).join('')
+        : '<p class="muted" style="margin:0">Chưa có người duyệt đơn.</p>';
       h += '<div class="dr-sec"><h4>Quản lý trực tiếp</h4>' + qlCard + '</div>' +
+        '<div class="dr-sec"><h4>Người duyệt đơn <span class="faint" style="font-weight:400;font-size:12.5px">· ' + esc(ddSrcTxt) + '</span></h4>' + ddCard + '</div>' +
         '<div class="dr-sec"><h4>Nhân sự trực thuộc (' + rel.reports.length + ')</h4>' +
         (rel.reports.length
           ? miniTable(['Mã NV', 'Họ và tên', 'Chức danh / Chức vụ', 'Phòng ban', 'Trạng thái'], rel.reports.map(function (x) {
@@ -11303,7 +11337,7 @@ if (f.view === 'cv') {
       ou.data.NV.forEach(function (e2) { if (e2['Mã NV'] && !allIds[e2['Mã NV']] && HR.staffState(e2, R, oMat) !== 'left') allIds[e2['Mã NV']] = e2; });
     });
     var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
-    var gd = (live.filter(function (e) { return /^giám đốc/i.test(String(e['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
+    var gd = findGdId(live, head);
     var ext = typeof window.ccAppExtra === 'function' ? window.ccAppExtra(u) : null;
     return live.map(function (e) {
       var id = e['Mã NV'], pb = e['Phòng ban'] || '', hp = head[pb], pbc = pbOn() && pbAncG(pb).length ? pbDuyetChain({}, head, ids, gd, id, pb) : null, ql = pbc ? (pbc.l[0] || '') : hp && hp !== id ? hp : gd && gd !== id ? gd : '', /* 1.0.9: phòng nhiều cấp – quản lý trực tiếp lên dần các phòng cấp trên */ sal = HRR.salaryAt(id, r, byHd, byLs), lsx = (byLs[id] || []).filter(function (x) { return HR.dnum(x['Ngày hiệu lực']) !== null && HR.dnum(x['Ngày hiệu lực']) <= r; }).pop(), lv = ext ? ext.dept(pb, id, R) : null;
@@ -26343,7 +26377,11 @@ if (f.view === 'cv') {
   function bcdCtName(id) { if (id.indexOf('vc:') === 0) { var K = HRR.KINDS[id.slice(3)]; return K ? K.name : id.slice(3); } var n = ''; BCD_CT.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === id) n = x[1]; }); }); return n || id; }
   function bcdOf(u) { var B = u.bcdk || (u.bcdk = { ds: [] }); if (u.source === 'sample' && !B.mau) bcdSample(u, B); if (u.source === 'sample' && !B.mau2) bcdSample2(u, B); return B; }
   function bcdId() { return 'bc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
-  function bcdGd(u) { var e = (u.data.NV || []).filter(function (x) { return x['Mã NV'] && /^giám đốc/i.test(String(x['Chức vụ'] || '').trim()) && HR.staffState(x, refDate()) !== 'left'; })[0]; return e ? e['Mã NV'] : ''; }
+  function bcdGd(u) {
+    var live = bcdLive(u), ids = {}; live.forEach(function (x) { ids[x['Mã NV']] = 1; });
+    var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
+    return findGdId(live, head);
+  }
   function bcdSample(u, B) {
     B.mau = 1; var gd = bcdGd(u), ma = gd ? [gd] : [];
     B.ds.push({ id: 'mau-bc1', ten: 'Chấm công hằng ngày', bat: 1, ky: 'hom_nay', ts: 'ngay', thu: [1, 2, 3, 4, 5, 6], gio: '09:30', ct: ['cc_dilam', 'cc_chua', 'cc_muon', 'cc_nghi', 'don_cho'], vai: [], tbp: 1, ma: ma });
@@ -27033,7 +27071,7 @@ if (f.view === 'cv') {
       });
     });
     var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
-    var gd = (live.filter(function (e) { return /^giám đốc/i.test(String(e['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
+    var gd = findGdId(live, head);
     return { live: live, ids: ids, allIds: allIds, allLive: allLive, allUnit: allUnit, head: head, gd: gd };
   }
   function pqDdDefault(C, pb, u) { if (C.head[pb]) return [C.head[pb]]; var A = pbAncG(pb); for (var i = 0; i < A.length; i++) { var b = ((u && u.dd || {})[A[i]] || []).filter(function (m) { return C.allIds[m]; }); if (b.length) return b; if (C.head[A[i]]) return [C.head[A[i]]]; } return C.gd ? [C.gd] : []; } // 1.0.9: chưa có trưởng → lên phòng cấp trên → Giám đốc // 13/11/2026 17:45 anh: Giám đốc chỉ là người duyệt dự phòng
