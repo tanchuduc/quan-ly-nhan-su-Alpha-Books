@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## [v1.1.0] — 2026-12-29
+- **Nâng cấp giao diện Sinh nhật Alpha Books 22 năm (`alpha-birthday-2027`)**: thiết kế cam & vàng kim theo mockup `reference-ui.png`, giữ nguyên bố cục gốc và font chữ gốc của app; bổ sung hiệu ứng pháo bông sinh nhật (`fireworks.js`), nến sinh nhật (`.ab22-candle`), nhấp nháy ánh kim và confetti đúng ngày `21/01/2027` (hỗ trợ `prefers-reduced-motion`).
+- **Nâng cấp hệ thống hẹn lịch Theme Studio (Multi-schedule & Lịch sử)**: cho phép hẹn nhiều lịch nối tiếp theo từng dịp mà không bị ghi đè, tự kiểm tra trùng ngày, hiển thị danh sách lịch đã hẹn và lịch sử 10 lần lưu gần nhất trong Quản trị.
+- **Các file đụng tới**: `ban-day-du/src/theme-config.js`, `ban-day-du/src/worker.js`, `ban-day-du/src/phan-mem.html`, `ban-day-du/public/modules/theme/theme-engine.js`, `ban-day-du/public/modules/theme/theme-admin.js`, `ban-day-du/public/modules/theme/theme-base.css`, `ban-day-du/public/modules/theme/presets/alpha-birthday-2027.css`, `ban-day-du/public/modules/theme/assets/*`, `ban-day-du/tests/theme-config.test.mjs`.
+
 ## Chưa phát hành
 - **Thanh menu app nhân viên kiểu "Stocking Dock"** (giao diện Giáng sinh `xmas-2026`, chỉ khi Quản trị bật): trên điện thoại thanh menu thành dock đỏ nổi có nắp tuyết, dải kẹo gậy và tất Giáng sinh đung đưa bên dưới; tab đang chọn nền kem chữ đỏ, chiếc tất của tab đó "đá chân" khi chuyển tab. Giữ nguyên 5 tab, chấm báo việc mới; tôn trọng chế độ giảm chuyển động; viền tiêu điểm khi dùng bàn phím. Máy tính: sidebar thêm dải kẹo gậy, tab chọn kem/đỏ. Chỉ đổi CSS (`public/modules/theme/presets/xmas-2026.css`), tăng phiên bản cache của file preset. Phong cách chuyển thể từ Fragma UI StockingDock (MIT).
   - **Bật/tắt riêng menu bar** trong Quản trị → Giao diện lễ hội (preset Giáng sinh) → mục 4 "Menu bar Giáng sinh (tất đung đưa) trên app nhân viên". Mặc định bật; tắt thì app nhân viên vẫn giữ giao diện Giáng sinh nhưng thanh menu trở về thanh trắng đơn giản. Lưu trong `theme_config.effects.dock` (không cần migration).

@@ -78,22 +78,21 @@
       hubArt: ''
     },
     'tet-2027': {
-      layout: 'editorial',
-      themeColor: '#FFFBF5',
-      statusLabel: 'Tết Âm lịch Xuân 2027 · Chế độ sáng đang áp dụng',
+      layout: 'classic',
+      themeColor: '#963400',
+      statusLabel: 'Tết Nguyên đán Đinh Mùi 2027 · Chế độ sáng đang áp dụng',
       defaultTitle: 'Chúc mừng năm mới',
-      accentText: 'Xuân 2027',
-      accentBig: false,
-      defaultWish: 'Chúc mừng năm mới - Khai xuân tri thức, đón năm an vui.',
-      defaultSub: 'Khai xuân tri thức, đón năm an vui.',
-      heroTag: 'Alpha Books · Xuân 2027',
-      wishIcon: BLOSSOM_SVG,
-      heroArt: '/modules/theme/assets/tet-2027-art.jpg',
+      accentText: 'Xuân Đinh Mùi 2027',
+      defaultSlogan: 'An khang – Thịnh vượng',
+      defaultWish: 'Chúc mừng năm mới - Xuân Đinh Mùi 2027 - An khang – Thịnh vượng',
+      wishIcon: '',
+      useStringLights: false,
+      heroArt: '/modules/theme/assets/goat-books-lixi.webp',
       heroArtFramed: false,
-      effectUrl: '/modules/theme/effects/petals.js?v=2',
+      effectUrl: '',
       avatarHat: '',
-      bandAccent: '/modules/theme/assets/tet-lixi.svg',
-      hubArt: '/modules/theme/assets/tet-lixi.svg'
+      bandAccent: '',
+      hubArt: ''
     }
   };
 
@@ -304,12 +303,101 @@
     document.querySelectorAll('.ab22-waves,.ab22-banner,.ab22-confetti-layer').forEach(el => el.remove());
   }
 
+  function cleanupTet27() {
+    if (state.tet27Dispose) {
+      state.tet27Dispose();
+      state.tet27Dispose = null;
+    }
+    document.querySelectorAll('.tet-waves,.tet-clouds,.tet-sparkles,.tet-branch,.tet-banner,.tet-petal-layer').forEach(el => el.remove());
+  }
+
+  function playTet27Effect(hero, eff) {
+    if (!hero || !eff.active || eff.preset !== 'tet-2027') return;
+    if (hero.dataset.tetEffectActive === '1') return;
+    const day = getVietnamIsoDate();
+    const preview = !!window.ALPHA_TET_PREVIEW;
+    const startMs = (state.boot && state.boot.scheduleStartAt) || Date.UTC(2027, 0, 28, 17, 0, 0);
+    const endMs = (state.boot && state.boot.scheduleEndAt) || Date.UTC(2027, 1, 14, 17, 0, 0);
+    const nowMs = Date.now();
+    const inWindow = preview || (state.boot && state.boot.mode === 'manual') || (nowMs >= startMs && nowMs < endMs);
+    if (!inWindow) return;
+
+    const wish = hero.querySelector('.tet-wish');
+    const isMung1 = day === '2027-02-06';
+    let doGreet = false;
+    if (wish && (preview || isMung1)) {
+      try {
+        const gKey = 'alpha-hr-tet-2027-first-greeting-2027-02-06';
+        if (preview || !localStorage.getItem(gKey)) {
+          if (!preview) localStorage.setItem(gKey, '1');
+          doGreet = true;
+        }
+      } catch { doGreet = false; }
+    }
+
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = navigator.connection && navigator.connection.saveData;
+    let doPetals = false;
+    if (eff.snow && !reduce && !saveData) {
+      try {
+        const pKey = 'alpha-hr-tet-2027-petals-' + (day || 'local');
+        if (preview || !localStorage.getItem(pKey)) {
+          if (!preview) localStorage.setItem(pKey, '1');
+          doPetals = true;
+        }
+      } catch { doPetals = false; }
+    }
+
+    if (!doGreet && !doPetals) return;
+    hero.dataset.tetEffectActive = '1';
+    const originalWish = wish ? wish.textContent : '';
+    let layer = null;
+    if (doGreet && wish) {
+      wish.dataset.tetFirstGreeting = '1';
+      wish.textContent = 'Kính chúc năm mới bình an, vạn sự như ý!';
+    }
+    if (doPetals) {
+      layer = document.createElement('div');
+      layer.className = 'tet-petal-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 12; i++) {
+        const el = document.createElement('img');
+        el.src = '/modules/theme/assets/mai-petal.svg';
+        el.alt = '';
+        el.className = 'tet-petal';
+        el.style.left = (5 + Math.random() * 90) + '%';
+        el.style.setProperty('--size', (8 + Math.random() * 7) + 'px');
+        el.style.setProperty('--duration', (2.3 + Math.random() * 0.6) + 's');
+        el.style.setProperty('--delay', Math.round(Math.random() * 300) + 'ms');
+        el.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+        layer.appendChild(el);
+      }
+      hero.appendChild(layer);
+    }
+    let disposed = false;
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      clearTimeout(timer);
+      if (layer) layer.remove();
+      if (doGreet && wish) {
+        delete wish.dataset.tetFirstGreeting;
+        wish.textContent = originalWish;
+      }
+      delete hero.dataset.tetEffectActive;
+      if (state.tet27Dispose === dispose) state.tet27Dispose = null;
+    };
+    const timer = setTimeout(dispose, 4200);
+    state.tet27Dispose = dispose;
+  }
+
   function syncDecorationsSync(eff) {
     const hero = document.querySelector('.nvx-hero');
     const subHeaders = Array.from(document.querySelectorAll('.nvx-hd'));
 
     if (!eff.active) {
       cleanupBirthday22();
+      cleanupTet27();
       document.querySelectorAll('.ab-hero-decor,.ab-hero-wish,.ab-event-banner,.ab-punch-clk-wrap,.ab-string-lights,.ab-season-banner,.ab-hd-sprig,.ab-santa-hat,.ab-band-snowman,.ab-hub-art,.ny-fireworks,.ny-skyline').forEach(el => el.remove());
     } else {
       const manifest = getManifest(eff.preset);
@@ -444,7 +532,68 @@
               if (dateEl && dateEl.textContent !== manifest.dateRange) dateEl.textContent = manifest.dateRange;
             }
             playBirthday22Confetti(hero, eff);
+          } else if (eff.preset === 'tet-2027') {
+            cleanupBirthday22();
+            hero.querySelectorAll(':scope > .ny-fireworks, :scope > .ny-skyline').forEach(el => el.remove());
+            const tetDecors = [
+              ['tet-waves', '/modules/theme/assets/gold-ribbon-waves.svg'],
+              ['tet-clouds', '/modules/theme/assets/clouds-gold.svg'],
+              ['tet-sparkles', '/modules/theme/assets/sparkles-gold.svg'],
+              ['tet-branch', '/modules/theme/assets/hoa-mai.webp']
+            ];
+            tetDecors.forEach(([cls, src]) => {
+              if (!hero.querySelector(':scope > .' + cls)) {
+                const img = document.createElement('img');
+                img.className = cls;
+                img.src = src;
+                img.alt = '';
+                img.setAttribute('aria-hidden', 'true');
+                hero.insertBefore(img, hero.firstChild);
+              }
+            });
+            const heroInner = hero.querySelector('.in');
+            if (heroInner) {
+              heroInner.querySelectorAll('.ab-hero-wish').forEach(el => el.remove());
+              let tb = heroInner.querySelector('.tet-banner');
+              if (!tb) {
+                tb = document.createElement('div');
+                tb.className = 'tet-banner';
+                tb.setAttribute('data-preset', 'tet-2027');
+                tb.innerHTML =
+                  '<div class="tet-copy">' +
+                    '<h2 class="tet-title">Chúc mừng<br>năm mới</h2>' +
+                    '<div class="tet-subtitle">Xuân Đinh Mùi 2027</div>' +
+                    '<p class="tet-wish">An khang – Thịnh vượng</p>' +
+                  '</div>' +
+                  '<div class="tet-art" aria-hidden="true">' +
+                    '<img class="tet-goat" src="' + manifest.heroArt + '" width="260" height="174" decoding="async" alt="">' +
+                  '</div>';
+                heroInner.appendChild(tb);
+              }
+              const parts = String(eff.banner || manifest.defaultWish).split(/\s*[-–—]\s*/);
+              const tTitle = tb.querySelector('.tet-title');
+              const tSub = tb.querySelector('.tet-subtitle');
+              const tWish = tb.querySelector('.tet-wish');
+              const isCustom = eff.banner && eff.banner !== manifest.defaultWish;
+              if (!isCustom) {
+                if (tTitle && tTitle.innerHTML !== 'Chúc mừng<br>năm mới') tTitle.innerHTML = 'Chúc mừng<br>năm mới';
+                if (tSub && tSub.textContent !== manifest.accentText) tSub.textContent = manifest.accentText;
+                if (tWish && !tWish.dataset.tetFirstGreeting && tWish.textContent !== manifest.defaultSlogan) {
+                  tWish.textContent = manifest.defaultSlogan;
+                }
+              } else {
+                const t0 = parts[0] ? parts[0].trim() : manifest.defaultTitle;
+                const s0 = parts.length >= 3 ? parts[1].trim() : manifest.accentText;
+                const w0 = parts.length >= 3 ? parts.slice(2).join(' – ').trim() : (parts[1] ? parts[1].trim() : eff.banner);
+                if (tTitle && tTitle.textContent !== t0) tTitle.textContent = t0;
+                if (tSub && tSub.textContent !== s0) tSub.textContent = s0;
+                if (tWish && !tWish.dataset.tetFirstGreeting && tWish.textContent !== w0) tWish.textContent = w0;
+              }
+            }
+            playTet27Effect(hero, eff);
           } else {
+            cleanupBirthday22();
+            cleanupTet27();
             if (eff.preset === 'newyear-2027') {
               if (!hero.querySelector(':scope > .ny-fireworks')) {
                 const fw = document.createElement('img');
@@ -713,7 +862,9 @@
           ? (!hero.querySelector('.ab-event-banner') || (punch && !punch.querySelector('.ab-punch-clk-wrap')))
           : (state.effective.preset === 'alpha-birthday-2027'
             ? (!hero.querySelector('.ab22-banner') || !hero.querySelector(':scope > .ab22-waves'))
-            : (!hero.querySelector('.ab-hero-wish') || (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')))));
+            : state.effective.preset === 'tet-2027'
+              ? (!hero.querySelector('.tet-banner') || !hero.querySelector(':scope > .tet-waves'))
+              : (!hero.querySelector('.ab-hero-wish') || (useLights && state.lightsModule && !hero.querySelector(':scope > .ab-string-lights')))));
         const needsHd = !isEditorial && useLights && Array.from(document.querySelectorAll('.nvx-hd')).some(hd => state.lightsModule && !hd.querySelector(':scope > .ab-string-lights'));
         const needsHub = !isEditorial && manifest.hubArt && Array.from(document.querySelectorAll('#alpha-hub-inline .hub-head')).some(hh => !hh.querySelector(':scope > .ab-hub-art'));
         const needsMe = manifest.avatarHat && document.querySelector('.nvx-me2') && !document.querySelector('.nvx-me2 .ab-santa-hat');

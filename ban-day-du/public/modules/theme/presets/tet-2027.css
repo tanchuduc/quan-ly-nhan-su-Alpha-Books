@@ -1,59 +1,57 @@
-/* Alpha Books HRM — Lunar New Year Xuân 2027 (Royal Crimson & Gold Editorial, Light-Only) */
+/* Alpha Books HRM — Tết Nguyên đán Đinh Mùi 2027 (Orange Alpha Gradient + Gold Mai, Light-Only) */
 :root[data-season="tet-2027"] {
-  --ab-eb-bg: #A8121B;
-  --ab-eb-scrim: linear-gradient(90deg, #99141B 0%, rgba(168, 18, 27, 0.94) 38%, rgba(168, 18, 27, 0) 66%);
-  --ab-eb-shadow: rgba(153, 20, 27, 0.34);
-  --ab-eb-title: #FFFFFF;
-  --ab-eb-accent: #FFD966;
-  --ab-eb-sub: rgba(255, 255, 255, 0.94);
+  --tet-orange: #f47b2b;
+  --tet-deep: #a43b05;
+  --tet-gold: #f5cc72;
+  --tet-cream: #fff5e6;
   color-scheme: light only;
-  --bg-app: #FFFBF5;
+  --bg-app: #FAF6F6;
   --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #FDF3E7;
-  --bg-surface-hover: #FAE6D2;
+  --bg-surface-subtle: #FFF4EB;
+  --bg-surface-hover: #FBE6D6;
   --bg-nav: #FFFFFF;
   --text-primary: #241C1F;
   --text-secondary: #3D3337;
   --text-muted: #62585B;
   --text-faint: #786D71;
   --muted: #62585B;
-  --border-subtle: #EEDCCF;
+  --border-subtle: #ECE2DE;
   --border-strong: #C8BCC0;
-  --alpha-orange: #B81D24;
-  --alpha-orange-2: #99141B;
-  --alpha-orange-active: #8F141A;
-  --alpha-orange-soft: #FDECEC;
-  --alpha-orange-border: #EEDCCF;
-  --alpha-gradient: #B81D24;
-  --accent: #B81D24 !important;
-  --accent-2: #99141B !important;
-  --accent-strong: #8F141A !important;
-  --accent-soft: #FDECEC !important;
-  --hub-primary: #B81D24;
-  --hub-primary-gradient: #B81D24;
-  --hub-primary-soft: #FDECEC;
+  --alpha-orange: #D7101B;
+  --alpha-orange-2: #B30D16;
+  --alpha-orange-active: #9B1520;
+  --alpha-orange-soft: #FCECEF;
+  --alpha-orange-border: #ECE2DE;
+  --alpha-gradient: #D7101B;
+  --accent: #D7101B !important;
+  --accent-2: #B30D16 !important;
+  --accent-strong: #9B1520 !important;
+  --accent-soft: #FCECEF !important;
+  --hub-primary: #D7101B;
+  --hub-primary-gradient: #D7101B;
+  --hub-primary-soft: #FCECEF;
   --hub-on-primary: #FFFFFF;
 }
 
 :root[data-season="tet-2027"] .nvx {
-  --m: #B81D24 !important;
-  --m2: #99141B !important;
-  --mbg: #FFFBF5;
+  --m: #D7101B !important;
+  --m2: #B30D16 !important;
+  --mbg: #FAF6F6;
   --mcard: #FFFFFF;
-  --mline: #EEDCCF;
+  --mline: #ECE2DE;
   --mtx: #241C1F;
   --mmut: #62585B;
-  --mws: #FDECEC;
-  --mwt: #B81D24;
+  --mws: #FCECEF;
+  --mwt: #D7101B;
   --mwarn: #FEF9EC;
   --mwarnb: #EED082;
   --mwarnt: #8A5A00;
   --mwarns: #FEF4D6;
   --moff: #F4EFF1;
   --cwd: #FFFFFF;
-  --cwdb: #EEDCCF;
+  --cwdb: #ECE2DE;
   --coff: #F2EEF0;
-  --ctd: #FDECEC;
+  --ctd: #FCECEF;
   --minf: #EAF2FF;
   --minft: #1D4ED8;
   --mhol: #FEF7E0;
@@ -68,51 +66,227 @@
 :root[data-season="tet-2027"] body,
 :root[data-season="tet-2027"] .nvx-wrap,
 :root[data-season="tet-2027"] .nvx-wrap::before {
-  background: #FFFBF5 !important;
-  background-color: #FFFBF5 !important;
+  background: #FAF6F6 !important;
+  background-color: #FAF6F6 !important;
   color: #241C1F !important;
 }
 
-:root[data-season="tet-2027"] .nvx:has(.nvx-hero) .nvx-sb {
-  background: #FFFBF5 !important;
-  color: #1E1C1A !important;
-}
-
+/* Status bar & safe-area top strip match deep orange hero */
+:root[data-season="tet-2027"] .nvx-wrap:has(.nvx-hero)::before,
+:root[data-season="tet-2027"] .nvx:has(.nvx-hero) .nvx-sb,
 :root[data-season="tet-2027"] .nvx:has(.nvx-hd) .nvx-sb {
-  background: #8F141A !important;
+  background: #963400 !important;
   color: #FFFFFF !important;
 }
 
 :root[data-season="tet-2027"] .nvx:not(:has(.nvx-hero)):not(:has(.nvx-hd)) .nvx-sb {
-  background: #FFFBF5 !important;
+  background: #FAF6F6 !important;
   color: #241C1F !important;
 }
 
-/* Clean light editorial Hero — no colored slab */
-:root[data-season="tet-2027"] .nvx-hero,
-:root[data-season="tet-2027"] .nvx-hero.sang,
-:root[data-season="tet-2027"] .nvx-hero.chieu,
-:root[data-season="tet-2027"] .nvx-hero.night,
-:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero,
+/* Home Hero: Deep-to-Bright Alpha Orange Gradient (#963400 -> #A43B05 -> #D85406 -> #F47B2B) */
+/* Specificity (0,5,0) guarantees override over dynamic #co-brand-css */
+:root[data-season="tet-2027"] .nvx .nvx-hero:not(#_):not(#_),
+:root[data-season="tet-2027"] .nvx .nvx-hero.sang,
+:root[data-season="tet-2027"] .nvx .nvx-hero.chieu,
+:root[data-season="tet-2027"] .nvx .nvx-hero.night,
+:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero:not(#_):not(#_),
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero.sang,
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero.chieu,
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero.night {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  color: #1E1C1A !important;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden !important;
+  background-color: #A43B05 !important;
+  background-image:
+    radial-gradient(ellipse at 90% 82%, #ff962e 0%, transparent 47%),
+    linear-gradient(155deg, #963400 0%, var(--tet-deep) 44%, #d85406 78%, var(--tet-orange) 100%) !important;
+  color: #FFFFFF !important;
+  padding-bottom: 56px !important;
 }
 
 :root[data-season="tet-2027"] .nvx-hero > .nvx-scene {
   opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* Layered decorative elements inside Hero (pointer-events: none) */
+:root[data-season="tet-2027"] .nvx-hero > .tet-waves {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  width: 100%;
+  height: 76px;
+  z-index: 0;
+  pointer-events: none;
+  object-fit: fill;
+}
+
+:root[data-season="tet-2027"] .nvx-hero > .tet-clouds {
+  position: absolute;
+  width: 112%;
+  right: -6%;
+  bottom: 42px;
+  z-index: 0;
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+:root[data-season="tet-2027"] .nvx-hero > .tet-sparkles {
+  position: absolute;
+  width: 115%;
+  right: -6%;
+  top: 4%;
+  z-index: 0;
+  opacity: 0.82;
+  pointer-events: none;
+  animation: tet27-glow 5s ease-in-out infinite alternate;
+}
+
+:root[data-season="tet-2027"] .nvx-hero > .tet-branch {
+  position: absolute;
+  top: 22%;
+  right: -6%;
+  width: min(56%, 245px);
+  height: auto;
+  z-index: 1;
+  pointer-events: none;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero > .tet-waves {
+  bottom: 0;
+  height: 88px;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero > .tet-clouds {
+  bottom: 18px;
+  width: 68%;
+  right: 0;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero > .tet-sparkles {
+  top: 0;
+  width: 56%;
+  right: 2%;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero > .tet-branch {
+  top: 12%;
+  right: -2%;
+  width: min(28%, 260px);
 }
 
 :root[data-season="tet-2027"] .nvx-hero > .in {
   position: relative;
-  z-index: 1;
+  z-index: 3;
 }
 
-/* Desktop Hero: give ? and Bell icons dedicated headroom so they NEVER overlap the clock */
+:root[data-season="tet-2027"] .nvx-hero .d {
+  color: rgba(255, 245, 230, 0.92) !important;
+  text-shadow: 0 1px 2px rgba(100, 20, 0, 0.25);
+}
+
+:root[data-season="tet-2027"] .nvx-hero h1,
+:root[data-season="tet-2027"] .nvx-hero .sub,
+:root[data-season="tet-2027"] .nvx-hero .r2 b,
+:root[data-season="tet-2027"] .nvx-hero .cty {
+  color: #FFFFFF !important;
+}
+
+:root[data-season="tet-2027"] .nvx-hero .ca {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 211, 155, 0.65) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-season="tet-2027"] .nvx-hero .nvx-bell,
+:root[data-season="tet-2027"] .nvx-hero .nvx-help {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-season="tet-2027"] .nvx-hero .nvx-bell i {
+  border-color: #963400 !important;
+  background: #D7101B !important;
+}
+
+/* Tet Banner: Typography + Golden Goat & Lixi */
+:root[data-season="tet-2027"] .tet-banner {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 2px;
+  padding: 6px 0 0;
+  margin-top: 2px;
+}
+
+:root[data-season="tet-2027"] .tet-copy {
+  position: relative;
+  z-index: 3;
+  padding-bottom: 10px;
+}
+
+:root[data-season="tet-2027"] .tet-title {
+  color: var(--tet-cream);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 5.8vw, 31px);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.05;
+  margin: 0 0 6px;
+  text-shadow: 0 2px 8px rgba(100, 24, 0, 0.25);
+}
+
+:root[data-season="tet-2027"] .tet-subtitle {
+  color: #ffe18c;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(14px, 3.8vw, 19px);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+
+:root[data-season="tet-2027"] .tet-wish {
+  color: #fff5e6;
+  font-style: italic;
+  font-size: clamp(11.5px, 3.1vw, 14px);
+  line-height: 1.32;
+  margin: 0;
+  min-height: 2.6em;
+}
+
+:root[data-season="tet-2027"] .tet-art {
+  position: relative;
+  min-width: 0;
+  align-self: end;
+  z-index: 2;
+}
+
+:root[data-season="tet-2027"] .tet-goat {
+  display: block;
+  width: 132%;
+  max-width: 245px;
+  height: auto;
+  margin-left: -18%;
+  margin-bottom: -14px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(96, 20, 0, 0.28));
+}
+
+@media (max-width: 360px) {
+  :root[data-season="tet-2027"] .tet-banner {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  :root[data-season="tet-2027"] .tet-goat {
+    width: 126%;
+    margin-left: -16%;
+  }
+}
+
+/* Desktop Hero Adjustments */
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-hero {
   padding: 36px 44px 28px !important;
 }
@@ -136,23 +310,96 @@
   line-height: 1;
 }
 
-:root[data-season="tet-2027"] .nvx-hero .nvx-bell i {
-  border-color: #99141B;
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-banner {
+  grid-column: 1 / -1;
+  background: rgba(120, 28, 0, 0.20);
+  border: 1px solid rgba(255, 225, 140, 0.34);
+  border-radius: 18px;
+  padding: 12px 24px;
+  margin-top: 8px;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  gap: 16px;
 }
 
-/* Subpage Headers (.nvx-hd): Crisp Christmas Red festive banner bar with breathing room below string lights */
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-copy {
+  padding-bottom: 0;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-title {
+  font-size: 28px;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-title br {
+  display: none;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-subtitle {
+  font-size: 19px;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-wish {
+  font-size: 14.5px;
+  min-height: 0;
+}
+
+:root[data-season="tet-2027"] .nvx-wrap.dk .tet-goat {
+  width: 220px;
+  max-width: 220px;
+  margin-left: 0;
+  margin-bottom: -8px;
+}
+
+/* Optional falling mai petals & subtle glow */
+@keyframes tet27-glow {
+  from { opacity: 0.45; }
+  to { opacity: 0.9; }
+}
+
+:root[data-season="tet-2027"] .tet-petal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-season="tet-2027"] .tet-petal {
+  position: absolute;
+  top: -16px;
+  width: var(--size, 12px);
+  height: auto;
+  animation: tet27-fall var(--duration, 3s) ease-in-out forwards;
+  animation-delay: var(--delay, 0ms);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes tet27-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); }
+  15% { opacity: 0.85; }
+  85% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate3d(var(--drift, 26px), 340px, 0) rotate(250deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-season="tet-2027"] .nvx-hero > .tet-sparkles {
+    animation: none !important;
+    opacity: 0.8;
+  }
+  :root[data-season="tet-2027"] .tet-petal-layer {
+    display: none !important;
+  }
+}
+
+/* Subpage Headers (.nvx-hd) */
 :root[data-season="tet-2027"] .nvx-hd {
   position: relative;
-  background-color: #99141B !important;
-  background-image:
-    linear-gradient(135deg, rgba(138, 18, 34, 0.92) 0%, rgba(196, 30, 44, 0.90) 100%),
-    radial-gradient(circle at 88% 22%, rgba(242, 201, 76, 0.25) 0%, transparent 48%) !important;
-  background-size: cover !important;
-  background-position: center !important;
+  background-color: #A43B05 !important;
+  background-image: linear-gradient(155deg, #963400 0%, #A43B05 44%, #D85406 78%, #F47B2B 100%) !important;
   color: #FFFFFF !important;
-  padding-top: calc(28px + var(--sat)) !important;
+  padding-top: calc(18px + var(--sat)) !important;
   padding-bottom: 14px !important;
-  border-bottom: 2px solid #F2C94C !important;
+  border-bottom: 2px solid #FFE18C !important;
   margin-bottom: 10px;
 }
 
@@ -160,7 +407,7 @@
   border-radius: 18px;
   margin-top: 16px;
   margin-bottom: 16px;
-  padding-top: 30px !important;
+  padding-top: 22px !important;
 }
 
 :root[data-season="tet-2027"] .nvx-hd h1,
@@ -172,7 +419,7 @@
 }
 
 :root[data-season="tet-2027"] .nvx-hd .d {
-  color: rgba(255, 245, 240, 0.90) !important;
+  color: rgba(255, 245, 230, 0.90) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-hd .nvx-bell {
@@ -181,7 +428,7 @@
   color: #FFFFFF !important;
 }
 
-/* Semantic Status Badges: Pine Green for Success ("Đã duyệt", "Wi-Fi văn phòng", "Đạt") */
+/* Semantic Status Badges */
 :root[data-season="tet-2027"] .pill.ok,
 :root[data-season="tet-2027"] .badge.ok,
 :root[data-season="tet-2027"] .nvx .pill.ok,
@@ -203,31 +450,31 @@
 :root[data-season="tet-2027"] .nvx-kpi .k {
   background: #FFFFFF !important;
   background-image: none !important;
-  border: 1px solid #EEDCCF !important;
+  border: 1px solid #ECE2DE !important;
   box-shadow: 0 2px 10px rgba(36, 28, 31, 0.04) !important;
   color: #241C1F !important;
 }
 
-/* Primary Buttons: Solid Christmas Red (#B81D24 -> hover #8F141A) */
+/* Primary Buttons: Solid Crimson Red (#D7101B) matching reference UI */
 :root[data-season="tet-2027"] .nvx-big,
 :root[data-season="tet-2027"] .btn.pri,
 :root[data-season="tet-2027"] .nvx .btn.pri {
-  background: #B81D24 !important;
+  background: #D7101B !important;
   background-image: none !important;
   color: #FFFFFF !important;
-  border: 1px solid #B81D24 !important;
-  box-shadow: 0 4px 12px -4px rgba(200, 30, 43, 0.38) !important;
+  border: 1px solid #D7101B !important;
+  box-shadow: 0 4px 12px -4px rgba(215, 16, 27, 0.36) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-big.ra {
-  background: #8F141A !important;
-  border-color: #8F141A !important;
+  background: #9B1520 !important;
+  border-color: #9B1520 !important;
 }
 
 :root[data-season="tet-2027"] .nvx-big:hover,
 :root[data-season="tet-2027"] .btn.pri:hover {
-  background: #8F141A !important;
-  border-color: #8F141A !important;
+  background: #B30D16 !important;
+  border-color: #B30D16 !important;
 }
 
 :root[data-season="tet-2027"] .nvx .btn:not(.pri) {
@@ -236,15 +483,15 @@
   color: #241C1F !important;
 }
 
-/* Navigation: Clean White Bottom Bar & Desktop Sidebar (Zero Orange Dots) */
+/* Navigation: Clean White Bottom Bar & Desktop Sidebar with Red Active State */
 :root[data-season="tet-2027"] .nvx-nav {
   background: #FFFFFF !important;
-  border-color: #EEDCCF !important;
+  border-color: #ECE2DE !important;
   box-shadow: 0 -2px 10px rgba(36, 28, 31, 0.05) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-nav .dot {
-  background: #B81D24 !important;
+  background: #D7101B !important;
   border-color: #FFFFFF !important;
 }
 
@@ -261,9 +508,9 @@
 }
 
 :root[data-season="tet-2027"] .nvx-wrap:not(.dk) .nvx-nav button.on {
-  --tc: #B81D24 !important;
-  color: #B81D24 !important;
-  background: #FDECEC !important;
+  --tc: #D7101B !important;
+  color: #D7101B !important;
+  background: #FCECEF !important;
   font-weight: 700;
 }
 
@@ -273,9 +520,9 @@
 
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-nav button.on,
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-nav button.dk-hoc-nav.on {
-  --tc: #B81D24 !important;
-  color: #B81D24 !important;
-  background: #FDECEC !important;
+  --tc: #D7101B !important;
+  color: #D7101B !important;
+  background: #FCECEF !important;
   font-weight: 700;
 }
 
@@ -284,40 +531,34 @@
 }
 
 :root[data-season="tet-2027"] .nvx-wrap.dk .nvx-nav .dk-hoc-badge {
-  background: #B81D24 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
 }
 
-/* Internal Learning Card (.nvx-dt) & LMS Pages (.dtx-*) — Complete Orange Removal */
+/* Internal Learning Card (.nvx-dt) & LMS Pages (.dtx-*) */
 :root[data-season="tet-2027"] .nvx-dt {
-  background: linear-gradient(135deg, #FFF5F6 0%, #FFFFFF 65%, #F2FAF5 100%) !important;
-  border: 1.5px solid #E8C4CA !important;
-  box-shadow: 0 8px 22px -14px rgba(155, 21, 32, 0.35) !important;
-}
-
-:root[data-season="tet-2027"] .nvx-dt:hover {
-  box-shadow: 0 12px 26px -14px rgba(155, 21, 32, 0.45) !important;
+  background: linear-gradient(135deg, #FFF7EF 0%, #FFFFFF 65%, #FFFDF5 100%) !important;
+  border: 1.5px solid #F2D8C4 !important;
+  box-shadow: 0 8px 22px -14px rgba(164, 59, 5, 0.28) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt .ic {
-  background: linear-gradient(135deg, #B81D24, #8F141A) !important;
+  background: linear-gradient(135deg, #D7101B, #A43B05) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 10px -4px rgba(155, 21, 32, 0.5) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt b {
-  color: #8F141A !important;
+  color: #9B1520 !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt > .r > svg,
 :root[data-season="tet-2027"] .nvx-dt .nx em {
-  color: #B01A28 !important;
+  color: #D7101B !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt .cta {
-  background: #B81D24 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 10px -4px rgba(200, 30, 43, 0.42) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt .bar,
@@ -325,7 +566,7 @@
 :root[data-season="tet-2027"] .dtx-prog .bar,
 :root[data-season="tet-2027"] .dtx-vp .bar,
 :root[data-season="tet-2027"] .dtx-tb {
-  background: #FDECEC !important;
+  background: #FCECEF !important;
 }
 
 :root[data-season="tet-2027"] .nvx-dt .bar i,
@@ -333,196 +574,58 @@
 :root[data-season="tet-2027"] .dtx-prog .bar i,
 :root[data-season="tet-2027"] .dtx-vp .bar i,
 :root[data-season="tet-2027"] .dtx-tb i {
-  background: linear-gradient(90deg, #B81D24 0%, #D4A437 100%) !important;
+  background: linear-gradient(90deg, #D7101B 0%, #F5CC72 100%) !important;
 }
 
-:root[data-season="tet-2027"] .dtx-tabs em {
-  background: #B81D24 !important;
+:root[data-season="tet-2027"] .dtx-tabs em,
+:root[data-season="tet-2027"] .dtx-vplay {
+  background: #D7101B !important;
   color: #FFFFFF !important;
 }
 
-:root[data-season="tet-2027"] .dtx-vplay {
-  background: rgba(200, 30, 43, 0.94) !important;
-}
-
-:root[data-season="tet-2027"] .dtx-rank-me {
-  background: linear-gradient(135deg, #FFF5F6, #F2FAF5) !important;
-  border-color: #E8C4CA !important;
-}
-
-:root[data-season="tet-2027"] .dtx-rank-me b,
-:root[data-season="tet-2027"] .dtx-rki .pts {
-  color: #99141B !important;
-}
-
-:root[data-season="tet-2027"] .dtx-rki.me {
-  border-color: #B81D24 !important;
-  background: #FFF7F8 !important;
-}
-
-/* Salary & Onboarding Cards — Complete Orange Removal */
 :root[data-season="tet-2027"] .nvx-bars .b.on i {
-  background: linear-gradient(180deg, #B81D24, #8F141A) !important;
+  background: linear-gradient(180deg, #D7101B, #A43B05) !important;
 }
 
 :root[data-season="tet-2027"] .nvx-net,
 :root[data-season="tet-2027"] .nvx-hn {
-  background: linear-gradient(145deg, #8F141A 0%, #B81D24 100%) !important;
-  box-shadow: 0 10px 24px -12px rgba(155, 21, 32, 0.5) !important;
+  background: linear-gradient(145deg, #963400 0%, #D85406 100%) !important;
+  box-shadow: 0 10px 24px -12px rgba(164, 59, 5, 0.45) !important;
 }
 
-/* Calendar (Lịch công & Lịch làm việc) — Festive Pine Green, Crimson & Champagne Gold */
-:root[data-season="tet-2027"] .nvx-card:has(.nvx-cal) {
-  border-top: 3px solid #B81D24 !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .w {
-  color: #62585B !important;
-  font-weight: 700;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .w.su {
-  color: #B81D24 !important;
-  font-weight: 800;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c {
-  background: #FFFFFF !important;
-  border: 1px solid #EDE3E6 !important;
-  color: #241C1F !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.off,
-:root[data-season="tet-2027"] .nvx-cal .c.k-off {
-  background: #F4EFF1 !important;
-  border-color: transparent !important;
-  color: #6E6266 !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.work,
-:root[data-season="tet-2027"] .nvx-cal .c.k-work {
-  background: #EAF7EE !important;
-  border-color: #C2E5CE !important;
-  color: #14532D !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.k-miss,
-:root[data-season="tet-2027"] .nvx-cal .c.k-unpaid {
-  background: #FEF2F2 !important;
-  border-color: #FECACA !important;
-  color: #B91C1C !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.hol,
-:root[data-season="tet-2027"] .nvx-cal .c.k-hol {
-  background: #FEF7E0 !important;
-  border-color: #EED082 !important;
-  color: #8A5A00 !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.leave,
-:root[data-season="tet-2027"] .nvx-cal .c.k-paid {
-  background: #EAF2FF !important;
-  border-color: #C7DCFF !important;
-  color: #1D4ED8 !important;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.today {
-  background: #FDECEC !important;
-  border: 2px solid #B81D24 !important;
-  color: #B81D24 !important;
-  box-shadow: 0 0 0 2px rgba(229, 193, 104, 0.35);
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.today .n {
-  color: #B81D24 !important;
-  font-weight: 800;
-}
-
-:root[data-season="tet-2027"] .nvx-cal .c.late:after,
-:root[data-season="tet-2027"] .nvx-leg i.late {
-  background: #B7791F !important;
-}
-
-:root[data-season="tet-2027"] .nvx-leg i.work,
-:root[data-season="tet-2027"] .nvx-leg i.k-work {
-  background: #15803D !important;
-}
-
-:root[data-season="tet-2027"] .nvx-leg i.hol,
-:root[data-season="tet-2027"] .nvx-leg i.k-hol {
-  background: #B7791F !important;
-}
-
-/* Profile Card (Hồ sơ cá nhân) — Festive Red Band, Crisp Circular Avatar & Zero Orange Stats */
+/* Profile Card */
 :root[data-season="tet-2027"] .nvx-me2 {
   background: #FFFFFF !important;
-  border: 1px solid #EEDCCF !important;
+  border: 1px solid #ECE2DE !important;
 }
 
 :root[data-season="tet-2027"] .nvx-me2 .band {
   position: relative;
   height: 58px;
-  background-color: #99141B !important;
-  background-image:
-    linear-gradient(135deg, rgba(138, 18, 34, 0.88) 0%, rgba(200, 30, 43, 0.88) 100%),
-    radial-gradient(circle at 88% 22%, rgba(242, 201, 76, 0.25) 0%, transparent 48%) !important;
-  background-size: cover !important;
-  border-bottom: 2px solid #F2C94C;
-}
-
-:root[data-season="tet-2027"] .nvx-me2 .nvx-avup {
-  position: relative;
-  overflow: visible !important;
+  background-color: #A43B05 !important;
+  background-image: linear-gradient(155deg, #963400 0%, #D85406 78%, #F47B2B 100%) !important;
+  border-bottom: 2px solid #FFE18C;
 }
 
 :root[data-season="tet-2027"] .nvx-me2 .nvx-avi,
 :root[data-season="tet-2027"] .nvx-me2 .nvx-avi.lg {
-  position: relative;
-  overflow: hidden !important;
-  border-radius: 50% !important;
-  background: #B81D24 !important;
+  background: #D7101B !important;
   color: #FFFFFF !important;
   border-color: #FFFFFF !important;
 }
 
 :root[data-season="tet-2027"] .nvx-me2 .nvx-lstats b {
-  color: #99141B !important;
-}
-
-:root[data-season="tet-2027"] .nvx-me2 .pill {
-  background: #EAF7EE !important;
-  color: #15803D !important;
-  border: 1px solid #C2E5CE !important;
+  color: #A43B05 !important;
 }
 
 :root[data-season="tet-2027"] .nvx-menu2 .ic,
 :root[data-season="tet-2027"] .nvx-kpi .ic,
 :root[data-season="tet-2027"] .nvx-list .ic {
-  background: #FDECEC !important;
-  color: #B81D24 !important;
+  background: #FCECEF !important;
+  color: #D7101B !important;
 }
 
-:root[data-season="tet-2027"] .nvx-list .ic.bad {
-  background: #FEE2E2 !important;
-  color: #B91C1C !important;
-}
-
-/* Request cards: cleaner touch target for "Ẩn" action */
-:root[data-season="tet-2027"] .an-x {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 2px 10px;
-  margin-top: 4px;
-  border-radius: 8px;
-  border: 1px solid #EEDCCF;
-  color: #62585B !important;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-/* Forms & Modals — Crisp White Controls (exclude inner search inputs to prevent double border) */
+/* Forms & Modals */
 :root[data-season="tet-2027"] .nvx input:not(.hub-search-inp),
 :root[data-season="tet-2027"] .nvx select,
 :root[data-season="tet-2027"] .nvx textarea,
@@ -539,7 +642,6 @@
   min-height: 44px;
 }
 
-/* Prevent double border inside Hub search bars */
 :root[data-season="tet-2027"] #alpha-hub-inline input[type="search"],
 :root[data-season="tet-2027"] #alpha-hub-inline .hub-search input,
 :root[data-season="tet-2027"] #alpha-hub-inline .hub-search-box input {
@@ -549,65 +651,41 @@
   box-shadow: none !important;
 }
 
-:root[data-season="tet-2027"] .nvx input[readonly] {
-  background: #F6F1F2 !important;
-  color: #62585B !important;
-}
-
 :root[data-season="tet-2027"] :focus-visible {
-  outline: 3px solid #8F141A !important;
+  outline: 3px solid #A43B05 !important;
   outline-offset: 2px;
 }
 
-/* Fix Empty States Splitting Text into Flex Columns */
-:root[data-season="tet-2027"] .nvx-empty {
-  display: block !important;
-  text-align: center;
-  line-height: 1.6;
-  padding: 20px 16px;
-  color: #62585B !important;
-}
-
-:root[data-season="tet-2027"] .nvx-empty > svg {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 8px;
-  color: #B81D24;
-}
-
-/* Unify Alpha Hub Modules (Bảng tin, Danh bạ, Khảo sát, Gắn kết) with Red Festive Header Accent */
+/* Alpha Hub Modules */
 :root[data-season="tet-2027"] #alpha-hub-inline,
 :root[data-season="tet-2027"] .hub-section,
 :root[data-season="tet-2027"] .hub-card {
   --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #FDF3E7;
-  --border-subtle: #EEDCCF;
+  --bg-surface-subtle: #FFF4EB;
+  --border-subtle: #ECE2DE;
   --border-strong: #C8BCC0;
   --text-primary: #241C1F;
   --text-secondary: #3D3337;
   --text-muted: #62585B !important;
   --muted: #62585B !important;
-  --alpha-orange: #B81D24;
-  --alpha-orange-soft: #FDECEC;
-  --alpha-gradient: #B81D24;
-  --hub-primary: #B81D24;
-  --hub-primary-gradient: #B81D24;
-  --hub-primary-soft: #FDECEC;
+  --alpha-orange: #D7101B;
+  --alpha-orange-soft: #FCECEF;
+  --alpha-gradient: #D7101B;
+  --hub-primary: #D7101B;
+  --hub-primary-gradient: #D7101B;
+  --hub-primary-soft: #FCECEF;
   --hub-on-primary: #FFFFFF;
 }
 
 :root[data-season="tet-2027"] #alpha-hub-inline .hub-head {
   position: relative;
   overflow: hidden;
-  background-color: #99141B;
-  background-image:
-    linear-gradient(135deg, rgba(138, 18, 34, 0.92) 0%, rgba(200, 30, 43, 0.90) 100%),
-    radial-gradient(circle at 88% 22%, rgba(242, 201, 76, 0.25) 0%, transparent 48%);
-  background-size: cover;
+  background-color: #A43B05;
+  background-image: linear-gradient(155deg, #963400 0%, #A43B05 44%, #D85406 78%, #F47B2B 100%);
   color: #FFFFFF;
-  padding: 28px 72px 16px 18px;
+  padding: 24px 20px 16px;
   border-radius: 16px;
-  border-bottom: 2px solid #F2C94C;
+  border-bottom: 2px solid #FFE18C;
 }
 
 :root[data-season="tet-2027"] #alpha-hub-inline .hub-head h1,
@@ -618,12 +696,12 @@
 }
 
 :root[data-season="tet-2027"] .hub-btn-pri {
-  background: #B81D24 !important;
+  background: #D7101B !important;
   background-image: none !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
 }
 
 :root[data-season="tet-2027"] .hub-btn-pri:hover {
-  background: #8F141A !important;
+  background: #B30D16 !important;
 }

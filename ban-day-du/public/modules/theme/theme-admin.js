@@ -140,6 +140,25 @@
       .ab-ts-mini-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface, #FFFFFF); border: 1px solid var(--line, #E6E0D8); }
       .ab-ts-mini-seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted, #6B6560); cursor: pointer; font-family: inherit; }
       .ab-ts-mini-seg button.on { background: var(--pri, #D95F18); color: #FFFFFF; }
+      .ab-ts-schlist { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+      .ab-ts-schlist-hd { font-size: 11.5px; font-weight: 700; color: var(--muted, #6B6560); text-transform: uppercase; letter-spacing: .03em; }
+      .ab-ts-schitem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #E5DDD3); background: #FFFFFF; font-size: 12px; }
+      .ab-ts-schitem.cur { border-color: var(--pri, #D95F18); background: #FFF9F4; }
+      .ab-ts-schmeta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .ab-ts-schmeta b { font-size: 12.5px; color: var(--text, #1F1C18); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ab-ts-schmeta span { font-size: 11.5px; color: var(--muted, #6B6560); }
+      .ab-ts-schacts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      .ab-ts-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+      .ab-ts-tag.run { background: #E7F5EC; color: #166534; }
+      .ab-ts-tag.wait { background: #FEF3C7; color: #92400E; }
+      .ab-ts-tag.done { background: #F3EFE9; color: #6B6560; }
+      .ab-ts-mini { border: 1px solid var(--line, #E5DDD3); background: #FFFFFF; color: var(--text, #1F1C18); border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+      .ab-ts-mini.del { color: #B91C1C; border-color: #FECACA; }
+      .ab-ts-hist { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line, #E5DDD3); }
+      .ab-ts-hist-hd { font-size: 12px; font-weight: 700; color: var(--text, #1F1C18); margin-bottom: 6px; }
+      .ab-ts-hlist { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+      .ab-ts-hitem { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted, #6B6560); padding: 4px 8px; background: var(--soft, #FAF6F1); border-radius: 7px; }
+      .ab-ts-hitem b { color: var(--text, #1F1C18); font-weight: 600; }
 
       /* Greeting Input */
       .ab-ts-msgwrap { display: flex; flex-direction: column; gap: 6px; }
@@ -203,6 +222,40 @@
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
     const [y, m, d] = iso.split('-');
     return d + '/' + m + '/' + y;
+  }
+
+  function fmtTimeVi(ts) {
+    if (!ts) return '';
+    try {
+      return new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+      }).format(new Date(ts));
+    } catch { return ''; }
+  }
+
+  function vnTodayIso() {
+    try {
+      const p = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const g = t => (p.find(x => x.type === t) || {}).value || '';
+      return g('year') + '-' + g('month') + '-' + g('day');
+    } catch { return new Date().toISOString().slice(0, 10); }
+  }
+
+  function syncDraftToSchedules(d) {
+    if (!d || d.mode !== 'scheduled' || !d.preset || d.preset === 'default') return;
+    if (!d.schedules || typeof d.schedules !== 'object') d.schedules = {};
+    d.schedules[d.preset] = {
+      enabled: true,
+      startDate: d.schedule.startDate,
+      endDate: d.schedule.endDate,
+      bannerEnabled: d.banner.enabled,
+      message: d.banner.message,
+      snow: d.effects.snow,
+      intensity: d.effects.intensity,
+      dock: d.effects.dock
+    };
   }
 
   function getMeta(id) {
@@ -365,11 +418,53 @@
       );
     }).join('');
 
+    const todayIso = vnTodayIso();
+    const schEntries = Object.entries(d.schedules || {})
+      .filter(([, e]) => e && e.enabled !== false && e.startDate && e.endDate)
+      .sort((a, b) => a[1].startDate.localeCompare(b[1].startDate));
+
+    const schListHtml = schEntries.length
+      ? '<div class="ab-ts-schlist">' +
+          '<div class="ab-ts-schlist-hd">Các lịch đã hẹn (' + schEntries.length + ' dịp · giờ Việt Nam)</div>' +
+          schEntries.map(([pid, e]) => {
+            const pm = getMeta(pid);
+            const stCls = todayIso < e.startDate ? 'wait' : todayIso <= e.endDate ? 'run' : 'done';
+            const stTxt = stCls === 'wait' ? 'Chờ tới lịch' : stCls === 'run' ? 'Đang chạy' : 'Đã qua';
+            return (
+              '<div class="ab-ts-schitem' + (pid === d.preset ? ' cur' : '') + '">' +
+                '<div class="ab-ts-schmeta">' +
+                  '<b>' + esc(pm.emoji + ' ' + pm.label) + '</b>' +
+                  '<span>' + esc(fmtDateVi(e.startDate)) + ' → ' + esc(fmtDateVi(e.endDate)) + '</span>' +
+                '</div>' +
+                '<div class="ab-ts-schacts">' +
+                  '<span class="ab-ts-tag ' + stCls + '">' + stTxt + '</span>' +
+                  (pid !== d.preset ? '<button type="button" class="ab-ts-mini" data-ab-sch-edit="' + esc(pid) + '">Sửa</button>' : '') +
+                  '<button type="button" class="ab-ts-mini del" data-ab-sch-del="' + esc(pid) + '">Xóa</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>'
+      : '';
+
     const schHtml = d.mode === 'scheduled'
       ? '<div class="ab-ts-sch">' +
           '<label>Từ ngày<input id="abThStart" type="date" class="inp" value="' + esc(d.schedule.startDate) + '"></label>' +
           '<label>Đến hết ngày<input id="abThEnd" type="date" class="inp" value="' + esc(d.schedule.endDate) + '"></label>' +
           '<div class="ab-ts-sch-note">Tự động bật từ 00:00 ngày <b>' + esc(fmtDateVi(d.schedule.startDate)) + '</b> đến hết <b>' + esc(fmtDateVi(d.schedule.endDate)) + '</b> (giờ Việt Nam).</div>' +
+        '</div>' + schListHtml
+      : schListHtml;
+
+    const histList = Array.isArray(d.history) ? d.history : [];
+    const histHtml = histList.length
+      ? '<div class="ab-ts-hist">' +
+          '<div class="ab-ts-hist-hd">Lịch sử lưu cấu hình gần đây</div>' +
+          '<div class="ab-ts-hlist">' +
+            histList.map(h => {
+              const hm = getMeta(h.preset);
+              return '<div class="ab-ts-hitem"><span><b>' + esc(h.action) + '</b> · ' + esc(hm.label) + (h.detail ? ' (' + esc(h.detail) + ')' : '') + '</span><span>' + esc((h.by ? h.by + ' · ' : '') + fmtTimeVi(h.at)) + '</span></div>';
+            }).join('') +
+          '</div>' +
         '</div>'
       : '';
 
@@ -445,6 +540,8 @@
           '<div class="ab-ts-pvcol" id="abTsPreview">' + buildPreviewHtml(d) + '</div>' +
         '</div>' +
 
+        histHtml +
+
         '<div class="ab-ts-foot">' +
           '<span id="abThFeedback" class="ab-ts-fb ' + esc(fbClass) + '">' + esc(fbText) + '</span>' +
           '<div class="ab-ts-acts">' +
@@ -466,19 +563,31 @@
         const nextId = btn.getAttribute('data-ab-preset');
         if (nextId === draft.preset) return;
         const nextMeta = getMeta(nextId);
+        const savedSch = draft.schedules && draft.schedules[nextId];
         const knownDefaults = presetsMeta.map(p => (getMeta(p.id).defaultMessage || '').trim());
         const curMsg = (draft.banner.message || '').trim();
 
         draft.preset = nextId;
         if (nextId !== 'default') {
           if (draft.mode === 'off') draft.mode = 'manual';
-          if (nextMeta.defaultSchedule) {
-            draft.schedule.startDate = nextMeta.defaultSchedule.startDate;
-            draft.schedule.endDate = nextMeta.defaultSchedule.endDate;
+          if (savedSch) {
+            draft.schedule.startDate = savedSch.startDate;
+            draft.schedule.endDate = savedSch.endDate;
+            draft.banner.enabled = savedSch.bannerEnabled !== false;
+            draft.banner.message = savedSch.message || nextMeta.defaultMessage || '';
+            draft.effects.snow = !!savedSch.snow;
+            draft.effects.intensity = savedSch.intensity === 'medium' ? 'medium' : 'low';
+            draft.effects.dock = savedSch.dock !== false;
+          } else {
+            if (nextMeta.defaultSchedule) {
+              draft.schedule.startDate = nextMeta.defaultSchedule.startDate;
+              draft.schedule.endDate = nextMeta.defaultSchedule.endDate;
+            }
+            if (nextMeta.defaultMessage && (!curMsg || knownDefaults.includes(curMsg))) {
+              draft.banner.message = nextMeta.defaultMessage;
+            }
           }
-          if (nextMeta.defaultMessage && (!curMsg || knownDefaults.includes(curMsg))) {
-            draft.banner.message = nextMeta.defaultMessage;
-          }
+          syncDraftToSchedules(draft);
         }
         isDirty = true;
         renderDraft(host);
@@ -491,8 +600,28 @@
         const nextMode = btn.getAttribute('data-ab-mode');
         if (nextMode === draft.mode) return;
         draft.mode = nextMode;
+        syncDraftToSchedules(draft);
         isDirty = true;
         renderDraft(host);
+      });
+    });
+
+    // Scheduled list actions (Edit / Delete)
+    host.querySelectorAll('[data-ab-sch-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-ab-sch-edit');
+        const pBtn = host.querySelector('[data-ab-preset="' + pid + '"]');
+        if (pBtn) pBtn.click();
+      });
+    });
+    host.querySelectorAll('[data-ab-sch-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-ab-sch-del');
+        if (draft.schedules && draft.schedules[pid]) {
+          delete draft.schedules[pid];
+          isDirty = true;
+          renderDraft(host);
+        }
       });
     });
 
@@ -500,6 +629,7 @@
     host.querySelectorAll('[data-ab-int]').forEach(btn => {
       btn.addEventListener('click', () => {
         draft.effects.intensity = btn.getAttribute('data-ab-int');
+        syncDraftToSchedules(draft);
         isDirty = true;
         renderDraft(host);
       });
@@ -508,8 +638,8 @@
     // Date pickers
     const sInp = host.querySelector('#abThStart');
     const eInp = host.querySelector('#abThEnd');
-    if (sInp) sInp.addEventListener('change', () => { draft.schedule.startDate = sInp.value; isDirty = true; renderDraft(host); });
-    if (eInp) eInp.addEventListener('change', () => { draft.schedule.endDate = eInp.value; isDirty = true; renderDraft(host); });
+    if (sInp) sInp.addEventListener('change', () => { draft.schedule.startDate = sInp.value; syncDraftToSchedules(draft); isDirty = true; renderDraft(host); });
+    if (eInp) eInp.addEventListener('change', () => { draft.schedule.endDate = eInp.value; syncDraftToSchedules(draft); isDirty = true; renderDraft(host); });
 
     // Banner toggle, reset, and live input
     const banOn = host.querySelector('#abThBanOn');
@@ -542,7 +672,10 @@
     // Save button
     const saveBtn = host.querySelector('#abThSave');
     if (saveBtn) {
-      saveBtn.addEventListener('click', () => saveToServer(host, 'Đã lưu! Nhân viên mở lại ứng dụng sẽ nhận giao diện mới.'));
+      saveBtn.addEventListener('click', () => {
+        syncDraftToSchedules(draft);
+        saveToServer(host, 'Đã lưu! Nhân viên mở lại ứng dụng sẽ nhận giao diện mới.');
+      });
     }
   }
 
