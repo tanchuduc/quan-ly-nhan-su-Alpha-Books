@@ -587,7 +587,18 @@ async function vbTbApi(r, db, cfg, body, url, req, now, demo, jc, ctyOk) {
     return jc(Object.assign({ ok: true, demo: !!demo, thang: tbLuuThang(cfg) }, await dbDungLuong(db)));
   }
   if (r === 'tb-list') { const cty = String(url.searchParams.get('cty') || ''); return jc({ ok: true, list: (await db.prepare("SELECT t.id, t.n, t.at, (SELECT COUNT(*) FROM tb_doc d WHERE d.id = t.id AND d.doc_at IS NOT NULL) AS doc FROM tb t WHERE t.cty = ? ORDER BY t.at DESC LIMIT 300").bind(cty).all()).results }); }
-  if (r === 'tb-xoa' && req.method === 'POST') { const id = String(body.id || ''), t = await db.prepare('SELECT cty FROM tb WHERE id = ?').bind(id).first(); if (t && ctyOk(t.cty)) await db.batch([db.prepare('DELETE FROM tb WHERE id = ?').bind(id), db.prepare('DELETE FROM tb_doc WHERE id = ?').bind(id)]); return jc({ ok: true }); }
+  if (r === 'tb-xoa' && req.method === 'POST') {
+    const id = String(body.id || ''), t = await db.prepare('SELECT cty, loai, ref FROM tb WHERE id = ?').bind(id).first();
+    if (t && ctyOk(t.cty)) {
+      const st = [db.prepare('DELETE FROM tb WHERE id = ?').bind(id), db.prepare('DELETE FROM tb_doc WHERE id = ?').bind(id)];
+      if (t.loai === 'tbf' && t.ref && t.ref.startsWith('tbf-')) {
+        const other = await db.prepare('SELECT 1 FROM tb WHERE ref = ? AND id != ? LIMIT 1').bind(t.ref, id).first();
+        if (!other) st.push(db.prepare('DELETE FROM vb_part WHERE id = ?').bind(t.ref), db.prepare('DELETE FROM vb_file WHERE id = ?').bind(t.ref));
+      }
+      await db.batch(st);
+    }
+    return jc({ ok: true });
+  }
   return null;
 }
 // ===== CỔNG TUYỂN DỤNG CỦA CÔNG TY (17/11/2026) – cùng cách làm với máy chủ thử tuyen-dung-thu, khác: link /tuyen-dung/<slug>, không hết hạn, API phần mềm cần đăng nhập =====
@@ -806,7 +817,7 @@ async function bcBuild(db, cfg, demo, B, def, pbs, now) {
     const from = Date.UTC(+K.tu.slice(0, 4), +K.tu.slice(5, 7) - 1, +K.tu.slice(8, 10)) - VN, to = Date.UTC(+K.den.slice(0, 4), +K.den.slice(5, 7) - 1, +K.den.slice(8, 10)) - VN + 864e5;
     const L = (await db.prepare("SELECT t.id, t.tieu_de, t.loai, t.popup, t.n, t.at, (SELECT COUNT(*) FROM tb_doc d WHERE d.id = t.id AND d.doc_at IS NOT NULL) AS doc FROM tb t WHERE t.cty = ? AND t.loai != 'bc' AND t.at >= ? AND t.at < ? ORDER BY t.at DESC LIMIT 100").bind(B.cty, from, to).all()).results;
     const n = L.reduce((a, x) => a + (x.n || 0), 0), d = L.reduce((a, x) => a + (x.doc || 0), 0);
-    muc.push({ id: 'tb_doc', t: 'Thông báo đã gửi trong kỳ', kpi: [['Thông báo', L.length], ['Lượt nhận', n], ['Tỷ lệ đã đọc', n ? Math.round(d * 100 / n) + '%' : '–', n && d / n < 0.7 ? 'warn' : 'ok']], bang: { cot: ['Gửi lúc', 'Tiêu đề', 'Loại', 'Người nhận', 'Đã đọc'], dong: L.map(x => { const q = vnParts(x.at); return [q.d + '/' + q.m + ' ' + q.h + ':' + q.mi, x.tieu_de, x.loai === 'vb' ? 'Tài liệu' : 'Thông báo', x.n || 0, (x.doc || 0) + (x.n ? ' (' + Math.round((x.doc || 0) * 100 / x.n) + '%)' : '')]; }) }, trong: 'Chưa gửi thông báo nào trong kỳ.' });
+    muc.push({ id: 'tb_doc', t: 'Thông báo đã gửi trong kỳ', kpi: [['Thông báo', L.length], ['Lượt nhận', n], ['Tỷ lệ đã đọc', n ? Math.round(d * 100 / n) + '%' : '–', n && d / n < 0.7 ? 'warn' : 'ok']], bang: { cot: ['Gửi lúc', 'Tiêu đề', 'Loại', 'Người nhận', 'Đã đọc'], dong: L.map(x => { const q = vnParts(x.at); return [q.d + '/' + q.m + ' ' + q.h + ':' + q.mi, x.tieu_de, x.loai === 'vb' || x.loai === 'tbf' ? 'Tài liệu' : 'Thông báo', x.n || 0, (x.doc || 0) + (x.n ? ' (' + Math.round((x.doc || 0) * 100 / x.n) + '%)' : '')]; }) }, trong: 'Chưa gửi thông báo nào trong kỳ.' });
   }
   const vk = [...ct].filter(k => k.startsWith('vc:')).map(k => k.slice(3));
   if (vk.length) {
@@ -3358,6 +3369,11 @@ async function api(req, env, url) {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     const id = String(url.searchParams.get('id') || ''), f = await db.prepare('SELECT cty FROM vb_file WHERE id = ?').bind(id).first(), HS = await hsOf(db, s.nv.ma, demo), cty = (HS && HS.cty) || cfg.ten_cty;
     if (!f || (f.cty && cty && f.cty !== cty && !demo)) return bad('Không tìm thấy tài liệu.', 404);
+    if (id.startsWith('tbf-')) {
+      const tbs = (await db.prepare("SELECT cty, den FROM tb WHERE loai = 'tbf' AND ref = ?").bind(id).all()).results;
+      const H = { cty, pb: (HS && HS.pb) || s.nv.pb || '' };
+      if (!tbs.some(t => tbHop(t, s.nv.ma, H))) return bad('Không tìm thấy tài liệu.', 404);
+    }
     return (await vbFileResp(db, id, url.searchParams.get('tai') === '1')) || bad('Tài liệu đang được tải lên, thử lại sau.', 404);
   }
   if (p === '/api/tb-anh') {

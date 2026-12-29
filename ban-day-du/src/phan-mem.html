@@ -6887,14 +6887,14 @@ if (typeof module !== 'undefined') module.exports = XW;
     );
 
     // Box tiến độ & chỉ số ngày
-    html += '<div class="card card-pad" style="margin-bottom:16px;background:var(--card-bg,#fff);border-left:4px solid var(--pri,#0d9488);box-shadow:0 1px 3px rgba(0,0,0,0.05);">' +
+    html += '<div class="card card-pad" style="margin-bottom:16px;background:var(--surface);border-left:4px solid var(--pri,#0d9488);box-shadow:0 1px 3px rgba(0,0,0,0.05);">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
         '<div>' +
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
             '<span class="tag tag-ok" style="font-size:13px;padding:3px 10px;font-weight:700">Hôm nay: Ngày ' + day + ' tháng ' + m + '/' + y + '</span>' +
             '<span class="tag tag-info" style="font-size:13px;padding:3px 10px;font-weight:600">' + curPhaTxt + '</span>' +
           '</div>' +
-          '<div style="font-size:13px;color:var(--dim,#64748b)">' +
+          '<div style="font-size:13px;color:var(--muted)">' +
             'Tiến độ checklist chu kỳ tháng ' + m + '/' + y + ': <b>' + doneCount + '/' + allTasks.length + ' đầu việc</b> (' + pct + '%)' +
           '</div>' +
         '</div>' +
@@ -6902,7 +6902,7 @@ if (typeof module !== 'undefined') module.exports = XW;
           '<div style="background:var(--border,#e2e8f0);height:8px;border-radius:99px;overflow:hidden;margin-bottom:4px">' +
             '<div style="background:var(--pri,#0d9488);height:100%;width:' + pct + '%;transition:width .3s"></div>' +
           '</div>' +
-          '<small style="color:var(--dim,#64748b)">' + (pct === 100 ? '🎉 Đã hoàn thành toàn bộ chu kỳ tháng!' : 'Còn ' + (allTasks.length - doneCount) + ' đầu việc cần hoàn thành') + '</small>' +
+          '<small style="color:var(--muted)">' + (pct === 100 ? '🎉 Đã hoàn thành toàn bộ chu kỳ tháng!' : 'Còn ' + (allTasks.length - doneCount) + ' đầu việc cần hoàn thành') + '</small>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -6939,7 +6939,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">1.1. Đôn đốc duyệt đơn & Xử lý giải trình quên chấm có ảnh</b>' +
                 '<span class="tag tag-warn">Hạn chót: 17h00 Ngày 02</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Mở mục <b>Nghỉ phép</b> ➔ Tab <b>Đơn nghỉ</b>: Duyệt hoặc nhắc Trưởng bộ phận duyệt dứt điểm các đơn nghỉ phép, công tác, làm thêm giờ (OT), đổi ca của tháng trước.<br>' +
                 '• Vào tab <b>Giải trình quên chấm</b>: Kiểm tra các đơn quên chấm vào/ra do CBNV gửi trên app, bấm <b>Xem ảnh</b> để đối chiếu ảnh minh chứng (ảnh camera ra vào, tin nhắn báo quản lý). Duyệt đơn để giờ thực tế tự động bù vào bảng công.' +
               '</p>' +
@@ -6958,7 +6958,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">1.2. Khóa & Đối soát Bảng Tổng hợp công tháng trước</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 03 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Mở <b>Tổng hợp công</b> ➔ Chọn tháng vừa kết thúc ➔ Bấm <b>Đồng bộ dữ liệu</b>.<br>' +
                 '• Rà soát số ngày công chuẩn của tháng (khối văn phòng Alpha Books thường là 22 - 26 ngày tùy lịch nghỉ thứ 7/CN).<br>' +
                 '• Kiểm tra các cột: Công thực tế, Đi muộn, Về sớm, Số ngày nghỉ phép năm (tự động trừ vào quỹ phép), Nghỉ không lương, Nghỉ ốm/thai sản (ký hiệu TS).<br>' +
@@ -6979,7 +6979,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">1.3. Cập nhật biến động, KPI, Phụ cấp & Chạy Bảng tính lương</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 05 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Thu thập dữ liệu biến động lương từ các bộ phận: Doanh số kinh doanh, KPI biên tập, phụ cấp kiêm nhiệm, tạm ứng, thưởng/phạt dự án hội sách.<br>' +
                 '• Mở <b>Bảng lương</b> ➔ Bấm <b>Tính lương tự động</b>: Phần mềm tự lấy ngày công từ Bảng công, áp dụng công thức tính lương cơ bản, tính phụ cấp ăn trưa, trừ 10.5% BHXH (8% BHXH + 1.5% BHYT + 1% BHTN) và tính thuế TNCN tạm khấu trừ.<br>' +
                 '• Đối chiếu tổng quỹ lương thực lĩnh với kế hoạch ngân sách tháng của Alpha Books.' +
@@ -7014,7 +7014,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">2.1. Trình ký duyệt Bảng thanh toán tiền lương nội bộ</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 08 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Xuất Bảng lương tổng hợp chi tiết ra file Excel (`Xuất báo cáo ➔ Bảng lương`).<br>' +
                 '• Chuyên viên C&B ký nháy ➔ Trưởng phòng HCNS kiểm tra ➔ Chuyển Kế toán trưởng soát xét ➔ Trình Ban Giám đốc Alpha Books phê duyệt chi trả lương.' +
               '</p>' +
@@ -7033,7 +7033,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">2.2. Lập Bảng chi lương & Đổ lệnh thanh toán Ngân hàng</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 09 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Vào <b>Bảng chi lương</b> (`chiluong`): Rà soát danh sách nhân sự chuyển khoản ngân hàng (kiểm tra Số tài khoản, Tên ngân hàng, Tên người thụ hưởng).<br>' +
                 '• Xuất file danh sách chi lương theo đúng mẫu của ngân hàng giao dịch (Vietcombank, Techcombank, MBBank...).<br>' +
                 '• Bộ phận Kế toán thanh toán thực hiện lệnh duyệt chi chuyển tiền về tài khoản của từng CBNV.' +
@@ -7052,7 +7052,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px;color:#dc2626">2.3. CHI LƯƠNG & PHÁT HÀNH PHIẾU LƯƠNG LÊN APP CHO CBNV</b>' +
                 '<span class="tag tag-ok" style="font-weight:700">ĐÚNG NGÀY MÙNG 10 HÀNG THÁNG</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• <b>Chi lương:</b> Tiền lương được chuyển khoản tới CBNV trong ngày mùng 10 (nếu mùng 10 rơi vào Chủ nhật, chuyển trước vào thứ Bảy).<br>' +
                 '• <b>Mở Phiếu lương:</b> Vào mục <b>Phiếu lương</b> (`phieuluong`) ➔ Chọn tháng lương vừa tính ➔ Bấm nút <b>Phát hành phiếu lương lên App</b>.<br>' +
                 '• CBNV Alpha Books sẽ nhận thông báo trên điện thoại, đăng nhập vào tab <b>Lương</b> và nhập <b>Mã PIN cá nhân</b> để xem chi tiết tiền lương bảo mật.<br>' +
@@ -7088,7 +7088,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">3.1. Lập hồ sơ Báo tăng / Báo giảm BHXH với Cơ quan Bảo hiểm</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 15 - 20 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Mở mục <b>Bảo hiểm xã hội</b> (`bhxh`) ➔ Tab <b>Danh sách tham gia</b>: Rà soát biến động lao động trong tháng.<br>' +
                 '• <b>Báo tăng:</b> Nhân sự mới ký HĐLĐ chính thức (hết thời gian thử việc), lao động nữ đi làm lại sau thai sản.<br>' +
                 '• <b>Báo giảm:</b> Nhân sự nghỉ việc, chấm dứt HĐLĐ, nhân sự bắt đầu nghỉ chế độ thai sản/ốm đau dài ngày.<br>' +
@@ -7108,7 +7108,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">3.2. Quản lý Hợp đồng lao động, Tái ký & Cấp tài khoản mới</b>' +
                 '<span class="tag tag-info">Thực hiện liên tục</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Mở <b>Việc cần xử lý</b> (`viec`) & <b>Hợp đồng</b> (`hd`): Xem danh sách HĐLĐ sắp hết hạn trong 30 ngày tới.<br>' +
                 '• Soạn thông báo hết hạn HĐLĐ, lấy ý kiến Quản lý bộ phận về việc gia hạn/tái ký hoặc chấm dứt hợp đồng theo Luật Lao động.<br>' +
                 '• Nhân sự mới vào làm: Nhập hồ sơ vào mục <b>Danh sách nhân sự</b> (`nv`), tạo HĐLĐ thử việc và sang <b>Ứng dụng nhân viên</b> (`appnv`) cấp tài khoản app (Mã NV + PIN mặc định).' +
@@ -7128,7 +7128,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">3.3. Giám sát Chấm công Wi-Fi/QR hàng ngày & Sự kiện</b>' +
                 '<span class="tag tag-info">Hàng ngày</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Hàng ngày kiểm tra <b>Bảng điều hành</b> (`dash`) để nắm quân số hiện diện, số người nghỉ phép, công tác.<br>' +
                 '• Kiểm tra trạng thái máy chủ và kết nối Wi-Fi văn phòng Alpha Books tại mục <b>Chấm công Wi-Fi</b> (`ccwifi`).<br>' +
                 '• Theo dõi nhắc việc sinh nhật nhân viên, kỷ niệm ngày vào làm trong tháng để chuẩn bị quà tặng/truyền thông nội bộ.' +
@@ -7163,7 +7163,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">4.1. Đánh giá hết hạn thử việc & Ký HĐLĐ chính thức</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 25 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Lọc danh sách nhân viên sắp hết hạn thử việc trong tháng.<br>' +
                 '• Gửi phiếu đánh giá kết quả thử việc tới Trưởng bộ phận và người lao động.<br>' +
                 '• Nếu đạt yêu cầu: Soạn thảo Quyết định tiếp nhận chính thức và Hợp đồng lao động có thời hạn (1 - 3 năm) để ký kết trước khi hết hạn thử việc.' +
@@ -7183,7 +7183,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px">4.2. Phát thông báo nhắc CBNV rà soát công & Nộp đơn giải trình</b>' +
                 '<span class="tag tag-warn">Hạn chót: Ngày 28 hàng tháng</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Mở mục <b>Thông báo</b> (`thongbao`): Gửi thông báo đẩy toàn công ty qua ứng dụng:<br>' +
                 '<i>"Kính gửi toàn thể CBNV Alpha Books, vui lòng mở tab Công trên App để kiểm tra lại các ngày công trong tháng. Nếu có ngày thiếu giờ vào/ra, hãy gửi đơn Giải trình quên chấm trước 18h00 ngày cuối tháng để phục vụ kỳ chốt công mùng 1-5 tới."</i><br>' +
                 '• Việc nhắc nhở trước giúp phòng HCNS giảm thiểu 90% khiếu nại công dồn vào những ngày đầu tháng sau.' +
@@ -7202,7 +7202,7 @@ if (typeof module !== 'undefined') module.exports = XW;
                 '<b style="font-size:14px;color:#dc2626">4.3. Đóng sổ tháng, Lập lịch tháng mới & SAO LƯU DỮ LIỆU</b>' +
                 '<span class="tag tag-bad" style="font-weight:700">NGÀY CUỐI CÙNG CỦA THÁNG</span>' +
               '</div>' +
-              '<p style="margin:6px 0 8px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+              '<p style="margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.5">' +
                 '• Vào <b>Thiết lập chấm công ➔ Khối khác</b> (`tlsx`): Xếp lịch ca làm việc tháng tới cho nhân sự kho/bán lẻ/hội sách (nếu có ca xoay).<br>' +
                 '• <b>QUY TRÌNH BẮT BUỘC:</b> Mở <b>Cài đặt ➔ Dữ liệu & sao lưu</b> (`caidat`):<br>' +
                 '  + Bấm nút <b>Tải bản sao lưu (.zip)</b> để tải toàn bộ cơ sở dữ liệu về máy tính.<br>' +
@@ -7230,7 +7230,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">' +
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">1. Nhân viên quên mã PIN / Bị khóa đăng nhập app</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• Vào mục <b>Ứng dụng nhân viên</b> (`appnv`).<br>' +
               '• Nhập Mã NV hoặc tên vào ô tìm kiếm ➔ Bấm nút <b>Đổi mã PIN</b> hoặc <b>Mở khóa tài khoản</b>.<br>' +
               '• Nhập mã PIN mặc định mới (ví dụ `123456`) rồi báo cho nhân viên. Nhân viên đăng nhập lại và tự đổi mã PIN cá nhân ngay sau đó.' +
@@ -7240,7 +7240,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">2. Nhân viên đổi máy mới hoặc mất điện thoại</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• Toàn bộ dữ liệu nằm an toàn trên máy chủ Cloudflare / cơ sở dữ liệu công ty.<br>' +
               '• Nhân viên chỉ cần lấy máy mới, mở Safari/Chrome vào link app nội bộ, ghim ra màn hình chính và đăng nhập lại bằng Mã NV + PIN cũ.<br>' +
               '• Lịch sử công, phép, lương được giữ nguyên 100%, không cần cài đặt lại từ đầu.' +
@@ -7249,7 +7249,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">3. Phát hiện tính sai lương sau khi đã phát hành phiếu lương</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• Đừng hoang mang! Vào lại <b>Bảng lương</b> (`bl`) ➔ Sửa lại thông số hoặc số công của nhân sự bị nhầm.<br>' +
               '• Chuyển sang <b>Phiếu lương</b> (`phieuluong`) ➔ Bấm nút <b>Phát hành lại phiếu lương</b>.<br>' +
               '• Dữ liệu trên app của nhân viên sẽ tự động cập nhật ngay lập tức theo con số chuẩn mới nhất.' +
@@ -7259,7 +7259,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">4. Nhân viên báo app báo "Ngoài mạng văn phòng" khi ngồi tại cty</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• Kiểm tra xem máy nhân viên có đang bật <b>4G/5G</b> thay vì Wi-Fi không ➔ Bắt buộc kết nối Wi-Fi văn phòng Alpha Books.<br>' +
               '• Kiểm tra xem có bật <b>VPN (1.1.1.1, WARP)</b> không ➔ Tắt hoàn toàn VPN.<br>' +
               '• Trên iPhone: Kiểm tra tính năng <b>iCloud Private Relay</b> (Chuyển tiếp bảo mật) ➔ Tạm tắt vì tính năng này làm ẩn địa chỉ IP nội bộ.' +
@@ -7269,7 +7269,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">5. Nhân viên nghỉ việc (Quy trình Offboarding chuẩn)</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• <b>Bước 1:</b> Thu hồi máy tính, tài sản công ty tại mục <b>Tài sản</b> (`taisan`).<br>' +
               '• <b>Bước 2:</b> Vào <b>Hồ sơ nhân sự</b> (`hoso`) ➔ Chuyển trạng thái sang "Đã nghỉ việc" kèm ngày thôi việc chính thức.<br>' +
               '• <b>Bước 3:</b> Sang <b>Ứng dụng nhân viên</b> (`appnv`) ➔ Bấm <b>Khóa tài khoản app</b> để thu hồi quyền truy cập nội bộ.<br>' +
@@ -7280,7 +7280,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
           '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:14px">' +
             '<b style="color:var(--pri,#0d9488);font-size:14px">6. Chấm công hộ & Vi phạm kỷ luật</b>' +
-            '<p style="margin:6px 0 10px;font-size:13px;color:var(--dim,#475569);line-height:1.5">' +
+            '<p style="margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5">' +
               '• App kiểm soát ID thiết bị độc lập. Một thiết bị đăng nhập nhiều tài khoản khác nhau sẽ bị hệ thống gắn cờ cảnh báo.<br>' +
               '• Hành vi chấm công hộ là vi phạm Nội quy lao động Alpha Books. HCNS cần đối chiếu camera nếu có nghi vấn gian lận.' +
             '</p>' +
@@ -7371,7 +7371,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     }
 
     html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px">' +
-      '<div class="card card-pad" style="text-align:center;padding:12px"><small style="color:var(--dim,#64748b)">Tổng email</small><div id="el-st-all" style="font-size:22px;font-weight:700">…</div></div>' +
+      '<div class="card card-pad" style="text-align:center;padding:12px"><small style="color:var(--muted)">Tổng email</small><div id="el-st-all" style="font-size:22px;font-weight:700">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #16a34a"><small style="color:#16a34a;font-weight:600">Đã gửi / Đã giao</small><div id="el-st-ok" style="font-size:22px;font-weight:700;color:#16a34a">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #dc2626"><small style="color:#dc2626;font-weight:600">Gửi lỗi / Bị trả lại</small><div id="el-st-err" style="font-size:22px;font-weight:700;color:#dc2626">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #64748b"><small style="color:#64748b;font-weight:600">Bỏ qua (thiếu email)</small><div id="el-st-skip" style="font-size:22px;font-weight:700;color:#64748b">…</div></div>' +
@@ -7621,7 +7621,7 @@ if (typeof module !== 'undefined') module.exports = XW;
 
     // Khu vực thống kê nhanh
     html += '<div id="gopy-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px">' +
-      '<div class="card card-pad" style="text-align:center;padding:12px"><small style="color:var(--dim,#64748b)">Tổng phản hồi</small><div id="st-all" style="font-size:22px;font-weight:700;color:var(--tx,#0f172a)">…</div></div>' +
+      '<div class="card card-pad" style="text-align:center;padding:12px"><small style="color:var(--muted)">Tổng phản hồi</small><div id="st-all" style="font-size:22px;font-weight:700;color:var(--ink)">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #dc2626"><small style="color:#dc2626;font-weight:600">🔴 Mới / Chưa xử lý</small><div id="st-moi" style="font-size:22px;font-weight:700;color:#dc2626">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #d97706"><small style="color:#d97706;font-weight:600">🟡 Đang xử lý</small><div id="st-dang" style="font-size:22px;font-weight:700;color:#d97706">…</div></div>' +
       '<div class="card card-pad" style="text-align:center;padding:12px;border-left:3px solid #16a34a"><small style="color:#16a34a;font-weight:600">🟢 Đã xử lý xong</small><div id="st-xong" style="font-size:22px;font-weight:700;color:#16a34a">…</div></div>' +
@@ -7723,10 +7723,10 @@ if (typeof module !== 'undefined') module.exports = XW;
         var isXong = x.trang_thai === 'da_xu_ly';
         var isDang = x.trang_thai === 'dang_xu_ly';
         var isTc = x.trang_thai === 'tu_choi';
-        var stCls = isXong ? 'background:#eaf5ec;color:#2f7d4f' : isTc ? 'background:#f1f5f9;color:#475569' : isDang ? 'background:#fdf3e5;color:#c2740e' : 'background:#fdeceb;color:#d93025';
+        var stCls = isXong ? 'background:var(--pri-soft,#eaf5ec);color:var(--pri-ink,#2f7d4f)' : isTc ? 'background:var(--surface-3,#f1f5f9);color:var(--muted,#475569)' : isDang ? 'background:var(--dom-soft,#fdf3e5);color:var(--dom-ink,#c2740e)' : 'background:var(--danger-soft,#fdeceb);color:var(--danger,#d93025)';
         var stTxt = isXong ? '✓ Đã xử lý' : isTc ? '✕ Từ chối' : isDang ? '⚡ Đang xử lý' : '● Mới (Chưa xử lý)';
 
-        var typeCls = x.loai === 'Báo lỗi' ? 'background:#fee2e2;color:#991b1b' : x.loai === 'Thắc mắc quy chế' ? 'background:#fef3c7;color:#92400e' : 'background:#e0f2fe;color:#075985';
+        var typeCls = x.loai === 'Báo lỗi' ? 'background:var(--danger-soft,#fee2e2);color:var(--danger,#991b1b)' : x.loai === 'Thắc mắc quy chế' ? 'background:var(--warn-soft,#fef3c7);color:var(--warn,#92400e)' : 'background:var(--info-soft,#e0f2fe);color:var(--info,#075985)';
 
         var taoStr = fmtTime(x.tao);
         var tiepNhanStr = fmtTime(x.tiep_nhan_luc);
@@ -7748,7 +7748,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         var logList = [];
         try { logList = JSON.parse(x.nhat_ky || '[]'); } catch (e) { logList = []; }
 
-        h += '<div class="card card-pad" style="border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:16px;background:var(--card-bg,#fff);box-shadow:0 1px 3px rgba(0,0,0,0.03)">' +
+        h += '<div class="card card-pad" style="border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:16px;background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.03)">' +
           // Header phản hồi
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
             '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
@@ -7764,7 +7764,7 @@ if (typeof module !== 'undefined') module.exports = XW;
           '</div>' +
 
           // Nội dung phản hồi
-          '<div style="font-size:14px;line-height:1.6;white-space:pre-wrap;background:var(--bg,#f8fafc);padding:12px 14px;border-radius:8px;border:1px solid var(--border,#e2e8f0);margin-bottom:10px;color:var(--tx,#0f172a)">' +
+          '<div style="font-size:14px;line-height:1.6;white-space:pre-wrap;background:var(--surface-2,#f8fafc);padding:12px 14px;border-radius:8px;border:1px solid var(--line,#e2e8f0);margin-bottom:10px;color:var(--ink)">' +
             esc(x.noi_dung || '') +
           '</div>' +
 
@@ -7783,10 +7783,10 @@ if (typeof module !== 'undefined') module.exports = XW;
           '</div>' +
 
           // Khối TIMELINE & LOG THỜI ĐIỂM XỬ LÝ
-          '<div style="background:var(--bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:12.5px">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;border-bottom:1px dashed var(--border,#e2e8f0);padding-bottom:6px">' +
+          '<div style="background:var(--surface-2,#f8fafc);border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:12.5px;color:var(--ink)">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;border-bottom:1px dashed var(--line,#e2e8f0);padding-bottom:6px">' +
               '<div style="display:flex;align-items:center;gap:8px">' +
-                '<b style="color:var(--tx,#0f172a)">⏱️ Tiến độ & Thời điểm xử lý:</b>' +
+                '<b style="color:var(--ink)">⏱️ Tiến độ & Thời điểm xử lý:</b>' +
                 '<span class="' + slaTagCls + '" style="font-weight:600;font-size:11.5px">' + slaText + '</span>' +
               '</div>' +
               (logList.length > 0 ? '<button type="button" class="btn btn-sm btn-ghost" data-toggle-log="' + x.id + '" style="font-size:11.5px;padding:2px 8px">📋 Chi tiết nhật ký (' + logList.length + ')</button>' : '') +
@@ -7795,51 +7795,51 @@ if (typeof module !== 'undefined') module.exports = XW;
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">' +
               // Mốc 1: Ghi nhận
               '<div style="display:flex;gap:8px;align-items:flex-start">' +
-                '<div style="background:#e0f2fe;color:#0284c7;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">1</div>' +
+                '<div style="background:var(--info-soft,#e0f2fe);color:var(--info,#0284c7);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">1</div>' +
                 '<div>' +
-                  '<div style="font-weight:700;color:var(--tx,#0f172a)">Ghi nhận lúc</div>' +
-                  '<div style="font-family:monospace;font-size:12px;color:var(--tx,#1e293b);margin:1px 0">' + taoStr + '</div>' +
+                  '<div style="font-weight:700;color:var(--ink)">Ghi nhận lúc</div>' +
+                  '<div style="font-family:monospace;font-size:12px;color:var(--ink-2);margin:1px 0">' + taoStr + '</div>' +
                   '<div class="muted" style="font-size:11px">Người gửi: <b>' + esc(x.ten || 'Người dùng') + '</b>' + (x.ma ? ' (' + esc(x.ma) + ')' : '') + '</div>' +
                 '</div>' +
               '</div>' +
 
               // Mốc 2: Tiếp nhận
               '<div style="display:flex;gap:8px;align-items:flex-start">' +
-                '<div style="background:' + (x.tiep_nhan_luc ? '#fef3c7;color:#d97706' : '#f1f5f9;color:#94a3b8') + ';width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">2</div>' +
+                '<div style="background:' + (x.tiep_nhan_luc ? 'var(--dom-soft,#fef3c7);color:var(--dom-ink,#d97706)' : 'var(--surface-3,#f1f5f9);color:var(--muted,#94a3b8)') + ';width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">2</div>' +
                 '<div>' +
-                  '<div style="font-weight:700;color:' + (x.tiep_nhan_luc ? 'var(--tx,#0f172a)' : 'var(--muted,#94a3b8)') + '">Tiếp nhận lúc</div>' +
-                  '<div style="font-family:monospace;font-size:12px;color:' + (x.tiep_nhan_luc ? 'var(--tx,#1e293b)' : 'var(--muted,#94a3b8)') + ';margin:1px 0">' + (tiepNhanStr ? tiepNhanStr : '<i>(Chưa tiếp nhận)</i>') + '</div>' +
+                  '<div style="font-weight:700;color:' + (x.tiep_nhan_luc ? 'var(--ink)' : 'var(--muted)') + '">Tiếp nhận lúc</div>' +
+                  '<div style="font-family:monospace;font-size:12px;color:' + (x.tiep_nhan_luc ? 'var(--ink-2)' : 'var(--muted)') + ';margin:1px 0">' + (tiepNhanStr ? tiepNhanStr : '<i>(Chưa tiếp nhận)</i>') + '</div>' +
                   '<div class="muted" style="font-size:11px">' + (x.tiep_nhan_luc ? 'Bởi: <b>' + esc(x.nguoi_xu_ly || 'Quản trị viên') + '</b>' : 'Chờ phân công') + '</div>' +
                 '</div>' +
               '</div>' +
 
               // Mốc 3: Hoàn thành
               '<div style="display:flex;gap:8px;align-items:flex-start">' +
-                '<div style="background:' + (x.xu_ly_luc ? '#dcfce7;color:#16a34a' : '#f1f5f9;color:#94a3b8') + ';width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">3</div>' +
+                '<div style="background:' + (x.xu_ly_luc ? 'var(--pri-soft,#dcfce7);color:var(--pri-ink,#16a34a)' : 'var(--surface-3,#f1f5f9);color:var(--muted,#94a3b8)') + ';width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">3</div>' +
                 '<div>' +
-                  '<div style="font-weight:700;color:' + (x.xu_ly_luc ? '#16a34a' : 'var(--muted,#94a3b8)') + '">Xử lý xong lúc</div>' +
-                  '<div style="font-family:monospace;font-size:12px;color:' + (x.xu_ly_luc ? '#16a34a' : 'var(--muted,#94a3b8)') + ';margin:1px 0">' + (xuLyStr ? xuLyStr : '<i>(Chưa xong)</i>') + '</div>' +
+                  '<div style="font-weight:700;color:' + (x.xu_ly_luc ? 'var(--pri-ink,#16a34a)' : 'var(--muted)') + '">Xử lý xong lúc</div>' +
+                  '<div style="font-family:monospace;font-size:12px;color:' + (x.xu_ly_luc ? 'var(--pri-ink,#16a34a)' : 'var(--muted)') + ';margin:1px 0">' + (xuLyStr ? xuLyStr : '<i>(Chưa xong)</i>') + '</div>' +
                   '<div class="muted" style="font-size:11px">' + (x.xu_ly_luc ? 'Xong bởi: <b>' + esc(x.nguoi_xu_ly || 'Quản trị viên') + '</b>' : 'Đang xử lý') + '</div>' +
                 '</div>' +
               '</div>' +
             '</div>' +
 
             // Chi tiết nhat_ky khi bấm mở rộng
-            (logList.length > 0 ? '<div id="log-detail-' + x.id + '" style="display:none;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border,#e2e8f0)"><div style="font-weight:600;font-size:11px;color:var(--dim,#64748b);margin-bottom:6px">LỊCH SỬ THAO TÁC:</div>' + logList.map(function (lg) {
-              return '<div style="font-size:11.5px;padding:3px 0;display:flex;gap:8px;align-items:baseline"><span style="font-family:monospace;color:var(--dim,#64748b);font-size:11px">' + fmtTime(lg.at) + '</span><b style="color:var(--tx,#0f172a)">' + esc(lg.who || 'Hệ thống') + ':</b><span>' + esc(lg.act || '') + '</span></div>';
+            (logList.length > 0 ? '<div id="log-detail-' + x.id + '" style="display:none;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#e2e8f0)"><div style="font-weight:600;font-size:11px;color:var(--muted);margin-bottom:6px">LỊCH SỬ THAO TÁC:</div>' + logList.map(function (lg) {
+              return '<div style="font-size:11.5px;padding:3px 0;display:flex;gap:8px;align-items:baseline"><span style="font-family:monospace;color:var(--muted);font-size:11px">' + fmtTime(lg.at) + '</span><b style="color:var(--ink)">' + esc(lg.who || 'Hệ thống') + ':</b><span>' + esc(lg.act || '') + '</span></div>';
             }).join('') + '</div>' : '') +
           '</div>' +
 
           // Trả lời nhân viên (gửi thông báo) + ghi chú nội bộ
-          '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border,#e2e8f0);display:flex;gap:8px;align-items:flex-start">' +
-            '<small style="font-weight:600;min-width:90px;color:var(--ac,#c2410c)">Trả lời nhân viên:</small>' +
-            '<textarea class="input" id="gopy-reply-' + x.id + '" rows="2" maxlength="2000" placeholder="Nhập câu trả lời – nhân viên sẽ nhận thông báo và đọc được nội dung này" style="font-size:13px;flex:1;resize:vertical">' + esc(x.tra_loi || '') + '</textarea>' +
+          '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line,#e2e8f0);display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start">' +
+            '<small style="font-weight:600;min-width:90px;color:var(--pri-ink,#c2410c)">Trả lời nhân viên:</small>' +
+            '<textarea class="input" id="gopy-reply-' + x.id + '" rows="2" maxlength="2000" placeholder="Nhập câu trả lời – nhân viên sẽ nhận thông báo và đọc được nội dung này" style="font-size:13px;flex:1;min-width:200px;resize:vertical">' + esc(x.tra_loi || '') + '</textarea>' +
             '<button type="button" class="btn btn-sm btn-pri" data-gopy-reply="' + x.id + '">Gửi trả lời</button>' +
           '</div>' +
-          (x.tra_loi_luc ? '<div class="muted" style="font-size:11px;margin:2px 0 0 98px">Đã gửi trả lời lúc ' + fmtTime(x.tra_loi_luc) + '</div>' : '') +
-          '<div style="margin-top:8px;display:flex;gap:8px;align-items:center">' +
-            '<small style="font-weight:600;min-width:90px;color:var(--dim,#64748b)">Ghi chú nội bộ:</small>' +
-            '<input class="input" id="gopy-note-' + x.id + '" value="' + esc(x.ghi_chu || '') + '" placeholder="Chỉ admin thấy, KHÔNG gửi cho nhân viên (VD: Đã gọi điện hỗ trợ...)" style="font-size:13px;flex:1">' +
+          (x.tra_loi_luc ? '<div class="muted" style="font-size:11px;margin:2px 0 0 0">Đã gửi trả lời lúc ' + fmtTime(x.tra_loi_luc) + '</div>' : '') +
+          '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+            '<small style="font-weight:600;min-width:90px;color:var(--muted)">Ghi chú nội bộ:</small>' +
+            '<input class="input" id="gopy-note-' + x.id + '" value="' + esc(x.ghi_chu || '') + '" placeholder="Chỉ admin thấy, KHÔNG gửi cho nhân viên (VD: Đã gọi điện hỗ trợ...)" style="font-size:13px;flex:1;min-width:200px">' +
             '<button type="button" class="btn btn-sm" data-gopy-save-note="' + x.id + '">Lưu ghi chú</button>' +
           '</div>' +
         '</div>';
@@ -26079,7 +26079,7 @@ if (f.view === 'cv') {
     return (V.sig === sig ? Promise.resolve() : call('vb', meta).then(function () { V.sig = sig; }))
       .then(function () { return call('vb-ids?cty=' + encodeURIComponent(cty)); })
       .then(function (j) {
-        var have = {}; (j.ids || []).forEach(function (x) { have[x] = 1; }); var live = {}, todo = items.filter(function (it) { live[it.id] = 1; return !have[it.id]; }), gone = Object.keys(have).filter(function (x) { return !live[x] && x.indexOf('mau-') !== 0; }), n = 0;
+        var have = {}; (j.ids || []).forEach(function (x) { have[x] = 1; }); var live = {}, todo = items.filter(function (it) { live[it.id] = 1; return !have[it.id]; }), gone = Object.keys(have).filter(function (x) { return !live[x] && x.indexOf('mau-') !== 0 && x.indexOf('tbf-') !== 0; }), n = 0;
         var chain = gone.length ? call('vb-xoa', { ids: gone }) : Promise.resolve();
         todo.forEach(function (it) { chain = chain.then(it.get).then(function (b) { if (!b) return; return vbB64(b).then(function (s) { var P = 700000, parts = Math.ceil(s.length / P) || 1, c2 = Promise.resolve();
           for (var i = 0; i < parts; i++) (function (i) { c2 = c2.then(function () { return call('vb-file', { id: it.id, cty: cty, i: i, n: parts, ten: it.ten, loai: it.loai, size: b.size, data: s.slice(i * P, (i + 1) * P) }); }); })(i);
@@ -26329,7 +26329,7 @@ if (f.view === 'cv') {
       '<div class="field" style="margin-top:10px"><label>Ảnh kèm theo <small class="faint">(1 ảnh · chọn ảnh rồi cắt khung)</small></label><div id="tbImg" class="tb-img"></div><span class="link-row" style="gap:8px"><label class="btn btn-sm">' + ic('nhap', 14) + '<span id="tbFT">Tải ảnh lên</span><input type="file" id="tbF" accept="image/*" hidden></label><button type="button" class="btn btn-sm" id="tbRe" hidden>Cắt lại khung</button></span></div>' +
       '<div class="field" style="margin-top:12px"><label>File văn bản / tài liệu kèm theo <small class="faint">(tùy chọn · tự hiện nút Xem tài liệu trên app)</small></label>' +
         '<div class="tb-att"><select class="input" id="tbDocSel">' + optHtml + '</select><label class="btn btn-sm">' + ic('nhap', 14) + '<span id="tbDocUpT">Hoặc tải file mới</span><input type="file" id="tbDocF" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" hidden></label></div>' +
-        '<div id="tbDocInfo"></div></div>' +
+        '<div id="tbDocInfo"></div><div id="tbDocKhoW" hidden style="margin-top:8px"><label class="tl-ro"><input type="checkbox" id="tbDocKho"><span>Đồng thời lưu vào <b>Kho văn bản chung</b> <small class="faint">(mọi nhân viên công ty đều xem được)</small></span></label><p id="tbDocKhoWarn" class="faint" hidden style="font-size:12px;color:#b45309;margin:4px 0 0">Lưu ý: bạn đang gửi thông báo theo phạm vi riêng, nhưng nếu bật mục này thì toàn công ty vẫn sẽ thấy tài liệu trong Kho văn bản chung.</p></div></div>' +
       '<div class="field" style="margin-top:12px"><label>Gửi tới</label>' + vbScopeHtml(u, 'tb') + '</div>' +
       '<label class="tl-ro" style="margin-top:12px"><input type="checkbox" id="tbPop"><span>Hiện dạng <b>popup</b> khi nhân viên mở app (đến khi bấm Đã xem)</span></label>' +
       '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Thông báo hiện ở chuông góc trên bên phải app nhân viên và gửi thông báo đẩy tới điện thoại đã bật thông báo.</p>' +
@@ -26353,17 +26353,22 @@ if (f.view === 'cv') {
       var di = $('#tbDocInfo');
       if (di) {
         if (upFile) {
-          di.innerHTML = '<span class="tb-att-chip"><b>' + esc(upFile.name) + '</b> <small class="faint">' + vbSize(upFile.size) + ' · tự lưu vào Kho văn bản chung</small><button type="button" id="tbDocX" aria-label="Bỏ file">×</button></span>';
+          var saveKho = $('#tbDocKho') && $('#tbDocKho').checked;
+          di.innerHTML = '<span class="tb-att-chip"><b>' + esc(upFile.name) + '</b> <small class="faint">' + vbSize(upFile.size) + (saveKho ? ' · lưu vào Kho văn bản chung' : ' · đính kèm riêng cho thông báo này (chỉ người nhận xem được)') + '</small><button type="button" id="tbDocX" aria-label="Bỏ file">×</button></span>';
           $('#tbDocUpT').textContent = 'Đổi file khác';
-          $('#tbDocX').onclick = function () { upFile = null; pv(); };
+          $('#tbDocX').onclick = function () { upFile = null; if ($('#tbDocKho')) $('#tbDocKho').checked = false; pv(); };
+          if ($('#tbDocKhoW')) $('#tbDocKhoW').hidden = false;
+          if ($('#tbDocKhoWarn')) $('#tbDocKhoWarn').hidden = !(saveKho && !sc.read().all);
         } else if ($('#tbDocSel') && $('#tbDocSel').value) {
           var V = vbOf(u), dd = V.ds.filter(function (z) { return z.id === $('#tbDocSel').value; })[0];
           di.innerHTML = dd ? '<span class="tb-att-chip">Đính kèm: <b>' + esc(dd.ten) + '</b>' + (dd.file ? ' <small class="faint">(' + esc(dd.file.name) + ')</small>' : '') + '<button type="button" id="tbDocX" aria-label="Bỏ đính kèm">×</button></span>' : '';
           $('#tbDocUpT').textContent = 'Hoặc tải file mới';
           var dx = $('#tbDocX'); if (dx) dx.onclick = function () { $('#tbDocSel').value = ''; pv(); };
+          if ($('#tbDocKhoW')) $('#tbDocKhoW').hidden = true;
         } else {
           di.innerHTML = '';
           $('#tbDocUpT').textContent = 'Hoặc tải file mới';
+          if ($('#tbDocKhoW')) $('#tbDocKhoW').hidden = true;
         }
       }
     }
@@ -26376,16 +26381,18 @@ if (f.view === 'cv') {
       if (fl.size > 10 * 1024 * 1024) { toast('File quá 10 MB', 'err', 'Nén PDF hoặc tách nhỏ rồi chọn lại.'); return; }
       upFile = fl; $('#tbDocSel').value = ''; pv();
     });
+    if ($('#tbDocKho')) $('#tbDocKho').addEventListener('change', pv);
+    $('[data-scope="tb"]').addEventListener('click', function () { setTimeout(pv, 0); });
     $('#tbRe').onclick = function () { if (src) crop(src); };
-    $('#tbClr').onclick = function () { $('#tbT').value = ''; $('#tbN').value = ''; $('#tbDocSel').value = ''; img = null; src = null; upFile = null; pv(); };
+    $('#tbClr').onclick = function () { $('#tbT').value = ''; $('#tbN').value = ''; $('#tbDocSel').value = ''; img = null; src = null; upFile = null; if ($('#tbDocKho')) $('#tbDocKho').checked = false; pv(); };
     $('#tbGo').onclick = function () {
       var t = $('#tbT').value.trim(), n = $('#tbN').value.trim(); if (!t) { toast('Nhập tiêu đề', 'err'); return; } if (!sc.ok()) return;
-      var selId = $('#tbDocSel').value, isDoc = !!(upFile || selId);
-      var o = { tieu_de: t, noi_dung: n, anh: img || '', popup: $('#tbPop').checked ? 1 : 0, den: sc.read(), loai: isDoc ? 'vb' : 'tb', ref: upFile ? '' : (selId || '') }, b = this;
+      var selId = $('#tbDocSel').value, isDoc = !!(upFile || selId), saveKho = !!(upFile && $('#tbDocKho') && $('#tbDocKho').checked);
+      var o = { tieu_de: t, noi_dung: n, anh: img || '', popup: $('#tbPop').checked ? 1 : 0, den: sc.read(), loai: upFile ? (saveKho ? 'vb' : 'tbf') : (selId ? 'vb' : 'tb'), ref: upFile ? '' : (selId || '') }, b = this;
       vbPreview(u, o, sc.n()).then(function (go) {
         if (!go) return; b.disabled = true;
         var prep;
-        if (upFile) {
+        if (upFile && saveKho) {
           var V = vbOf(u), kid = khoId(), grp = (V.nhom || []).filter(function (g) { return /thông báo/i.test(g); })[0] || (V.nhom && V.nhom[0]) || 'Thông báo chung';
           if (V.nhom && V.nhom.indexOf(grp) < 0) V.nhom.push(grp);
           var ndoc = { id: 'vb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ver: 1, ten: t, nhom: grp, so: '', ngay: refDate(), hl: refDate(), het: '', tt: 'Đang hiệu lực', mota: n.slice(0, 3000), file: { kid: kid, name: upFile.name, type: upFile.type || 'application/octet-stream', size: upFile.size }, at: nowVn(), nguoi: typeof ccUser === 'function' ? ccUser() : '' };
@@ -26393,6 +26400,15 @@ if (f.view === 'cv') {
           prep = khoPut({ id: kid, u: u.id, nv: '', kho: 'vb', ref: 'vb', name: upFile.name, type: upFile.type || 'application/octet-stream', size: upFile.size, at: new Date().toISOString().slice(0, 16), blob: upFile }).then(function () {
             V.ds.push(ndoc); vbSave(u, 'thêm ' + ndoc.ten); return vbPush(u);
           }).then(function () { o.ref = ndoc.id; ndoc.tbAt = nowVn(); });
+        } else if (upFile) {
+          var call = vbCall(u); if (!call) { b.disabled = false; toast('Chưa kết nối máy chủ chấm công', 'err', 'Kết nối ở Chấm công → Chấm công Wi‑Fi để gửi file đính kèm.'); return; }
+          var tbfId = 'tbf-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          toast('Đang tải file đính kèm lên máy chủ…', 'info');
+          prep = vbB64(upFile).then(function (s) {
+            var P = 700000, parts = Math.ceil(s.length / P) || 1, c2 = Promise.resolve();
+            for (var i = 0; i < parts; i++) (function (i) { c2 = c2.then(function () { return call('vb-file', { id: tbfId, cty: vbCty(u), i: i, n: parts, ten: upFile.name, loai: upFile.type || 'application/octet-stream', size: upFile.size, data: s.slice(i * P, (i + 1) * P) }); }); })(i);
+            return c2;
+          }).then(function () { o.ref = tbfId; });
         } else {
           prep = Promise.resolve();
         }
@@ -26413,7 +26429,7 @@ if (f.view === 'cv') {
     VB_TB_ST[u.id] = st;
     function draw() {
       A.innerHTML = table('vb-tb', [{ t: 'Gửi lúc', f: function (x) { return x.at; }, cls: 'nowrap' }, { t: 'Tiêu đề', f: function (x) { return x.tieu_de; }, h: function (x) { return '<b style="white-space:normal' + (x.thu_hoi || st[x.id] === null ? ';opacity:.65;text-decoration:line-through' : '') + '">' + esc(x.tieu_de) + '</b>' + (x.noi_dung ? '<small class="faint" style="display:block;white-space:normal;max-width:420px">' + esc(String(x.noi_dung).replace(/\s+/g, ' ').slice(0, 120)) + (String(x.noi_dung).length > 120 ? '…' : '') + '</small>' : ''); } },
-        { t: 'Loại', f: function (x) { return (x.loai === 'vb' ? 'Tài liệu' : 'Thông báo') + (x.thu_hoi || st[x.id] === null ? ' (Đã thu hồi)' : ''); }, h: function (x) { return '<span class="tag ' + (x.loai === 'vb' ? 'tag-info' : 'tag-mute') + '">' + (x.loai === 'vb' ? 'Tài liệu' : 'Thông báo') + '</span>' + (x.popup ? ' <span class="tag tag-warn">Popup</span>' : '') + (x.thu_hoi || st[x.id] === null ? ' <span class="tag tag-bad">Đã thu hồi</span>' : '') + (x.co_anh ? ' <small class="faint">· có ảnh</small>' : ''); } },
+        { t: 'Loại', f: function (x) { return (x.loai === 'vb' || x.loai === 'tbf' ? 'Tài liệu' : 'Thông báo') + (x.thu_hoi || st[x.id] === null ? ' (Đã thu hồi)' : ''); }, h: function (x) { return '<span class="tag ' + (x.loai === 'vb' || x.loai === 'tbf' ? 'tag-info' : 'tag-mute') + '">' + (x.loai === 'vb' ? 'Tài liệu' : x.loai === 'tbf' ? 'Đính kèm riêng' : 'Thông báo') + '</span>' + (x.popup ? ' <span class="tag tag-warn">Popup</span>' : '') + (x.thu_hoi || st[x.id] === null ? ' <span class="tag tag-bad">Đã thu hồi</span>' : '') + (x.co_anh ? ' <small class="faint">· có ảnh</small>' : ''); } },
         { t: 'Gửi tới', f: function (x) { var d = x.den || {}; return d.all ? 'Toàn công ty' : d.pb ? 'Phòng ban: ' + d.pb.join(', ') : (d.ma || []).length + ' nhân sự'; } },
         { t: 'Đã đọc', f: function (x) { var s = st[x.id]; return s ? s.doc : (x.doc_cu != null ? x.doc_cu : ''); }, h: function (x) { var s = st[x.id]; if (s) return '<b>' + s.doc + '</b>/' + s.n + ' <small class="faint">(' + (s.n ? Math.round(s.doc * 100 / s.n) : 0) + '%)</small>'; if (x.thu_hoi || s === null) return x.doc_cu != null ? '<b>' + x.doc_cu + '</b>/' + (x.n_cu != null ? x.n_cu : (x.n || 0)) + ' <small class="faint">(trước thu hồi)</small>' : '<small class="faint">–</small>'; return call ? '<small class="faint">…</small>' : '<small class="faint">–</small>'; }, r: 1 },
         { t: 'Người gửi', f: function (x) { return x.nguoi || ''; } },

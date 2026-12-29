@@ -3685,8 +3685,8 @@ function nvBind(st, X) {
     } else {
       b += '<div class="tb-list">' + L.map(function (x) {
         var isNv = x.nhom === 'nv';
-        var icClass = isNv ? ('ic ' + (x.status || 'don')) : ('ic' + (x.loai === 'vb' ? ' vb' : x.loai === 'bc' ? ' bc' : ' inf'));
-        var icIcon = isNv ? (x.status === 'ok' ? ni('check', 18) : x.status === 'err' ? ni('x', 18) : x.loai === 'luong' ? ni('luong', 18) : ni('don', 18)) : (x.loai === 'vb' ? ni('doc', 18) : x.loai === 'bc' ? ni('cong', 18) : ni('bell', 18));
+        var icClass = isNv ? ('ic ' + (x.status || 'don')) : ('ic' + (x.loai === 'vb' || x.loai === 'tbf' ? ' vb' : x.loai === 'bc' ? ' bc' : ' inf'));
+        var icIcon = isNv ? (x.status === 'ok' ? ni('check', 18) : x.status === 'err' ? ni('x', 18) : x.loai === 'luong' ? ni('luong', 18) : ni('don', 18)) : (x.loai === 'vb' || x.loai === 'tbf' ? ni('doc', 18) : x.loai === 'bc' ? ni('cong', 18) : ni('bell', 18));
         var tagH = isNv ? '<span class="tag-nhom nv">Xét duyệt</span>' : '<span class="tag-nhom cty">Công ty</span>';
         var attr = isNv ? 'data-tbnv="' + esc(x.id) + '"' : 'data-tbo="' + esc(x.id) + '"';
         var snippet = String(x.noi_dung || '').replace(/\s+/g, ' ');
@@ -3837,9 +3837,10 @@ function nvBind(st, X) {
       return;
     }
     var d = x.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === x.ref; })[0];
-    var xLnk = !(d && d.fid) ? tbFirstUrl(x.noi_dung) : '';
+    var fid = (d && d.fid) || (x.loai === 'tbf' ? x.ref : '');
+    var xLnk = !fid ? tbFirstUrl(x.noi_dung) : '';
     openSheet('Chi tiết thông báo', '<div class="tb-dt">' + (x.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(x.id) + '" alt="Ảnh kèm thông báo">' : '') + '<h3>' + esc(x.tieu_de) + '</h3><p class="meta">' + fDate(x.at) + ' ' + fTime(x.at) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</p><p class="nd">' + tbLinkify(x.noi_dung || '') + '</p>' +
-      (d && d.fid ? '<a class="btn pri full" href="/api/vb-file?id=' + encodeURIComponent(d.fid) + '" target="_blank" rel="noopener">' + ni('doc', 16) + 'Xem tài liệu</a>' : xLnk ? '<a class="btn pri full" href="' + esc(xLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '') + '<div class="nvx-2" style="margin-top:12px"><button type="button" class="btn" id="tb-back">← Tất cả thông báo</button><button type="button" class="btn" id="tb-del">Xóa thông báo</button></div></div>', 'is-tb');
+      (fid ? '<a class="btn pri full" href="/api/vb-file?id=' + encodeURIComponent(fid) + '" target="_blank" rel="noopener">' + ni('doc', 16) + 'Xem tài liệu</a>' : xLnk ? '<a class="btn pri full" href="' + esc(xLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a>' : '') + '<div class="nvx-2" style="margin-top:12px"><button type="button" class="btn" id="tb-back">← Tất cả thông báo</button><button type="button" class="btn" id="tb-del">Xóa thông báo</button></div></div>', 'is-tb');
     $('#tb-back').onclick = function () { tbOpen(f); };
     $('#tb-del').onclick = function () { api('/api/tb', { id: x.id, xoa: 1 }); TBL = st.tb = TBL.filter(function (z) { return z !== x; }); tbBadge(); tbOpen(f); };
   }
@@ -3860,8 +3861,8 @@ function nvBind(st, X) {
   if (TB_OPEN) { var tid = TB_OPEN; TB_OPEN = ''; setTimeout(function () { tbShow(tid, ''); }, 50); }
   else { var popSeen = tbReadLocal(), popLater = []; try { popLater = JSON.parse(sessionStorage.getItem('nv-tbp-later') || '[]'); } catch (e) { popLater = []; }
     var pop = TBL.filter(function (x) { return x.popup && !x.doc_at && TB_SEEN.indexOf(x.id) < 0 && popSeen.indexOf(x.id) < 0 && popLater.indexOf(x.id) < 0; })[0]; // popup: 1 lần mỗi phiên cho tới khi bấm Đã xem
-    if (pop && !document.querySelector('.tbp')) { TB_SEEN.push(pop.id); var pd = pop.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === pop.ref; })[0], pLnk = !(pd && pd.fid) ? tbFirstUrl(pop.noi_dung) : '', ov = document.createElement('div'); ov.className = 'tbp'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-      ov.innerHTML = '<div class="tbp-c">' + (pop.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(pop.id) + '" alt="">' : '') + '<div class="tbp-b"><span class="tbp-k">' + ni('bell', 15) + 'Thông báo từ công ty</span><h3>' + esc(pop.tieu_de) + '</h3><p>' + tbLinkify(pop.noi_dung || '') + '</p></div>' + (pLnk ? '<div class="tbp-cta"><a class="btn" href="' + esc(pLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a></div>' : '') + '<div class="tbp-f">' + (pd && pd.fid ? '<a class="btn" href="/api/vb-file?id=' + encodeURIComponent(pd.fid) + '" target="_blank" rel="noopener">Xem tài liệu</a>' : '<button type="button" class="btn" data-tbp="sau">Để sau</button>') + '<button type="button" class="btn pri" data-tbp="ok">Đã xem</button></div></div>';
+    if (pop && !document.querySelector('.tbp')) { TB_SEEN.push(pop.id); var pd = pop.loai === 'vb' && st.vb && (st.vb.ds || []).filter(function (z) { return z.id === pop.ref; })[0], pfid = (pd && pd.fid) || (pop.loai === 'tbf' ? pop.ref : ''), pLnk = !pfid ? tbFirstUrl(pop.noi_dung) : '', ov = document.createElement('div'); ov.className = 'tbp'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<div class="tbp-c">' + (pop.co_anh ? '<img src="/api/tb-anh?id=' + encodeURIComponent(pop.id) + '" alt="">' : '') + '<div class="tbp-b"><span class="tbp-k">' + ni('bell', 15) + 'Thông báo từ công ty</span><h3>' + esc(pop.tieu_de) + '</h3><p>' + tbLinkify(pop.noi_dung || '') + '</p></div>' + (pLnk ? '<div class="tbp-cta"><a class="btn" href="' + esc(pLnk) + '" target="_blank" rel="noopener noreferrer">Truy cập Link ↗</a></div>' : '') + '<div class="tbp-f">' + (pfid ? '<a class="btn" href="/api/vb-file?id=' + encodeURIComponent(pfid) + '" target="_blank" rel="noopener">Xem tài liệu</a>' : '<button type="button" class="btn" data-tbp="sau">Để sau</button>') + '<button type="button" class="btn pri" data-tbp="ok">Đã xem</button></div></div>';
       document.body.appendChild(ov); ov.querySelectorAll('[data-tbp]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('data-tbp') === 'ok') { tbDoc(pop); tbBadge(); } else { try { if (popLater.indexOf(pop.id) < 0) { popLater.push(pop.id); sessionStorage.setItem('nv-tbp-later', JSON.stringify(popLater)); } } catch (e) {} } ov.remove(); }; }); var fb = ov.querySelector('[data-tbp="ok"]'); if (fb) fb.focus(); } }
   function closeSheet() { qrStop(); var lov = document.querySelector('.lk-ov'); if (lov) lov.remove(); sh.classList.remove('on', 'full', 'dt', 'is-tb'); setTimeout(function () { sh.hidden = true; }, 180); }
   window.closeSheet = closeSheet;
