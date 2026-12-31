@@ -1,18 +1,19 @@
 /* Desktop HRM sync API (/api/sync/*). */
 import {
   VER, VN, MA_RE, CORS, jc, bad, sha256, randHex, isoVN,
-  officeIPs, setCfg, qtKvText, later,
+  officeIPs, setCfg, qtKvText, later, b64ToBytes,
 } from './helpers.js';
 import { hashPin, qtUser, qtScope, qtLog, QT_SYNC_MODS, qtOf } from './auth.js';
 import {
-  GT_COLS, DK_COLS, gtSyncUpd, dkSyncUpd, lichPush, hoSoPush, dkList,
+  GT_COLS, DK_COLS, anhPut, anhDel, anhGetJson, gtAnhDelKeys, gtAnhDataUrl, gtSyncUpd, dkSyncUpd, lichPush, hoSoPush, dkList,
   buildNvMatchMaps, resolveNvMatch, insertMatchedPunches, rematchRejectedMay, baoBanGiao,
 } from './hr.js';
 import { tbDen, vbTbApi } from './notify.js';
 import { bcApi, checkLateWarning } from './cron.js';
 import { pushTo } from './push.js';
+import { hasR2, putMedia, deleteMedia, deleteMediaList } from '../modules/r2-media.js';
 
-export async function handleSyncApi({ req, url, p, db, cfg, body, now, ip, demo }) {
+export async function handleSyncApi({ req, env, url, p, db, cfg, body, now, ip, demo }) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const key = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
     // 13/11/2026: phần mềm mở từ chính máy chủ này (/quan-tri) dùng phiên đăng nhập của người có quyền quản trị thay cho Mã kết nối
@@ -212,7 +213,9 @@ export async function handleSyncApi({ req, url, p, db, cfg, body, now, ip, demo 
         tom = [t, x.ma, x.loai || x.kieu || '', x.tu || x.ngay || '', x.den || '', x.trang_thai || '', x.ly_do || ''].join(' · ');
         await db.prepare('DELETE FROM ' + t + ' WHERE so = ?').bind(so).run(); n++;
       }
+      const gtKeys = await gtAnhDelKeys(db, so);
       await db.batch([db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(so), db.prepare('DELETE FROM an_don WHERE so = ?').bind(so)]);
+      await deleteMediaList(env, gtKeys);
       await qtLog(db, LU, 'xóa hẳn đơn', so, n ? tom : 'không có trên máy chủ');
       return jc({ ok: true, n });
     }
@@ -220,11 +223,11 @@ export async function handleSyncApi({ req, url, p, db, cfg, body, now, ip, demo 
       const tu = String(url.searchParams.get('tu') || '2000-01-01');
       return jc({ ok: true, list: (await db.prepare('SELECT * FROM don WHERE den >= ? ORDER BY tao').bind(tu).all()).results });
     }
-    { const vt = await vbTbApi(r, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11: kho thông tin chung + thông báo
+    { const vt = await vbTbApi(r, env, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11: kho thông tin chung + thông báo
     { const vt = await bcApi(r, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11 13:29: gửi báo cáo định kỳ
     if (r === 'xin-muon') return jc({ ok: true, list: (await db.prepare('SELECT * FROM xin_muon WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 16/11
     if (r === 'giai-trinh') return jc({ ok: true, list: (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 25/11/2026 1.0.5
-    if (r === 'gt-anh') { const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(String(url.searchParams.get('so') || ''), +url.searchParams.get('i') || 0).first(); return a ? jc({ ok: true, v: 'data:' + a.loai + ';base64,' + a.v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
+    if (r === 'gt-anh') { const v = await gtAnhDataUrl(env, db, String(url.searchParams.get('so') || ''), +url.searchParams.get('i') || 0); return v ? jc({ ok: true, v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
     if (r === 'gt-cap-nhat' && req.method === 'POST') return gtSyncUpd(db, cfg, url, req, body, now, null);
     if (r === 'don-khac') return jc({ ok: true, list: (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 25/11/2026 1.0.5
     if (r === 'dk-cap-nhat' && req.method === 'POST') return dkSyncUpd(db, cfg, url, req, body, now, null);
@@ -331,18 +334,41 @@ export async function handleSyncApi({ req, url, p, db, cfg, body, now, ip, demo 
     if (r === 'kho-ids') return jc({ ok: true, ids: (await db.prepare('SELECT id FROM kho_file').all()).results.map(x => x.id) });
     // 08/12/2026 1.0.10 (góp ý người dùng): ảnh đại diện đồng bộ 2 chiều với Phần mềm nhân sự – dùng chung bảng anh với app nhân viên (/api/anh-dai-dien)
     if (r === 'anh-ds') return jc({ ok: true, list: (await db.prepare('SELECT ma, at FROM anh').all()).results });
-    if (r === 'anh-lay') { const a = await db.prepare('SELECT data, at FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); return jc(a ? { ok: true, data: a.data, at: a.at } : { ok: false, loi: 'Không có ảnh' }); }
+    if (r === 'anh-lay') return jc(await anhGetJson(env, db, String(url.searchParams.get('ma') || '').toUpperCase()));
     if (r === 'anh-dat' && req.method === 'POST') {
       const ma = String(body.ma || '').toUpperCase(); if (!MA_RE.test(ma)) return jc({ ok: false, loi: 'Mã NV không hợp lệ' }, 400);
-      if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(ma).run(); return jc({ ok: true, at: 0 }); }
+      if (body.xoa) { await anhDel(env, db, ma); return jc({ ok: true, at: 0 }); }
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return jc({ ok: false, loi: 'Ảnh không hợp lệ hoặc quá lớn' }, 400);
-      await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(ma, m[1], now).run(); return jc({ ok: true, at: now });
+      await anhPut(env, db, ma, m[1], now); return jc({ ok: true, at: now });
     }
-    if (r === 'kho-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String); for (let i = 0; i < ids.length; i += 50) await db.batch(ids.slice(i, i + 50).map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id))); return jc({ ok: true, n: ids.length }); }
+    if (r === 'kho-xoa' && req.method === 'POST') {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String), delKeys = [];
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50);
+        if (hasR2(env)) {
+          ((await db.prepare('SELECT r2_key FROM kho_file WHERE r2_key IS NOT NULL AND id IN (' + chunk.map(() => '?').join(',') + ')').bind(...chunk).all()).results || []).forEach(x => { if (x.r2_key) delKeys.push(x.r2_key); });
+        }
+        await db.batch(chunk.map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id)));
+      }
+      await deleteMediaList(env, delKeys);
+      return jc({ ok: true, n: ids.length });
+    }
     if (r === 'kho-file' && req.method === 'POST') {
       const id = String(body.id || '').slice(0, 80), ma = String(body.ma || '').toUpperCase(), data = String(body.data || ''); if (!id || !MA_RE.test(ma) || !data) return jc({ ok: false, loi: 'Thiếu dữ liệu file' }, 400);
       if (data.length > 1700000) return jc({ ok: false, loi: 'File quá lớn (tối đa 1,2 MB)' }, 413);
-      await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, ten = excluded.ten, ref = excluded.ref, at = excluded.at').bind(id, ma, String(body.kho || '').slice(0, 10), String(body.ref || '').slice(0, 120), String(body.ten || 'file').slice(0, 160), String(body.loai || '').slice(0, 80), Math.round(data.length * 3 / 4), Date.now(), data).run();
+      const ten = String(body.ten || 'file').slice(0, 160), loai = String(body.loai || '').slice(0, 80), kho = String(body.kho || '').slice(0, 10), ref = String(body.ref || '').slice(0, 120);
+      const oldK = await db.prepare('SELECT r2_key FROM kho_file WHERE id = ?').bind(id).first();
+      if (hasR2(env)) {
+        let bytes; try { bytes = b64ToBytes(data); } catch (e) { return jc({ ok: false, loi: 'Dữ liệu file không hợp lệ' }, 400); }
+        const safeId = id.replace(/[^A-Za-z0-9._-]/g, '_');
+        const saved = await putMedia(env, 'kho/' + safeId + '/' + crypto.randomUUID(), bytes, loai || 'application/octet-stream');
+        try {
+          await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT(id) DO UPDATE SET data = NULL, r2_key = excluded.r2_key, ten = excluded.ten, ref = excluded.ref, loai = excluded.loai, size = excluded.size, at = excluded.at').bind(id, ma, kho, ref, ten, loai, bytes.length, Date.now(), saved.key).run();
+        } catch (e) { await deleteMedia(env, saved.key); throw e; }
+        if (oldK && oldK.r2_key && oldK.r2_key !== saved.key) await deleteMedia(env, oldK.r2_key);
+      } else {
+        await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET data = excluded.data, r2_key = NULL, ten = excluded.ten, ref = excluded.ref, loai = excluded.loai, size = excluded.size, at = excluded.at').bind(id, ma, kho, ref, ten, loai, Math.round(data.length * 3 / 4), Date.now(), data).run();
+      }
       return jc({ ok: true });
     }
     if (r === 'dk-ca') return jc({ ok: true, list: await dkList(db, String(url.searchParams.get('tu') || isoVN(now - 7 * 864e5)), null) });

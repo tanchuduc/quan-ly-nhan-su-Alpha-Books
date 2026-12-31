@@ -16,7 +16,7 @@ import {
   GT_COLS, DK_COLS, lichCfg, lichCodeOk, lichConf, caDowOk, cnClean,
   hsLite, hsOf, hnOfMa, dtOfMa, dtForApp, dtOpenCatalog, dtLearningPaths, dtScore, dtIsDone, dtPtsOf,
   anSet, anLoc, nguoiDuyet, duocDuyet, donChoDuyet, donThem, donBang, donXuLy, baoBanGiao,
-  xmCfgOf, caNgay, xmChoDuyet, gtCfgOf, gtChoDuyet, gtSet, gtAnhResp, bsChoDuyet,
+  xmCfgOf, caNgay, xmChoDuyet, gtCfgOf, gtChoDuyet, gtSet, gtAnhDelKeys, gtAnhResp, anhPut, anhDel, anhGetResp, bsChoDuyet,
   dkCfgOf, dkTen, dkMoney, dkChoDuyet, dkSet,
   xcAllow, xcUnitOf, xcLoad, xcLich, xcSave, xcLocked,
 } from './hr.js';
@@ -25,6 +25,7 @@ import { vapidKeys, pushTo } from './push.js';
 import { checkLateWarning } from './cron.js';
 import { tdCvType } from './recruitment.js';
 import { getPublicThemeConfig } from '../theme-config.js';
+import { hasR2, putMedia, getMediaResponse, deleteMediaList, extFromMime } from '../modules/r2-media.js';
 
 export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, demo, isSetup, sess }) {
   /* ----- GÓP Ý & BÁO LỖI NỘI BỘ (nhân viên & quản trị) ----- */
@@ -90,7 +91,7 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
   /* ----- 25/11/2026 (1.0.5): giải trình quên chấm công kèm ảnh ----- */
   if (p === '/api/giai-trinh' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
-    if (body.huy) { const r = await db.prepare("UPDATE giai_trinh SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ? AND ma = ? AND trang_thai = 'Chờ duyệt'").bind(now, String(body.huy), s.nv.ma).run(); if (!r.meta.changes) return bad('Chỉ hủy được giải trình đang chờ duyệt.'); await db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(String(body.huy)).run(); return json({ ok: true }); }
+    if (body.huy) { const r = await db.prepare("UPDATE giai_trinh SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ? AND ma = ? AND trang_thai = 'Chờ duyệt'").bind(now, String(body.huy), s.nv.ma).run(); if (!r.meta.changes) return bad('Chỉ hủy được giải trình đang chờ duyệt.'); const gtKeys = await gtAnhDelKeys(db, String(body.huy)); await db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(String(body.huy)).run(); await deleteMediaList(env, gtKeys); return json({ ok: true }); }
     const HS = await hsOf(db, s.nv.ma, demo), G = gtCfgOf(HS); if (!G.on) return bad('Công ty chưa dùng giải trình quên chấm trên app. Báo quản lý hoặc nhân sự để sửa công.');
     const ngay = String(body.ngay || ''), today = isoVN(now), okT = t => /^\d{2}:\d{2}$/.test(t) && hm2min(t) < 1440;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return bad('Chọn ngày quên chấm.');
@@ -133,12 +134,24 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
         if (Object.keys(ds).length >= mx) return bad('Công ty cho báo sai, bổ sung công tối đa ' + mx + ' ngày mỗi tháng – tháng ' + ym.slice(5) + '/' + ym.slice(0, 4) + ' bạn đã dùng hết. Trường hợp đặc biệt báo quản lý hoặc nhân sự để sửa trực tiếp.'); } }
     const A = Array.isArray(body.anh) ? body.anh.slice(0, 4) : [], anh = [];
     if (A.length > 3) return bad('Tối đa 3 ảnh.');
-    for (const a of A) { const m = /^data:image\/[\w+.-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(a || '')); if (!m) return bad('Ảnh không đọc được – chọn lại ảnh.'); const b = b64ToBytes(m[1]); if (b.length > 900 * 1024) return bad('Ảnh quá lớn (tối đa 900 KB sau khi nén) – chọn ảnh khác.'); const t = tdCvType(b); if (!/^image\/(jpeg|png|webp)$/.test(t || '')) return bad('Chỉ nhận ảnh JPG, PNG, WebP.'); anh.push({ t, v: m[1] }); }
+    for (const a of A) { const m = /^data:image\/[\w+.-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(a || '')); if (!m) return bad('Ảnh không đọc được – chọn lại ảnh.'); const b = b64ToBytes(m[1]); if (b.length > 900 * 1024) return bad('Ảnh quá lớn (tối đa 900 KB sau khi nén) – chọn ảnh khác.'); const t = tdCvType(b); if (!/^image\/(jpeg|png|webp)$/.test(t || '')) return bad('Chỉ nhận ảnh JPG, PNG, WebP.'); anh.push({ t, b, v: m[1] }); }
     if (G.anh && !anh.length) return bad('Công ty yêu cầu kèm ít nhất 1 ảnh minh chứng (ảnh camera, tin nhắn báo quản lý…).');
     const so = 'GT-' + today.replace(/-/g, '').slice(2) + '-' + randHex(2).toUpperCase(), BYd = await hsLite(db, demo), NDD = nguoiDuyet(BYd, s.nv.ma);
     const st = [db.prepare("INSERT INTO giai_trinh (so, ma, ngay, vao, ra, ly_do, anh, tao, trang_thai, nguoi_duyet, duyet_ma, cap_nhat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Chờ duyệt', ?, ?, ?)").bind(so, s.nv.ma, ngay, vao || null, ra || null, ly, anh.length, now, NDD.map(x => BYd[x].ten).join(', ') || (HS && HS.ql_ten) || '', NDD[0] || (HS && HS.ql) || null, now)];
-    anh.forEach((a, i) => st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v) VALUES (?, ?, ?, ?)').bind(so, i, a.t, a.v)));
-    await db.batch(st);
+    const freshGtKeys = [];
+    try {
+      for (let i = 0; i < anh.length; i++) {
+        const a = anh[i];
+        if (hasR2(env)) {
+          const saved = await putMedia(env, 'gt/' + so + '/' + i + '/' + crypto.randomUUID() + '.' + extFromMime(a.t), a.b, a.t);
+          freshGtKeys.push(saved.key);
+          st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v, r2_key) VALUES (?, ?, ?, NULL, ?)').bind(so, i, a.t, saved.key));
+        } else {
+          st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v, r2_key) VALUES (?, ?, ?, ?, NULL)').bind(so, i, a.t, a.v));
+        }
+      }
+      await db.batch(st);
+    } catch (e) { await deleteMediaList(env, freshGtKeys); throw e; }
     later(req, pushTo(db, cfg, url.origin, NDD.length ? NDD : [HS && HS.ql], { t: s.nv.ten + ' giải trình quên chấm', b: ngay.slice(8) + '/' + ngay.slice(5, 7) + ' · ' + [vao ? 'vào ' + vao : '', ra ? 'ra ' + ra : ''].filter(Boolean).join(', ') + (anh.length ? ' · ' + anh.length + ' ảnh' : '') + ' · ' + ly, u: '/?tab=don', tag: so }));
     return json({ ok: true, so });
   }
@@ -189,7 +202,7 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
     const s = await session(db, req, 'nv'); let ok = !!(s && (s.nv.ma === g.ma || duocDuyet(await hsLite(db, demo), s.nv.ma, g)));
     if (!ok && !demo) { const U = await qtUser(db, req); if (U) { const QS = await qtScope(db, U); ok = !QS.none; } }
     if (!ok) return bad('Không có quyền xem ảnh này.', 403);
-    return gtAnhResp(db, so, i);
+    return gtAnhResp(env, db, so, i);
   }
   /* ----- 16/11/2026: đơn xin đi muộn / về sớm ----- */
   if (p === '/api/xin-muon' && req.method === 'POST') {
@@ -234,11 +247,16 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
       const H = { cty, pb: (HS && HS.pb) || s.nv.pb || '' };
       if (!tbs.some(t => tbHop(t, s.nv.ma, H))) return bad('Không tìm thấy tài liệu.', 404);
     }
-    return (await vbFileResp(db, id, url.searchParams.get('tai') === '1')) || bad('Tài liệu đang được tải lên, thử lại sau.', 404);
+    return (await vbFileResp(env, db, id, url.searchParams.get('tai') === '1')) || bad('Tài liệu đang được tải lên, thử lại sau.', 404);
   }
   if (p === '/api/tb-anh') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết.', 401);
-    const t = await db.prepare('SELECT anh FROM tb WHERE id = ?').bind(String(url.searchParams.get('id') || '')).first(); if (!t || !t.anh) return bad('Không có ảnh', 404);
+    const t = await db.prepare('SELECT anh, r2_key FROM tb WHERE id = ?').bind(String(url.searchParams.get('id') || '')).first(); if (!t) return bad('Không có ảnh', 404);
+    if (t.r2_key) {
+      const resp = await getMediaResponse(env, t.r2_key, { cacheControl: 'private, max-age=86400', csp: "default-src 'none'; sandbox" });
+      if (resp) return resp;
+    }
+    if (!t.anh) return bad('Không có ảnh', 404);
     const m = /^data:(image\/[\w+.-]+);base64,(.*)$/.exec(t.anh); if (!m) return bad('Không có ảnh', 404); return new Response(b64ToBytes(m[2]), { headers: { 'content-type': /^image\/(png|jpeg|webp|gif)$/.test(m[1]) ? m[1] : 'application/octet-stream', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
   }
   if (p === '/api/bc') { // 16/11: nội dung báo cáo định kỳ – chỉ người nhận
@@ -254,7 +272,7 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
     const fold = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
     const q = fold(url.searchParams.get('q')).trim(), w = q ? q.split(/\s+/) : [], trang = Math.max(0, parseInt(url.searchParams.get('trang'), 10) || 0), N = 30;
     const doc = {}; (await db.prepare('SELECT id, doc_at FROM tb_doc WHERE ma = ?').bind(ma).all()).results.forEach(r => { doc[r.id] = r.doc_at; });
-    const L = (await db.prepare("SELECT id, cty, tieu_de, noi_dung, anh IS NOT NULL AS co_anh, den, nguoi, at FROM tb WHERE loai = 'tb' ORDER BY at DESC LIMIT 3000").all()).results
+    const L = (await db.prepare("SELECT id, cty, tieu_de, noi_dung, (anh IS NOT NULL OR r2_key IS NOT NULL) AS co_anh, den, nguoi, at FROM tb WHERE loai = 'tb' ORDER BY at DESC LIMIT 3000").all()).results
       .filter(r => tbHop(r, ma, H) && (!w.length || (x => w.every(k => x.includes(k)))(fold(r.tieu_de + ' ' + r.noi_dung + ' ' + (r.nguoi || '')))));
     return json({ ok: true, n: L.length, trang, het: (trang + 1) * N >= L.length, thang: tbLuuThang(cfg), list: L.slice(trang * N, trang * N + N).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] || null })) });
   }
@@ -369,7 +387,7 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
           }
         });
         o.tb_nv = { seen: nvSeen, del: nvDel };
-        o.tb = (await db.prepare('SELECT id, cty, tieu_de, noi_dung, anh IS NOT NULL AS co_anh, popup, den, loai, ref, nguoi, at FROM tb ORDER BY at DESC LIMIT 300').all()).results.filter(r => tbHop(r, s.nv.ma, H2) && !(doc[r.id] && doc[r.id].xoa)).slice(0, 100).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, popup: r.popup, loai: r.loai, ref: r.ref, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] ? doc[r.id].doc_at : null }));
+        o.tb = (await db.prepare('SELECT id, cty, tieu_de, noi_dung, (anh IS NOT NULL OR r2_key IS NOT NULL) AS co_anh, popup, den, loai, ref, nguoi, at FROM tb ORDER BY at DESC LIMIT 300').all()).results.filter(r => tbHop(r, s.nv.ma, H2) && !(doc[r.id] && doc[r.id].xoa)).slice(0, 100).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, popup: r.popup, loai: r.loai, ref: r.ref, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] ? doc[r.id].doc_at : null }));
         const vr = await db.prepare('SELECT du_lieu FROM vb WHERE cty = ?').bind(ctyV).first(); if (vr) { try { const V = JSON.parse(vr.du_lieu); V.ds = (V.ds || []).filter(x => x && x.tt !== 'Dự thảo'); o.vb = V; } catch (e) { } } }
       o.cty = (o.hs && o.hs.cty) || (s.nv && s.nv.cty) || cfg.ten_cty; // 11/11 15:32: tên công ty của chính người đăng nhập (bản thử có 2 công ty mẫu)
       if (cfg.cty_brands) { try { o.cty_brands = JSON.parse(cfg.cty_brands); } catch (e) { } }
@@ -911,15 +929,14 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
   }
   if (p === '/api/anh') {
     const s = await session(db, req, 'nv'); if (!s) return new Response('Phiên đăng nhập đã hết', { status: 401 });
-    const r = await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); if (!r) return new Response('', { status: 404 });
-    return new Response(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+    return anhGetResp(env, db, String(url.searchParams.get('ma') || '').toUpperCase());
   }
   if (p === '/api/anh-dai-dien' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (demo) return bad(DEMO_NO);
-    if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(s.nv.ma).run(); return json({ ok: true }); }
+    if (body.xoa) { await anhDel(env, db, s.nv.ma); return json({ ok: true }); }
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return bad('Ảnh không hợp lệ hoặc quá lớn.');
-    await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(s.nv.ma, m[1], now).run(); return json({ ok: true, at: now });
+    await anhPut(env, db, s.nv.ma, m[1], now); return json({ ok: true, at: now });
   }
   if (p === '/api/doi-pin' && req.method === 'POST') {
     const s = await session(db, req, 'nv', true); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
@@ -946,9 +963,17 @@ export async function handleAppApi({ req, env, url, p, db, cfg, body, now, ip, d
     const fid = String(url.searchParams.get('id') || ''), dl = url.searchParams.get('dl') === '1';
     if (demo && fid.startsWith('mau-' + s.nv.ma + '-')) { const e = demoFind(s.nv.ma), HS = await hsOf(db, s.nv.ma, demo), x = HS && demoScans(s.nv.ma, HS).find(z => z.id === fid); if (!x) return new Response('Không tìm thấy file', { status: 404 });
       return new Response(demoScanSvg(x, HS.ten || s.nv.ten, e ? e.cty : ''), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'content-disposition': (dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(x.ten), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } }); }
-    const f = await db.prepare('SELECT ten, loai, data FROM kho_file WHERE id = ? AND ma = ?').bind(fid, s.nv.ma).first(); if (!f) return new Response('Không tìm thấy file', { status: 404 });
-    const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
-    return new Response(bin, { headers: { 'content-type': safe, 'content-disposition': (safe === 'application/octet-stream' || dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten || 'file'), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });
+    const f = await db.prepare('SELECT ten, loai, data, r2_key FROM kho_file WHERE id = ? AND ma = ?').bind(fid, s.nv.ma).first(); if (!f) return new Response('Không tìm thấy file', { status: 404 });
+    const safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
+    const contentDisposition = (safe === 'application/octet-stream' || dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten || 'file');
+    const csp = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
+    if (f.r2_key) {
+      const resp = await getMediaResponse(env, f.r2_key, { contentType: safe, contentDisposition, cacheControl: 'private, no-store', csp });
+      if (resp) return resp;
+    }
+    if (!f.data) return new Response('Không tìm thấy file', { status: 404 });
+    const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': safe, 'content-disposition': contentDisposition, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': csp } });
   }
   /* ----- 0.4.2: nhân viên khối sản xuất đăng ký ca trong kỳ đang mở (trước hạn đăng ký) ----- */
   if (p === '/api/dang-ky-ca' && req.method === 'POST') {

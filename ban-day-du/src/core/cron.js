@@ -224,7 +224,7 @@ export function bcDue(def, now) {
 export async function bcCron(env) {
   const db = env.DB; await ensureSchema(db); const cfg = await getCfg(db), demo = env.DEMO === '1' || cfg.demo_host === '1', now = Date.now(), origin = cfg.origin || '';
   if (demo) await loadDemoData(env);
-  if (!demo) await tbDon(db, cfg, now).catch(e => console.error('tbDon', e));
+  if (!demo) await tbDon(db, cfg, now, env).catch(e => console.error('tbDon', e));
   for (const r of (await db.prepare('SELECT cty, du_lieu FROM bc').all()).results) {
     let B; try { B = JSON.parse(r.du_lieu); } catch (e) { continue; } B.cty = r.cty;
     for (const def of B.ds || []) { const ky = bcDue(def, now); if (!ky) continue; if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind(def.id, ky).first()) continue;

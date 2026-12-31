@@ -7,6 +7,7 @@ import {
 import { qtOf, qtScope, qtLog } from './auth.js';
 import { pushTo } from './push.js';
 import { DEMO, loadDemoHn, loadDemoDt, demoFind } from './demo.js';
+import { hasR2, putMedia, getMediaResponse, getMediaBase64, deleteMedia } from '../modules/r2-media.js';
 
 export function buildNvMatchMaps(nvs) {
   const byMa = {}, byMaNz = {}, byMcc = {}, offByMa = {}, offByMaNz = {}, offByMcc = {};
@@ -386,9 +387,64 @@ export async function gtSet(db, so, tt, nguoi, ngayDuyet, lyTc, now, chiKhiCho) 
     if (tr != null) st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, 'ra', 'gt', '', 0, '', ?, ?)").bind(o.ma, tr, 'GT:' + so, String(nguoi || '').slice(0, 80))); }
   await db.batch(st); return o;
 }
-export async function gtAnhResp(db, so, i) {
-  const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first(); if (!a || !a.v) return bad('Không có ảnh', 404);
-  return new Response(b64ToBytes(a.v), { headers: { 'content-type': /^image\/(png|jpeg|webp)$/.test(a.loai || '') ? a.loai : 'application/octet-stream', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+export async function anhPut(env, db, ma, b64, now) {
+  const old = await db.prepare('SELECT r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  if (hasR2(env)) {
+    const safeMa = String(ma).replace(/[^A-Za-z0-9._-]/g, '_');
+    const saved = await putMedia(env, 'anh/' + safeMa + '/' + crypto.randomUUID() + '.jpg', b64ToBytes(b64), 'image/jpeg');
+    try {
+      await db.prepare('INSERT INTO anh (ma, data, r2_key, at) VALUES (?, NULL, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = NULL, r2_key = excluded.r2_key, at = excluded.at').bind(ma, saved.key, now).run();
+    } catch (e) { await deleteMedia(env, saved.key); throw e; }
+    if (old && old.r2_key && old.r2_key !== saved.key) await deleteMedia(env, old.r2_key);
+    return;
+  }
+  await db.prepare('INSERT INTO anh (ma, data, r2_key, at) VALUES (?, ?, NULL, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, r2_key = NULL, at = excluded.at').bind(ma, b64, now).run();
+}
+export async function anhDel(env, db, ma) {
+  const old = await db.prepare('SELECT r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  await db.prepare('DELETE FROM anh WHERE ma = ?').bind(ma).run();
+  if (old && old.r2_key) await deleteMedia(env, old.r2_key);
+}
+export async function anhGetResp(env, db, ma) {
+  const r = await db.prepare('SELECT data, r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  if (!r) return new Response('', { status: 404 });
+  if (r.r2_key) {
+    const resp = await getMediaResponse(env, r.r2_key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=86400' });
+    if (resp) return resp;
+  }
+  if (!r.data) return new Response('', { status: 404 });
+  return new Response(b64ToBytes(r.data), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+}
+export async function anhGetJson(env, db, ma) {
+  const a = await db.prepare('SELECT data, r2_key, at FROM anh WHERE ma = ?').bind(ma).first();
+  if (!a) return { ok: false, loi: 'Không có ảnh' };
+  if (a.r2_key) {
+    const got = await getMediaBase64(env, a.r2_key);
+    if (got) return { ok: true, data: got.base64, at: a.at };
+  }
+  return a.data ? { ok: true, data: a.data, at: a.at } : { ok: false, loi: 'Không có ảnh' };
+}
+export async function gtAnhDelKeys(db, so) {
+  return ((await db.prepare('SELECT r2_key FROM gt_anh WHERE so = ? AND r2_key IS NOT NULL').bind(so).all()).results || []).map(x => x.r2_key);
+}
+export async function gtAnhDataUrl(env, db, so, i) {
+  const a = await db.prepare('SELECT loai, v, r2_key FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first();
+  if (!a) return null;
+  if (a.r2_key) {
+    const got = await getMediaBase64(env, a.r2_key);
+    if (got) return 'data:' + (a.loai || got.contentType) + ';base64,' + got.base64;
+  }
+  return a.v ? 'data:' + a.loai + ';base64,' + a.v : null;
+}
+export async function gtAnhResp(env, db, so, i) {
+  const a = await db.prepare('SELECT loai, v, r2_key FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first(); if (!a) return bad('Không có ảnh', 404);
+  const safeMime = /^image\/(png|jpeg|webp)$/.test(a.loai || '') ? a.loai : 'application/octet-stream';
+  if (a.r2_key) {
+    const resp = await getMediaResponse(env, a.r2_key, { contentType: safeMime, cacheControl: 'private, max-age=86400', csp: "default-src 'none'; sandbox" });
+    if (resp) return resp;
+  }
+  if (!a.v) return bad('Không có ảnh', 404);
+  return new Response(b64ToBytes(a.v), { headers: { 'content-type': safeMime, 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
 }
 export async function gtSyncUpd(db, cfg, url, req, body, now, okMa) { // phần mềm duyệt / từ chối / mở lại giải trình (đồng bộ)
   const list = Array.isArray(body.list) ? body.list.slice(0, 500) : [], bao = []; let n = 0;

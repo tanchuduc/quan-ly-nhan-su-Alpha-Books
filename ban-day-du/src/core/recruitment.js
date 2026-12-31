@@ -1,21 +1,49 @@
 /* Recruitment portal (/tuyen-dung/*, /api/ung-tuyen, /api/cong/*) and TopCV webhook/admin API. */
 import { getCfg, setCfg, b64ToBytes, randHex, htmlEsc, safeEq, json, bad } from './helpers.js';
 import { resolveMailSender } from './mail.js';
+import { hasR2, putMedia, getMediaResponse, deleteMedia, deleteMediaList, extFromMime } from '../modules/r2-media.js';
 
 // ===== CỔNG TUYỂN DỤNG CỦA CÔNG TY (17/11/2026) – cùng cách làm với máy chủ thử tuyen-dung-thu, khác: link /tuyen-dung/<slug>, không hết hạn, API phần mềm cần đăng nhập =====
 export const TD_CV_MAX = 5 * 1024 * 1024, TD_PART = 1500000, TD_HITS = new Map();
 export const tdOkTok = t => /^[a-z0-9]{8,16}$/.test(t || '');
 export async function tdSha(x) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)); return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }
 export async function tdAuth(db, tok, key) { if (!tdOkTok(tok) || !key || key.length < 20) return null; const r = await db.prepare('SELECT * FROM td_cong WHERE tok = ?').bind(tok).first(); if (!r) return null; return r.key_hash === await tdSha(key) ? r : false; }
-export async function tdDelHs(db, mas) { if (!mas.length) return; const q = mas.map(() => '?').join(','); await db.batch([db.prepare('DELETE FROM td_cv_part WHERE ma IN (' + q + ')').bind(...mas), db.prepare('DELETE FROM td_ho_so WHERE ma IN (' + q + ')').bind(...mas)]); }
+export async function tdDelHs(db, mas, env = null) {
+  if (!mas.length) return;
+  const q = mas.map(() => '?').join(',');
+  const r2Keys = hasR2(env) ? ((await db.prepare('SELECT r2_key FROM td_ho_so WHERE r2_key IS NOT NULL AND ma IN (' + q + ')').bind(...mas).all()).results || []).map(x => x.r2_key) : [];
+  await db.batch([db.prepare('DELETE FROM td_cv_part WHERE ma IN (' + q + ')').bind(...mas), db.prepare('DELETE FROM td_ho_so WHERE ma IN (' + q + ')').bind(...mas)]);
+  await deleteMediaList(env, r2Keys);
+}
+export async function tdCvResp(env, db, h, ma) {
+  const safe = TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream';
+  const csp = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox";
+  if (h.r2_key) {
+    const resp = await getMediaResponse(env, h.r2_key, { contentType: safe, cacheControl: 'no-store', csp });
+    if (resp) return resp;
+  }
+  const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(ma).all();
+  const bufs = (ps.results || []).map(r => new Uint8Array(r.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
+  return new Response(out, { headers: { 'content-type': safe, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': csp } });
+}
 export function tdTooMany(ip) { const now = Date.now(), a = (TD_HITS.get(ip) || []).filter(t => now - t < 600000); a.push(now); TD_HITS.set(ip, a); if (TD_HITS.size > 5000) TD_HITS.clear(); return a.length > 12; }
 export const tdJ = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 export function tdPage(title, body, st = 200) {
   return new Response('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + htmlEsc(title) + '</title><style>body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#F4EFE5;color:#231E19;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}.b{max-width:560px;background:#fff;border:1px solid #E3D9C6;border-radius:18px;padding:28px;line-height:1.6}h1{font-size:21px;margin:0 0 10px}a{color:#2F7D4F}li{margin:6px 0}</style></head><body><div class="b">' + body + '</div></body></html>', { status: st, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }
-export async function tdTrang(db, url) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-chung-toi]]
+export async function tdTrang(db, url, env = null) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-chung-toi]]
   const ma = /^\/tuyen-dung\/([a-z0-9-]{1,80})\/anh-chia-se\.jpg$/.exec(url.pathname); // 20/11/2026: ảnh khi chia sẻ link (og:image)
-  if (ma) { const a = await db.prepare('SELECT a.v FROM td_anh a JOIN td_cong c ON c.tok = a.tok WHERE c.slug = ?').bind(ma[1]).first(); if (!a || !a.v) return new Response('Không có ảnh', { status: 404 }); const bin = Uint8Array.from(atob(a.v), ch => ch.charCodeAt(0)); return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' } }); }
+  if (ma) {
+    const a = await db.prepare('SELECT a.v, a.r2_key FROM td_anh a JOIN td_cong c ON c.tok = a.tok WHERE c.slug = ?').bind(ma[1]).first();
+    if (!a) return new Response('Không có ảnh', { status: 404 });
+    if (a.r2_key) {
+      const resp = await getMediaResponse(env, a.r2_key, { contentType: 'image/jpeg', cacheControl: 'public, max-age=600' });
+      if (resp) return resp;
+    }
+    if (!a.v) return new Response('Không có ảnh', { status: 404 });
+    const bin = Uint8Array.from(atob(a.v), ch => ch.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' } });
+  }
   const m = /^\/tuyen-dung(?:\/([a-z0-9-]{1,80}))?(?:\/([a-z0-9-]{1,120}))?\/?$/.exec(url.pathname); if (!m) return null;
   if (!m[1]) { const L = (await db.prepare("SELECT slug, ten FROM td_cong WHERE html IS NOT NULL AND html != '' ORDER BY ten").all()).results;
     if (L.length === 1) return Response.redirect(url.origin + '/tuyen-dung/' + L[0].slug, 302);
@@ -27,7 +55,7 @@ export async function tdTrang(db, url) { // GET /tuyen-dung[/<slug>[/<vị trí>
 }
 export function tdCvType(b) { const h = (i, v) => v.every((x, j) => b[i + j] === x); if (b.length > 4 && h(0, [0x25, 0x50, 0x44, 0x46])) return 'application/pdf'; if (b.length > 3 && h(0, [0xFF, 0xD8, 0xFF])) return 'image/jpeg'; if (b.length > 8 && h(0, [0x89, 0x50, 0x4E, 0x47])) return 'image/png'; if (b.length > 12 && h(0, [0x52, 0x49, 0x46, 0x46]) && h(8, [0x57, 0x45, 0x42, 0x50])) return 'image/webp'; return ''; }
 export const TD_CV_SAFE = /^(application\/pdf|image\/(jpeg|png|webp))$/;
-export async function tdNop(db, req) { // ứng viên nộp hồ sơ (multipart, CV ≤ 5 MB chia phần ≤ 1,5 MB vì D1 giới hạn 2 MB mỗi dòng)
+export async function tdNop(db, req, env = null) { // ứng viên nộp hồ sơ (multipart, CV ≤ 5 MB chia phần ≤ 1,5 MB khi không có R2)
   const ip = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim() || req.headers.get('CF-Connecting-IP') || '';
   if (tdTooMany(ip)) return tdJ({ ok: false, msg: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }, 429);
   let f; try { f = await req.formData(); } catch (e) { return tdJ({ ok: false, msg: 'Dữ liệu gửi lên chưa đúng.' }, 400); }
@@ -44,11 +72,18 @@ export async function tdNop(db, req) { // ứng viên nộp hồ sơ (multipart,
   const ma = 'HS' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(), buf = new Uint8Array(await cv.arrayBuffer()), parts = Math.ceil(buf.length / TD_PART) || 1;
   const cvT = tdCvType(buf); if (!cvT) return tdJ({ ok: false, msg: 'CV cần là file PDF hoặc ảnh JPG, PNG, WebP.' }, 400); // 22/11/2026 1.0.4: kiểm tra nội dung file, không tin kiểu file do trình duyệt gửi
   const d = { job, name, phone, email, exp: String(f.get('exp') || '').slice(0, 1000), src: String(f.get('src') || 'Cổng tuyển dụng').slice(0, 60), consentText: String(f.get('consentText') || '').slice(0, 1200), consentAt: new Date().toISOString() };
-  const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(ma, tok, job, JSON.stringify(d), String(cv.name).slice(0, 120), cvT, buf.length, parts, ip, Date.now())];
-  for (let i = 0; i < parts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, buf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
-  await db.batch(st); return tdJ({ ok: true, code: ma });
+  let r2Key = null;
+  if (hasR2(env)) {
+    const saved = await putMedia(env, 'cv/' + ma + '/' + crypto.randomUUID() + '.' + extFromMime(cvT), buf, cvT);
+    if (saved.storage === 'r2') r2Key = saved.key;
+  }
+  const dbParts = r2Key ? 0 : parts;
+  const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao, r2_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(ma, tok, job, JSON.stringify(d), String(cv.name).slice(0, 120), cvT, buf.length, dbParts, ip, Date.now(), r2Key)];
+  for (let i = 0; i < dbParts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, buf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
+  try { await db.batch(st); } catch (e) { if (r2Key) await deleteMedia(env, r2Key); throw e; }
+  return tdJ({ ok: true, code: ma });
 }
-export async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang lên, lấy hồ sơ, tải CV, xóa hồ sơ đã lấy, tắt cổng
+export async function tdCongApi(db, req, url, p, env = null) { // phần mềm: đưa trang lên, lấy hồ sơ, tải CV, xóa hồ sơ đã lấy, tắt cổng
   if (req.method === 'POST' && p === '/api/cong') {
     const b = await req.json().catch(() => ({})), tok = String(b.tok || ''), key = String(b.key || '');
     if (!tdOkTok(tok) || key.length < 20) return tdJ({ ok: false, msg: 'Mã cổng không đúng' }, 400);
@@ -60,8 +95,21 @@ export async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang 
     if (cur) await db.prepare('UPDATE td_cong SET slug=?, ten=?, html=?, jobs=?, cap_nhat=? WHERE tok=?').bind(slug, String(b.ten || '').slice(0, 120), html, JSON.stringify(jobs), now, tok).run();
     else await db.prepare('INSERT INTO td_cong (tok, key_hash, slug, ten, html, jobs, tao, cap_nhat) VALUES (?,?,?,?,?,?,?,?)').bind(tok, await tdSha(key), slug, String(b.ten || '').slice(0, 120), html, JSON.stringify(jobs), now, now).run();
     const og = typeof b.og === 'string' ? b.og : null; // 20/11/2026: ảnh khi chia sẻ link
-    if (og && og.length < 500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(og)) await db.prepare('INSERT INTO td_anh (tok, v, at) VALUES (?, ?, ?) ON CONFLICT(tok) DO UPDATE SET v = excluded.v, at = excluded.at').bind(tok, og.slice(23), now).run();
-    else if (og === '') await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(tok).run();
+    if (og && og.length < 500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(og)) {
+      const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(tok).first();
+      if (hasR2(env)) {
+        const saved = await putMedia(env, 'td-anh/' + tok + '/' + crypto.randomUUID() + '.jpg', b64ToBytes(og.slice(23)), 'image/jpeg');
+        try { await db.prepare('INSERT INTO td_anh (tok, v, r2_key, at) VALUES (?, NULL, ?, ?) ON CONFLICT(tok) DO UPDATE SET v = NULL, r2_key = excluded.r2_key, at = excluded.at').bind(tok, saved.key, now).run(); }
+        catch (e) { await deleteMedia(env, saved.key); throw e; }
+        if (oldOg && oldOg.r2_key && oldOg.r2_key !== saved.key) await deleteMedia(env, oldOg.r2_key);
+      } else {
+        await db.prepare('INSERT INTO td_anh (tok, v, r2_key, at) VALUES (?, ?, NULL, ?) ON CONFLICT(tok) DO UPDATE SET v = excluded.v, r2_key = NULL, at = excluded.at').bind(tok, og.slice(23), now).run();
+      }
+    } else if (og === '') {
+      const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(tok).first();
+      await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(tok).run();
+      if (oldOg && oldOg.r2_key) await deleteMedia(env, oldOg.r2_key);
+    }
     return tdJ({ ok: true, base: url.origin + '/tuyen-dung/' + slug, het_han: 0 });
   }
   if (req.method === 'GET' && p === '/api/cong/ho-so') {
@@ -71,15 +119,18 @@ export async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang 
   }
   if (req.method === 'GET' && p === '/api/cong/cv') {
     const c = await tdAuth(db, url.searchParams.get('tok'), url.searchParams.get('key')); if (!c) return tdJ({ ok: false }, 403);
-    const h = await db.prepare('SELECT cv_loai FROM td_ho_so WHERE ma = ? AND tok = ?').bind(url.searchParams.get('ma'), c.tok).first(); if (!h) return tdJ({ ok: false, msg: 'Không còn CV' }, 404);
-    const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(url.searchParams.get('ma')).all();
-    const bufs = (ps.results || []).map(r => new Uint8Array(r.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
-    return new Response(out, { headers: { 'content-type': TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox" } }); // 22/11/2026 1.0.4
+    const ma = url.searchParams.get('ma');
+    const h = await db.prepare('SELECT cv_loai, r2_key FROM td_ho_so WHERE ma = ? AND tok = ?').bind(ma, c.tok).first(); if (!h) return tdJ({ ok: false, msg: 'Không còn CV' }, 404);
+    return tdCvResp(env, db, h, ma);
   }
   if (req.method === 'POST' && (p === '/api/cong/da-lay' || p === '/api/cong/tat')) {
     const b = await req.json().catch(() => ({})), c = await tdAuth(db, b.tok, b.key); if (!c) return tdJ({ ok: false }, 403);
-    if (p === '/api/cong/da-lay') { const mas = (Array.isArray(b.ma) ? b.ma : []).map(String).slice(0, 50); const own = mas.length ? (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ? AND ma IN (' + mas.map(() => '?').join(',') + ')').bind(c.tok, ...mas).all()).results.map(r => r.ma) : []; await tdDelHs(db, own); return tdJ({ ok: true, xoa: own.length }); }
-    const all = (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ?').bind(c.tok).all()).results.map(r => r.ma); await tdDelHs(db, all); await db.prepare('DELETE FROM td_cong WHERE tok = ?').bind(c.tok).run(); await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(c.tok).run(); return tdJ({ ok: true });
+    if (p === '/api/cong/da-lay') { const mas = (Array.isArray(b.ma) ? b.ma : []).map(String).slice(0, 50); const own = mas.length ? (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ? AND ma IN (' + mas.map(() => '?').join(',') + ')').bind(c.tok, ...mas).all()).results.map(r => r.ma) : []; await tdDelHs(db, own, env); return tdJ({ ok: true, xoa: own.length }); }
+    const all = (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ?').bind(c.tok).all()).results.map(r => r.ma); await tdDelHs(db, all, env);
+    const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(c.tok).first();
+    await db.prepare('DELETE FROM td_cong WHERE tok = ?').bind(c.tok).run(); await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(c.tok).run();
+    if (oldOg && oldOg.r2_key) await deleteMedia(env, oldOg.r2_key);
+    return tdJ({ ok: true });
   }
   return tdJ({ ok: false, msg: 'Không có API này' }, 404);
 }
@@ -114,7 +165,7 @@ export async function fetchTopcvCv(cvUrl) {
   }
   return { ok: false, err: 'Tải CV từ TopCV lỗi: quá nhiều chuyển hướng' };
 }
-export async function topcvWebhook(db, req, url) {
+export async function topcvWebhook(db, req, url, env = null) {
   if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
   const cfg = await getCfg(db), now = Date.now();
   const expectedKey = String(cfg.topcv_key || '').trim();
@@ -205,7 +256,13 @@ export async function topcvWebhook(db, req, url) {
       } catch (e) { errTxt = 'Không tải được file CV từ TopCV'; }
     }
     ma = 'TCV' + now.toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
-    const parts = cvBuf ? (Math.ceil(cvBuf.length / TD_PART) || 1) : 0;
+    let cvR2Key = null;
+    if (cvBuf && env && env.R2_MEDIA) {
+      const ext = cvType === 'application/pdf' ? 'pdf' : cvType === 'image/png' ? 'png' : cvType === 'image/webp' ? 'webp' : 'jpg';
+      const saved = await putMedia(env, 'cv/' + ma + '/' + crypto.randomUUID() + '.' + ext, cvBuf, cvType);
+      if (saved && saved.storage === 'r2') cvR2Key = saved.key;
+    }
+    const parts = cvBuf && !cvR2Key ? (Math.ceil(cvBuf.length / TD_PART) || 1) : 0;
     const expParts = [jobTitle ? ('Vị trí TopCV: ' + jobTitle + (jobId ? ' (ID: ' + jobId + ')' : '')) : '', cover, cvOnlineUrl ? ('CV Online TopCV: ' + cvOnlineUrl) : ''].filter(Boolean);
     const duLieu = {
       job: jobId || jobTitle,
@@ -221,10 +278,10 @@ export async function topcvWebhook(db, req, url) {
       consentAt: new Date(now).toISOString(),
       consentText: 'Ứng viên đồng ý chia sẻ hồ sơ ứng tuyển qua TopCV'
     };
-    const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(ma, 'TOPCV', jobId.slice(0, 120), JSON.stringify(duLieu), cvName, cvType, cvBuf ? cvBuf.length : 0, parts, 'topcv-webhook', now)];
+    const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao, r2_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(ma, 'TOPCV', jobId.slice(0, 120), JSON.stringify(duLieu), cvName, cvType, cvBuf ? cvBuf.length : 0, parts, 'topcv-webhook', now, cvR2Key)];
     for (let i = 0; i < parts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, cvBuf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
-    await db.batch(st);
+    try { await db.batch(st); } catch (e) { if (cvR2Key) await deleteMedia(env, cvR2Key); throw e; }
 
     if (cfg.topcv_auto_mail === '1' && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email) && cfg.mail_key) {
       const sender = resolveMailSender(cfg, 'tuyendung', '');
@@ -259,7 +316,7 @@ export async function topcvWebhook(db, req, url) {
 }
 
 /* ---------- TopCV admin API ---------- */
-export async function handleTopcvAdmin({ r, req, url, db, cfg, body }) {
+export async function handleTopcvAdmin({ r, req, url, db, cfg, body, env = null }) {
     if (r === 'topcv-cfg') {
       if (req.method === 'POST') {
         if (body.regen) {
@@ -295,16 +352,14 @@ export async function handleTopcvAdmin({ r, req, url, db, cfg, body }) {
     }
     if (r === 'topcv-cv' && req.method === 'GET') {
       const ma = String(url.searchParams.get('ma') || '');
-      const h = await db.prepare("SELECT cv_loai FROM td_ho_so WHERE ma = ? AND tok = 'TOPCV'").bind(ma).first();
+      const h = await db.prepare("SELECT cv_loai, r2_key FROM td_ho_so WHERE ma = ? AND tok = 'TOPCV'").bind(ma).first();
       if (!h) return bad('Không còn CV', 404);
-      const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(ma).all();
-      const bufs = (ps.results || []).map(x => new Uint8Array(x.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
-      return new Response(out, { headers: { 'content-type': TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox" } });
+      return tdCvResp(env, db, h, ma);
     }
     if (r === 'topcv-da-lay' && req.method === 'POST') {
       const mas = (Array.isArray(body.ma) ? body.ma : []).map(String).slice(0, 50);
       const own = mas.length ? (await db.prepare("SELECT ma FROM td_ho_so WHERE tok = 'TOPCV' AND ma IN (" + mas.map(() => '?').join(',') + ')').bind(...mas).all()).results.map(x => x.ma) : [];
-      await tdDelHs(db, own);
+      await tdDelHs(db, own, env);
       return json({ ok: true, xoa: own.length });
     }
   return null;

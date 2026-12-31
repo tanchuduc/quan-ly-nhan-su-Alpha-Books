@@ -1,12 +1,12 @@
 /* Public demo sync API (/api/demo/*). */
 import { VN, CORS, jc, isoVN, punchesBetween, qrSvg, later } from './helpers.js';
 import { DEMO, DEMO_PIN, demoFind } from './demo.js';
-import { GT_COLS, DK_COLS, gtSyncUpd, dkSyncUpd, lichPush, hoSoPush, dkList } from './hr.js';
+import { GT_COLS, DK_COLS, gtAnhDataUrl, gtSyncUpd, dkSyncUpd, lichPush, hoSoPush, dkList } from './hr.js';
 import { vbTbApi } from './notify.js';
 import { bcApi } from './cron.js';
 import { pushTo } from './push.js';
 
-export async function handleDemoApi({ req, url, p, db, cfg, body, now, ip }) {
+export async function handleDemoApi({ req, env, url, p, db, cfg, body, now, ip }) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const r = p.slice(10);
     if (r === 'nv') return jc({ ok: true, pin: DEMO_PIN, cty: DEMO.cty.map(c => ({ ten: c.ten, ds: c.ds.map(e => ({ ma: e.ma, ten: e.ten, pb: e.pb, cd: e.cd })) })) });
@@ -42,7 +42,7 @@ export async function handleDemoApi({ req, url, p, db, cfg, body, now, ip }) {
     }
     if (r === 'xin-muon') return jc({ ok: true, list: (await db.prepare('SELECT * FROM xin_muon WHERE trang_thai != \'Đã hủy\' ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 16/11
     if (r === 'giai-trinh') return jc({ ok: true, list: (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 25/11/2026 1.0.5
-    if (r === 'gt-anh') { const so = String(url.searchParams.get('so') || ''), o = await db.prepare('SELECT ma FROM giai_trinh WHERE so = ?').bind(so).first(); if (!o || !demoFind(o.ma)) return jc({ ok: false, loi: 'Không có ảnh' }, 404); const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(so, +url.searchParams.get('i') || 0).first(); return a ? jc({ ok: true, v: 'data:' + a.loai + ';base64,' + a.v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
+    if (r === 'gt-anh') { const so = String(url.searchParams.get('so') || ''), o = await db.prepare('SELECT ma FROM giai_trinh WHERE so = ?').bind(so).first(); if (!o || !demoFind(o.ma)) return jc({ ok: false, loi: 'Không có ảnh' }, 404); const v = await gtAnhDataUrl(env, db, so, +url.searchParams.get('i') || 0); return v ? jc({ ok: true, v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
     if (r === 'gt-cap-nhat' && req.method === 'POST') return gtSyncUpd(db, cfg, url, req, body, now, ma => !!demoFind(ma));
     if (r === 'don-khac') return jc({ ok: true, list: (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 25/11/2026 1.0.5
     if (r === 'dk-cap-nhat' && req.method === 'POST') return dkSyncUpd(db, cfg, url, req, body, now, ma => !!demoFind(ma));
@@ -58,7 +58,7 @@ export async function handleDemoApi({ req, url, p, db, cfg, body, now, ip }) {
       if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, [b.ma], b.m))));
       return jc({ ok: true, n: st.length });
     }
-    { const vt = await vbTbApi(r, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; } // 16/11: bản thử – chỉ công ty mẫu
+    { const vt = await vbTbApi(r, env, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; } // 16/11: bản thử – chỉ công ty mẫu
     { const vt = await bcApi(r, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; }
     // 10/11/2026 16:01: bản thử – phần mềm nhân sự (dữ liệu mẫu) gửi phiếu lương lên điện thoại, chỉ nhận mã NV có trong dữ liệu mẫu
     if (r === 'phieu' && req.method === 'POST') {

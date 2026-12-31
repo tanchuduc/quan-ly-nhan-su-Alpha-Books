@@ -14,7 +14,7 @@ import { handleMailAdmin } from './mail.js';
 import { handleTopcvAdmin } from './recruitment.js';
 import { getThemeAdminConfig, parseThemeConfig, validateThemeInput } from '../theme-config.js';
 
-export async function handleQtApi({ req, url, p, db, cfg, body, now, ip, demo, isSetup }) {
+export async function handleQtApi({ req, env, url, p, db, cfg, body, now, ip, demo, isSetup }) {
   const r = p.slice(8);
     if (demo && r !== 'toi') return bad('Bản thử không lưu dữ liệu phần mềm quản trị trên máy chủ chung. Phần mềm bản thử chạy với dữ liệu mẫu trên trình duyệt của anh/chị.', 403);
     if (r === 'dang-nhap' && req.method === 'POST') {
@@ -170,7 +170,7 @@ export async function handleQtApi({ req, url, p, db, cfg, body, now, ip, demo, i
       return new Response(buf, { status: 200, headers: { 'content-type': 'application/octet-stream', 'x-ten-file': encodeURIComponent(name.replace(/[\r\n"]/g, '').slice(0, 180)), 'cache-control': 'no-store' } });
     }
   { const mr = await handleMailAdmin({ r, req, url, db, cfg, body, now, U, QS }); if (mr) return mr; }
-  { const tr = await handleTopcvAdmin({ r, req, url, db, cfg, body }); if (tr) return tr; }
+  { const tr = await handleTopcvAdmin({ r, req, url, db, cfg, body, env }); if (tr) return tr; }
     const kskOk = QS && (QS.sys || QS.q.ksk === 'x' || QS.q.ksk === 's'), kskFile = x => { if (x.k.indexOf('kho:') !== 0 || !x.meta) return false; try { return (typeof x.meta === 'string' ? JSON.parse(x.meta) : x.meta).kho === 'ksk'; } catch (e) { return false; } }; // 10/12/2026 1.0.11: file giấy khám sức khỏe – chỉ tài khoản có quyền Khám sức khỏe định kỳ
     if (r === 'du-lieu') return json({ ok: true, now, list: (await db.prepare('SELECT k, ver, at, nguoi, z, meta, size FROM qt_kv ORDER BY k').all()).results.filter(x => !(x.k.indexOf('unit:') === 0 && !QS.unitOk(x.k.slice(5))) && !(kskFile(x) && !kskOk)).map(x => ({ ...x, ver: QS.pb.length && x.k.indexOf('unit:') === 0 ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null })) }); // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
     if (r === 'nhat-ky') { if (!QS.sys) return bad('Chỉ Quản trị hệ thống xem được nhật ký thao tác.', 403); return json({ ok: true, list: (await db.prepare('SELECT at, ma, ten, hd, k, kq FROM qt_log ORDER BY id DESC LIMIT 1000').all()).results }); }

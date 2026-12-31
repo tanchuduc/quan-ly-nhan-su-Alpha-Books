@@ -128,6 +128,14 @@ export const MIGRATE_V26 = [
   'ALTER TABLE bao_sai ADD COLUMN cap_nhat INTEGER'
 ];
 export const MIGRATE_V27 = ['don', 'xin_muon', 'giai_trinh', 'don_khac'].map(t => 'ALTER TABLE ' + t + ' ADD COLUMN duyet_boi TEXT').concat(['don', 'xin_muon', 'giai_trinh', 'don_khac'].map(t => 'CREATE INDEX IF NOT EXISTS ' + t + '_nduyet ON ' + t + '(ngay_duyet)'));
+export const MIGRATE_V28 = [
+  'ALTER TABLE anh ADD COLUMN r2_key TEXT',
+  'ALTER TABLE gt_anh ADD COLUMN r2_key TEXT',
+  'ALTER TABLE td_ho_so ADD COLUMN r2_key TEXT',
+  'ALTER TABLE vb_file ADD COLUMN r2_key TEXT',
+  'ALTER TABLE kho_file ADD COLUMN r2_key TEXT',
+  'ALTER TABLE td_anh ADD COLUMN r2_key TEXT'
+];
 export let schemaOk = false;
 export async function ensureSchema(db) {
   if (schemaOk) return;
@@ -221,6 +229,10 @@ export async function ensureSchema(db) {
   if (sv < 27) {
     for (const sql of MIGRATE_V27) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '27') ON CONFLICT(k) DO UPDATE SET v = '27'").run();
+  }
+  if (sv < 28) {
+    for (const sql of MIGRATE_V28) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '28') ON CONFLICT(k) DO UPDATE SET v = '28'").run();
   }
   schemaOk = true;
 }

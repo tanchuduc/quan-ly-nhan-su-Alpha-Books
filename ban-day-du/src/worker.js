@@ -36,13 +36,13 @@ export {
 async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
-  if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url);
+  if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url, env);
   if (p === '/api/zalo/webhook' && req.method === 'POST') return zaloWebhook(db, env, req);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
     if (isDemo(env, url)) return json({ ok: false, msg: 'Chức năng cổng tuyển dụng chỉ dùng trên máy chủ riêng của công ty.' }, 404);
-    if (p === '/api/ung-tuyen' && req.method === 'POST') return tdNop(db, req);
-    if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p); }
+    if (p === '/api/ung-tuyen' && req.method === 'POST') return tdNop(db, req, env);
+    if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p, env); }
   }
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   let cfg = await getCfg(db, true);
@@ -69,9 +69,9 @@ async function api(req, env, url) {
   }
 
   /* ----- BẢN THỬ: API công khai cho Phần mềm quản lý nhân sự toàn diện (bản thử, chạy file trên máy người dùng) ----- */
-  if (p.startsWith('/api/demo/')) return handleDemoApi({ req, url, p, db, cfg, body, now, ip });
-  if (p.startsWith('/api/sync/')) return handleSyncApi({ req, url, p, db, cfg, body, now, ip, demo });
-  if (p.startsWith('/api/qt/')) return handleQtApi({ req, url, p, db, cfg, body, now, ip, demo, isSetup });
+  if (p.startsWith('/api/demo/')) return handleDemoApi({ req, env, url, p, db, cfg, body, now, ip });
+  if (p.startsWith('/api/sync/')) return handleSyncApi({ req, env, url, p, db, cfg, body, now, ip, demo });
+  if (p.startsWith('/api/qt/')) return handleQtApi({ req, env, url, p, db, cfg, body, now, ip, demo, isSetup });
   const appRes = await handleAppApi({ req, env, url, p, db, cfg, body, now, ip, demo, isSetup, sess });
   if (appRes) return appRes;
   if (p.startsWith('/api/ql/')) {
@@ -138,7 +138,7 @@ export default {
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return serveAsset(env, req, url.pathname, { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' });
-      if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
+      if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url, env); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
       const ROUTES = { '/': 'nv', '/q': 'q', '/tram': 'tram', '/quan-ly': 'ql' };
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });

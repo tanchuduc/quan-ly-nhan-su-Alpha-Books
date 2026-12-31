@@ -1,4 +1,5 @@
 import { requireHubAdmin } from './hub-router.js';
+import { getMediaResponse } from './r2-media.js';
 
 const text = value => typeof value === 'string' ? value : '';
 const fold = value => text(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -73,15 +74,25 @@ async function directory(ctx) {
   return json({ ok: true, today, show_sdt, filters, counts, list });
 }
 
-async function avatar({ db, url, upMa, json }) {
+async function avatar({ db, env, url, upMa, json }) {
   const ma = upMa(url.searchParams.get('ma'));
-  const row = ma ? await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(ma).first() : null;
-  const match = /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=\s]+)$/i.exec(row && row.data || '');
-  if (match) {
+  const row = ma ? await db.prepare('SELECT data, r2_key FROM anh WHERE ma = ?').bind(ma).first() : null;
+  if (row && row.r2_key) {
+    const response = await getMediaResponse(env, row.r2_key, {
+      cacheControl: 'private, max-age=3600',
+      csp: "default-src 'none'; sandbox"
+    });
+    if (response) return response;
+  }
+  const raw = row && row.data || '';
+  const match = /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=\s]+)$/i.exec(raw);
+  const mime = match ? match[1] : (/^[a-z0-9+/=\s]+$/i.test(raw) && raw ? 'image/jpeg' : '');
+  const b64 = match ? match[2] : raw;
+  if (mime && b64) {
     try {
-      const bytes = Uint8Array.from(atob(match[2].replace(/\s/g, '')), c => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0));
       return new Response(bytes, { headers: {
-        'content-type': match[1], 'cache-control': 'private, max-age=3600',
+        'content-type': mime, 'cache-control': 'private, max-age=3600',
         'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox"
       } });
     } catch { /* Invalid stored image is treated as missing. */ }

@@ -2,6 +2,7 @@
 import { loadAssetJson } from './assets.js';
 import { DEMO_SEED, DEMO_TEN, MAU, VN, hm2min, dayT, addIso, isoVN, randHex, setCfg, svgEsc } from './helpers.js';
 import { hashPin } from './auth.js';
+import { hasR2, deleteMediaList } from '../modules/r2-media.js';
 
 export const DEMO_PIN = '123456';
 export let DEMO = null;
@@ -68,7 +69,7 @@ export function demoScanSvg(f, ten, cty) {
 export function demoFind(ma) { for (const c of DEMO.cty) { const e = c.ds.find(x => x.ma === ma); if (e) return { ...e, cty: c.ten }; } return null; }
 export async function demoPrep(db, cfg, now, env = null) {
   if (!DEMO && env) await loadDemoData(env);
-  const st = [];
+  const st = [], demoDelR2Keys = [];
   if (cfg.ql_pin && cfg.ten_cty !== DEMO_TEN) { await setCfg(db, { ten_cty: DEMO_TEN }); cfg.ten_cty = DEMO_TEN; } // 13/11 anh: máy chủ thử hiện tên công ty mẫu, không hiện tên công ty thật
   if (!cfg.ql_pin) { const salt = randHex(16); await setCfg(db, { ql_pin: await hashPin(randHex(16), salt), ql_salt: salt, qr_secret: randHex(32), ten_cty: DEMO_TEN, hien_ip: '1', ip_gio: '12', che_do: 'wifi_hoac_qr' }); }
   if (cfg.demo_seed !== DEMO_SEED) {
@@ -91,6 +92,15 @@ export async function demoPrep(db, cfg, now, env = null) {
     const yest = addIso(today, -1); let d = addIso(cfg.demo_syn || DEMO.ref, 1), n = 0;
     while (d <= yest && n++ < 62) { for (const c of DEMO.cty) for (const e of c.ds) { const x = demoSynDay(e, d); if (x) st.push(demoPunchSt(db, e.ma, dayT(d, x.vao), 'vao', MAU + ' (tự sinh)'), demoPunchSt(db, e.ma, dayT(d, x.ra), 'ra', MAU + ' (tự sinh)')); } d = addIso(d, 1); }
     if (yest > (cfg.demo_syn || '')) st.push(db.prepare("INSERT INTO cfg (k, v) VALUES ('demo_syn', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(yest));
+    if (hasR2(env)) {
+      const [g1, g2, t1, v1] = await Promise.all([
+        db.prepare('SELECT r2_key FROM gt_anh WHERE r2_key IS NOT NULL AND so NOT IN (SELECT so FROM giai_trinh)').all(),
+        db.prepare('SELECT r2_key FROM gt_anh WHERE r2_key IS NOT NULL AND so IN (SELECT so FROM giai_trinh WHERE tao < ?)').bind(now - 14 * 864e5).all(),
+        db.prepare('SELECT r2_key FROM tb WHERE at < ? AND r2_key IS NOT NULL').bind(now - 14 * 864e5).all(),
+        db.prepare("SELECT r2_key FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%' AND r2_key IS NOT NULL").bind(now - 7 * 864e5).all()
+      ]);
+      for (const rs of [g1, g2, t1, v1]) (rs.results || []).forEach(x => { if (x.r2_key) demoDelR2Keys.push(x.r2_key); });
+    }
     st.push(db.prepare('DELETE FROM cham WHERE t < ? AND COALESCE(tb, \'\') != ?').bind(now - 14 * 864e5, MAU), db.prepare('DELETE FROM tu_choi WHERE t < ?').bind(now - 3 * 864e5),
       db.prepare("DELETE FROM don WHERE nguon = 'Điện thoại' AND tao < ?").bind(now - 14 * 864e5), db.prepare('DELETE FROM xin_muon WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM giai_trinh WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM don_khac WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM gt_anh WHERE so NOT IN (SELECT so FROM giai_trinh)'), db.prepare("DELETE FROM tb WHERE at < ?").bind(now - 14 * 864e5), db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM tb_doc WHERE id NOT IN (SELECT id FROM tb)'), db.prepare("DELETE FROM vb_part WHERE id IN (SELECT id FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%')").bind(now - 7 * 864e5), db.prepare("DELETE FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%'").bind(now - 7 * 864e5), db.prepare('UPDATE cong SET xn = CASE WHEN ym < ? THEN 1 ELSE 0 END, xn_at = CASE WHEN ym < ? THEN chot + 86400000 ELSE NULL END, phan_hoi = NULL').bind(DEMO_LOCKED, DEMO_LOCKED),
       db.prepare("DELETE FROM ip_vp WHERE last < ?").bind(now - 2 * 864e5), db.prepare("DELETE FROM dk_ca WHERE ngay < ?").bind(addIso(today, -14)), db.prepare("DELETE FROM lich WHERE ngay < ?").bind(addIso(today, -70)), db.prepare("DELETE FROM phien WHERE last < ?").bind(now - 7 * 864e5),
@@ -103,6 +113,7 @@ export async function demoPrep(db, cfg, now, env = null) {
       db.prepare("INSERT INTO cfg (k, v) VALUES ('demo_day', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today));
   }
   if (st.length) await db.batch(st);
+  if (demoDelR2Keys.length) await deleteMediaList(env, demoDelR2Keys);
   return st.length > 0 || !cfg.ql_pin;
 }
 /* Bản thử: ai trong dữ liệu mẫu có quyền quản trị (để thử mục Quản trị trên app). Mở Phần mềm quản lý nhân sự toàn diện bản thử với vai trò tương ứng (xem thử theo vai trò). */
