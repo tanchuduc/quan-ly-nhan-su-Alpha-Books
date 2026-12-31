@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 190" fill="none">
+  <defs>
+    <linearGradient id="sky-bldg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8F2800" stop-opacity="0.72"/>
+      <stop offset="68%" stop-color="#BA4508" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#EE8526" stop-opacity="0.18"/>
+    </linearGradient>
+    <pattern id="sky-win" width="12" height="13" patternUnits="userSpaceOnUse">
+      <rect x="3" y="3" width="3" height="5" rx="0.6" fill="#FFD97D" opacity="0.78"/>
+      <rect x="8" y="3" width="2.5" height="5" rx="0.5" fill="#FFE8A8" opacity="0.45"/>
+    </pattern>
+    <!-- Skyline matching reference mockup: low buildings on left, tall spire tower on right -->
+    <path id="sky-shape" d="M0 190V176H38V164H58V148H84V166H104V142H132V158H154V132H186V154H208V122H236V146H258V118H288V142H312V106H346V138H372V96H402V132H432V112H464V140H492V102H526V134H554V90H590V126H616V74H648V116H672V56H684V36H690V14H693V36H701V56H716V108H738V82H766V116H800V190Z"/>
+    <clipPath id="sky-clip"><use href="#sky-shape"/></clipPath>
+  </defs>
+  <use href="#sky-shape" fill="url(#sky-bldg)"/>
+  <rect width="800" height="190" fill="url(#sky-win)" clip-path="url(#sky-clip)" opacity="0.78"/>
+</svg>

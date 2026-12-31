@@ -1,4 +1,5 @@
-import { hasR2, putMedia, getMediaResponse } from './r2-media.js';
+import { hasR2, putMedia, getMediaResponse, deleteMedia } from './r2-media.js';
+import { requireHubAdmin } from './hub-router.js';
 
 export const FEED_MIGRATE_V14 = [
   'ALTER TABLE tb ADD COLUMN r2_key TEXT',
@@ -110,6 +111,11 @@ async function feed(ctx) {
   const nv = admin ? null : await sess('nv');
   const qt = nv ? null : await qtUser(db, req);
   if (!nv && !qt) fail('Chưa đăng nhập.', 401);
+  if (admin || (!nv && qt)) {
+    const isAdminWrite = admin && !p.endsWith('/stats');
+    const auth = await requireHubAdmin(ctx, { write: isAdminWrite || (req.method !== 'GET' && req.method !== 'HEAD'), user: qt });
+    if (!auth.ok) return auth.response;
+  }
   const me = { ma: nv ? nv.nv.ma : qt.ma, ten: nv ? nv.nv.ten : qt.ten, is_qt: !!qt };
   if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   let H;
@@ -147,7 +153,7 @@ async function feed(ctx) {
   }
   if (p.endsWith('/image')) {
     const row = await post(url.searchParams.get('id'));
-    if (row.r2_key && hasR2(env)) { const response = await getMediaResponse(env, row.r2_key); if (response) return response; }
+    if (row.r2_key && hasR2(env)) { const response = await getMediaResponse(env, row.r2_key, { csp: "default-src 'none'; sandbox" }); if (response) return response; }
     const match = /^data:(image\/(?:png|jpeg|webp|gif));base64,([a-zA-Z0-9+/=\s]+)$/.exec(row.anh || '');
     if (match) {
       try { return new Response(ctx.b64ToBytes(match[2].replace(/\s/g, '')), { headers: { 'content-type': match[1], 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } }); }
@@ -249,7 +255,8 @@ async function feed(ctx) {
     if (anh) { const saved = await putMedia(env, 'feed/' + id + '.' + ext, bytes, mime); if (saved.storage === 'r2') { r2_key = saved.key; anh = null; } }
     const statements = [statement(db, "INSERT INTO tb (id, cty, tieu_de, noi_dung, anh, popup, den, loai, ref, nguoi, n, at, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, 'tb', '', ?, ?, ?, ?)", id, row.cty, tieu_de, noi_dung, anh, body.popup ? 1 : 0, den, me.ten, ds.length, now, r2_key)];
     if (input) statements.push(statement(db, 'INSERT INTO tb_poll (id, tb_id, cau_hoi, options, multi, han, at) VALUES (?, ?, ?, ?, ?, ?, ?)', poll_id, id, input.cau_hoi, input.options, input.multi, input.han, now));
-    await db.batch(statements);
+    try { await db.batch(statements); }
+    catch (error) { if (r2_key) await deleteMedia(env, r2_key); throw error; }
     if (ds.length) ctx.later(req, ctx.pushTo(db, cfg, url.origin, ds, { t: tieu_de, b: noi_dung.replace(/\s+/g, ' ').slice(0, 140), u: '/?tb=' + id, tag: id }));
     return json({ ok: true, id, n: ds.length, poll_id });
   }

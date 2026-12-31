@@ -1,4 +1,4 @@
-// Alpha Books HRM — Seasonal Theme Configuration & Schedule Resolver (UTC+7)
+// Alpha Books HRM — Seasonal Theme Configuration & Multi-Schedule Resolver (UTC+7)
 const VN_OFFSET_MS = 7 * 3600 * 1000;
 
 export const THEME_PRESET_META = [
@@ -21,18 +21,18 @@ export const THEME_PRESET_META = [
   {
     id: 'newyear-2027',
     label: 'Tết Dương lịch 2027',
-    description: 'Vàng champagne sang trọng, pháo hoa vàng kim & chồng sách đón năm mới',
-    defaultMessage: 'Chào năm mới - Mở trang mới, vững bước cùng Alpha.',
-    defaultSchedule: { startDate: '2026-12-28', endDate: '2027-01-03' },
-    effectLabel: 'Pháo hoa vàng kim & kim tuyến'
+    description: 'Gradient cam Alpha rực rỡ, pháo hoa vàng champagne, đường chân trời thành phố & lịch 2027',
+    defaultMessage: 'Chào năm mới 2027 - Cùng Alpha bước vào năm mới với những mục tiêu lớn hơn!',
+    defaultSchedule: { startDate: '2026-12-30', endDate: '2027-01-05' },
+    effectLabel: 'Pháo hoa vàng champagne nhẹ'
   },
   {
     id: 'alpha-birthday-2027',
-    label: 'Sinh nhật Alpha Books · Tháng 1/2027',
-    description: 'Cam Alpha rực rỡ, bánh sinh nhật tri thức, bóng bay & pháo giấy',
-    defaultMessage: 'Mừng sinh nhật Alpha Books - Cùng nhau viết tiếp hành trình tri thức.',
-    defaultSchedule: { startDate: '2027-01-04', endDate: '2027-01-22' },
-    effectLabel: 'Pháo giấy rực rỡ & ánh kim lấp lánh'
+    label: 'Sinh nhật Alpha Books · 22 năm (21/01/2027)',
+    description: 'Gradient cam Alpha rực rỡ, số 22 vàng kim & chồng sách tri thức kỷ niệm 22 năm Alpha Books',
+    defaultMessage: 'Mừng sinh nhật Alpha Books - 22 năm cùng tri thức',
+    defaultSchedule: { startDate: '2027-01-19', endDate: '2027-01-24' },
+    effectLabel: 'Pháo bông sinh nhật, nến & ánh kim'
   },
   {
     id: 'tet-2027',
@@ -47,7 +47,7 @@ export const THEME_PRESET_META = [
 export const THEME_PRESETS = THEME_PRESET_META.map(p => p.id);
 
 export const DEFAULT_THEME_CONFIG = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   revision: 1,
   preset: 'xmas-2026',
   mode: 'off', // 'off' | 'manual' | 'scheduled'
@@ -56,6 +56,8 @@ export const DEFAULT_THEME_CONFIG = {
     endDate: '2026-12-26',
     timezone: 'Asia/Ho_Chi_Minh'
   },
+  schedules: {},
+  history: [],
   allowEmployeeOverride: true,
   effects: {
     snow: true,
@@ -82,6 +84,30 @@ function isValidIsoDate(s) {
 function vnDateStartUtcMs(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number);
   return Date.UTC(y, m - 1, d, 0, 0, 0, 0) - VN_OFFSET_MS;
+}
+
+function getPresetMeta(presetId) {
+  return THEME_PRESET_META.find(p => p.id === presetId) || THEME_PRESET_META[0];
+}
+
+function normalizeScheduleEntry(presetId, rawEntry, fallback) {
+  if (!rawEntry || typeof rawEntry !== 'object') return null;
+  if (!THEME_PRESETS.includes(presetId) || presetId === 'default') return null;
+  if (!isValidIsoDate(rawEntry.startDate) || !isValidIsoDate(rawEntry.endDate)) return null;
+  if (rawEntry.endDate < rawEntry.startDate) return null;
+  const meta = getPresetMeta(presetId);
+  return {
+    enabled: rawEntry.enabled !== false,
+    startDate: rawEntry.startDate,
+    endDate: rawEntry.endDate,
+    bannerEnabled: rawEntry.bannerEnabled !== false,
+    message: String(rawEntry.message ?? (fallback && fallback.message) ?? meta.defaultMessage ?? '').trim().slice(0, 160),
+    snow: typeof rawEntry.snow === 'boolean' ? rawEntry.snow : !!(fallback && fallback.snow),
+    intensity: rawEntry.intensity === 'medium' ? 'medium' : 'low',
+    dock: rawEntry.dock !== false,
+    updatedAt: Number.isFinite(rawEntry.updatedAt) ? rawEntry.updatedAt : 0,
+    updatedBy: typeof rawEntry.updatedBy === 'string' ? rawEntry.updatedBy.slice(0, 60) : ''
+  };
 }
 
 export function parseThemeConfig(raw) {
@@ -115,15 +141,59 @@ export function parseThemeConfig(raw) {
       base.banner.message = obj.banner.message.trim().slice(0, 160);
     }
   }
+
+  if (obj.schedules && typeof obj.schedules === 'object' && !Array.isArray(obj.schedules)) {
+    for (const [pid, entry] of Object.entries(obj.schedules)) {
+      const norm = normalizeScheduleEntry(pid, entry, {
+        message: base.banner.message,
+        snow: base.effects.snow
+      });
+      if (norm) base.schedules[pid] = norm;
+    }
+  } else if (base.mode === 'scheduled' && base.preset !== 'default') {
+    // Migrate v1 single-slot scheduled config seamlessly
+    const norm = normalizeScheduleEntry(base.preset, {
+      enabled: true,
+      startDate: base.schedule.startDate,
+      endDate: base.schedule.endDate,
+      bannerEnabled: base.banner.enabled,
+      message: base.banner.message,
+      snow: base.effects.snow,
+      intensity: base.effects.intensity,
+      dock: base.effects.dock
+    });
+    if (norm) base.schedules[base.preset] = norm;
+  }
+
+  if (Array.isArray(obj.history)) {
+    base.history = obj.history
+      .filter(h => h && typeof h === 'object' && Number.isFinite(h.at))
+      .slice(0, 10)
+      .map(h => ({
+        at: h.at,
+        by: String(h.by || '').slice(0, 60),
+        action: String(h.action || '').slice(0, 40),
+        preset: THEME_PRESETS.includes(h.preset) ? h.preset : 'default',
+        detail: String(h.detail || '').slice(0, 120)
+      }));
+  }
+
   return base;
 }
 
-export function validateThemeInput(input, currentConfig) {
+function fmtIsoShort(iso) {
+  if (!isValidIsoDate(iso)) return iso || '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export function validateThemeInput(input, currentConfig, actorName = '') {
   if (!input || typeof input !== 'object') {
     return { ok: false, error: 'Dữ liệu cấu hình theme không hợp lệ.' };
   }
+  const prev = currentConfig ? parseThemeConfig(currentConfig) : cloneDefault();
   const next = cloneDefault();
-  next.revision = (currentConfig && currentConfig.revision ? currentConfig.revision : 1) + 1;
+  next.revision = (prev.revision || 1) + 1;
 
   if (!THEME_PRESETS.includes(input.preset)) {
     return { ok: false, error: 'Preset giao diện không nằm trong danh sách hỗ trợ.' };
@@ -135,7 +205,7 @@ export function validateThemeInput(input, currentConfig) {
   }
   next.mode = input.mode;
 
-  const sch = input.schedule && typeof input.schedule === 'object' ? input.schedule : (currentConfig || DEFAULT_THEME_CONFIG).schedule;
+  const sch = input.schedule && typeof input.schedule === 'object' ? input.schedule : prev.schedule;
   if (!isValidIsoDate(sch.startDate) || !isValidIsoDate(sch.endDate)) {
     return { ok: false, error: 'Ngày bắt đầu hoặc ngày kết thúc không đúng định dạng YYYY-MM-DD.' };
   }
@@ -156,49 +226,173 @@ export function validateThemeInput(input, currentConfig) {
   next.banner.enabled = ban.enabled !== false;
   next.banner.message = String(ban.message ?? DEFAULT_THEME_CONFIG.banner.message).trim().slice(0, 160);
 
+  // Preserve & validate multi-schedule map
+  const nowMs = Date.now();
+  const rawSchedules = input.schedules && typeof input.schedules === 'object' && !Array.isArray(input.schedules)
+    ? input.schedules
+    : { ...prev.schedules };
+
+  for (const [pid, rawEntry] of Object.entries(rawSchedules)) {
+    if (!THEME_PRESETS.includes(pid) || pid === 'default') continue;
+    if (!rawEntry || typeof rawEntry !== 'object') continue;
+    if (!isValidIsoDate(rawEntry.startDate) || !isValidIsoDate(rawEntry.endDate)) {
+      return { ok: false, error: `Lịch của "${getPresetMeta(pid).label}" có ngày không hợp lệ.` };
+    }
+    if (rawEntry.endDate < rawEntry.startDate) {
+      return { ok: false, error: `Lịch của "${getPresetMeta(pid).label}": ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.` };
+    }
+    const norm = normalizeScheduleEntry(pid, rawEntry);
+    if (norm) next.schedules[pid] = norm;
+  }
+
+  // Sync currently edited preset into schedules when saving in scheduled mode
+  if (next.mode === 'scheduled' && next.preset !== 'default') {
+    next.schedules[next.preset] = {
+      enabled: true,
+      startDate: next.schedule.startDate,
+      endDate: next.schedule.endDate,
+      bannerEnabled: next.banner.enabled,
+      message: next.banner.message,
+      snow: next.effects.snow,
+      intensity: next.effects.intensity,
+      dock: next.effects.dock,
+      updatedAt: nowMs,
+      updatedBy: String(actorName || '').slice(0, 60)
+    };
+  }
+
+  // Reject overlapping enabled schedules between two presets
+  const enabledList = Object.entries(next.schedules)
+    .filter(([, e]) => e && e.enabled !== false)
+    .map(([pid, e]) => ({ pid, ...e }))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  for (let i = 1; i < enabledList.length; i++) {
+    const a = enabledList[i - 1];
+    const b = enabledList[i];
+    if (b.startDate <= a.endDate) {
+      return {
+        ok: false,
+        error: `Lịch "${getPresetMeta(a.pid).label}" (${fmtIsoShort(a.startDate)}–${fmtIsoShort(a.endDate)}) bị trùng ngày với "${getPresetMeta(b.pid).label}" (${fmtIsoShort(b.startDate)}–${fmtIsoShort(b.endDate)}).`
+      };
+    }
+  }
+
+  const actionLabel = next.mode === 'off' ? 'Tắt giao diện' : next.mode === 'manual' ? 'Bật ngay' : 'Lưu lịch hẹn';
+  const detailText = next.mode === 'scheduled'
+    ? (next.preset !== 'default'
+      ? `${fmtIsoShort(next.schedule.startDate)} – ${fmtIsoShort(next.schedule.endDate)} (Tổng ${enabledList.length} lịch)`
+      : `Theo lịch (${enabledList.length} lịch)`)
+    : (next.mode === 'manual' ? getPresetMeta(next.preset).label : 'Về mặc định');
+
+  next.history = [
+    {
+      at: nowMs,
+      by: String(actorName || 'Quản trị viên').slice(0, 60),
+      action: actionLabel,
+      preset: next.preset,
+      detail: detailText.slice(0, 120)
+    },
+    ...(Array.isArray(prev.history) ? prev.history : [])
+  ].slice(0, 10);
+
   return { ok: true, config: next };
 }
 
 export function resolveThemeState(config, nowMs = Date.now()) {
   const c = parseThemeConfig(config);
-  if (c.mode === 'off' || c.preset === 'default') {
+  if (c.mode === 'off') {
     return { active: false, preset: 'default', status: 'off', nextTransitionAt: null };
   }
   if (c.mode === 'manual') {
+    if (c.preset === 'default') {
+      return { active: false, preset: 'default', status: 'off', nextTransitionAt: null };
+    }
     return { active: true, preset: c.preset, status: 'active', nextTransitionAt: null };
   }
+
   // mode === 'scheduled'
-  const startMs = vnDateStartUtcMs(c.schedule.startDate);
-  const endExclusiveMs = vnDateStartUtcMs(c.schedule.endDate) + 864e5;
-  if (nowMs < startMs) {
-    return { active: false, preset: 'default', status: 'scheduled', nextTransitionAt: startMs };
+  const entries = Object.entries(c.schedules || {})
+    .filter(([, e]) => e && e.enabled !== false)
+    .map(([pid, e]) => ({
+      preset: pid,
+      ...e,
+      startMs: vnDateStartUtcMs(e.startDate),
+      endExclusiveMs: vnDateStartUtcMs(e.endDate) + 864e5
+    }))
+    .sort((a, b) => a.startMs - b.startMs);
+
+  if (!entries.length && c.preset !== 'default') {
+    entries.push({
+      preset: c.preset,
+      enabled: true,
+      startDate: c.schedule.startDate,
+      endDate: c.schedule.endDate,
+      bannerEnabled: c.banner.enabled,
+      message: c.banner.message,
+      snow: c.effects.snow,
+      intensity: c.effects.intensity,
+      dock: c.effects.dock,
+      startMs: vnDateStartUtcMs(c.schedule.startDate),
+      endExclusiveMs: vnDateStartUtcMs(c.schedule.endDate) + 864e5
+    });
   }
-  if (nowMs < endExclusiveMs) {
-    return { active: true, preset: c.preset, status: 'active', nextTransitionAt: endExclusiveMs };
+
+  const activeEntry = entries.find(e => nowMs >= e.startMs && nowMs < e.endExclusiveMs);
+  if (activeEntry) {
+    return {
+      active: true,
+      preset: activeEntry.preset,
+      status: 'active',
+      nextTransitionAt: activeEntry.endExclusiveMs,
+      matchedEntry: activeEntry
+    };
   }
+
+  const nextEntry = entries.find(e => nowMs < e.startMs);
+  if (nextEntry) {
+    return {
+      active: false,
+      preset: 'default',
+      status: 'scheduled',
+      nextTransitionAt: nextEntry.startMs,
+      nextEntry
+    };
+  }
+
   return { active: false, preset: 'default', status: 'ended', nextTransitionAt: null };
 }
 
 export function getPublicThemeConfig(cfg, nowMs = Date.now()) {
   const c = parseThemeConfig(cfg && cfg.theme_config);
   const eff = resolveThemeState(c, nowMs);
+  const entry = eff.matchedEntry || eff.nextEntry || null;
+  const activePreset = eff.active ? eff.preset : 'default';
+  const configuredPreset = entry ? entry.preset : c.preset;
+  const startAt = entry ? entry.startMs : vnDateStartUtcMs(c.schedule.startDate);
+  const endAt = entry ? entry.endExclusiveMs : vnDateStartUtcMs(c.schedule.endDate) + 864e5;
+  const banEnabled = entry ? entry.bannerEnabled !== false : c.banner.enabled;
+  const banMsg = entry ? entry.message : c.banner.message;
+  const snowOn = entry ? !!entry.snow : c.effects.snow;
+  const intensity = entry ? (entry.intensity || 'low') : c.effects.intensity;
+  const dockOn = entry ? entry.dock !== false : c.effects.dock;
+
   return {
-    preset: eff.active ? eff.preset : 'default',
-    configuredPreset: c.preset,
-    scheduleStartAt: vnDateStartUtcMs(c.schedule.startDate),
-    scheduleEndAt: vnDateStartUtcMs(c.schedule.endDate) + 864e5,
+    preset: activePreset,
+    configuredPreset,
+    scheduleStartAt: startAt,
+    scheduleEndAt: endAt,
     active: eff.active,
     mode: c.mode,
     revision: c.revision,
     allowEmployeeOverride: c.allowEmployeeOverride,
     effects: {
-      snow: c.effects.snow,
-      intensity: c.effects.intensity,
-      dock: c.effects.dock
+      snow: snowOn,
+      intensity,
+      dock: dockOn
     },
     banner: {
-      enabled: c.banner.enabled && !!c.banner.message,
-      message: c.banner.enabled ? c.banner.message : ''
+      enabled: banEnabled && !!banMsg,
+      message: banEnabled ? banMsg : ''
     },
     nextTransitionAt: eff.nextTransitionAt,
     serverNow: nowMs

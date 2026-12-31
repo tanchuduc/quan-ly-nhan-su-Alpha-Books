@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 270" fill="none">
+ <defs><radialGradient id="glow"><stop stop-color="#fff8d7" stop-opacity=".95"/><stop offset=".2" stop-color="#ffdc88" stop-opacity=".55"/><stop offset="1" stop-color="#ffd17a" stop-opacity="0"/></radialGradient>
+ <g id="star"><circle r="15" fill="url(#glow)"/><path d="M0-11Q1-1 11 0Q1 1 0 11Q-1 1-11 0Q-1-1 0-11Z" fill="#fff2c3"/></g></defs>
+ <g fill="#ffd375"><path d="M43 32l8-6 6 8-8 6zM271 36l7-4 4 6-7 4zM287 119l9-6 5 8-9 6zM25 202l7-6 6 8-7 6zM235 229l6-3 4 6-6 3z"/>
+ <circle cx="73" cy="63" r="1.4"/><circle cx="302" cy="80" r="1.8"/><circle cx="36" cy="141" r="1.4"/><circle cx="281" cy="183" r="1.5"/></g>
+ <g transform="translate(38 104) scale(.9)"><use href="#star"/></g>
+ <g transform="translate(284 154) scale(1.1)"><use href="#star"/></g>
+ <g transform="translate(65 235) scale(.57)"><use href="#star"/></g>
+ <g transform="translate(220 52) scale(.65)"><use href="#star"/></g>
+</svg>

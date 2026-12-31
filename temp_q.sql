@@ -1,1 +1,0 @@
-SELECT k, v FROM qt_part WHERE k = 'unit:umwlqrfrqv5to';

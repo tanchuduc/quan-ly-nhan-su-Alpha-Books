@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" width="360" height="540" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- iOS Background -->
+  <rect width="360" height="540" fill="#F2F2F7" rx="22"/>
+
+  <!-- Status bar -->
+  <text x="26" y="24" font-size="13" font-weight="600" fill="#000">10:54</text>
+  <g transform="translate(274, 13)">
+    <rect x="0" y="6" width="3" height="5" rx="1" fill="#000"/>
+    <rect x="4.5" y="4" width="3" height="7" rx="1" fill="#000"/>
+    <rect x="9" y="2" width="3" height="9" rx="1" fill="#000"/>
+    <rect x="13.5" y="0" width="3" height="11" rx="1" fill="#000"/>
+    <rect x="24" y="1" width="22" height="10" rx="2.5" fill="none" stroke="#000" stroke-width="1.2"/>
+    <rect x="26" y="3" width="16" height="6" rx="1" fill="#000"/>
+    <rect x="47" y="4" width="2" height="4" rx="1" fill="#000"/>
+  </g>
+
+  <!-- Step 1: Breadcrumb -->
+  <text x="20" y="54" font-size="12" font-weight="700" fill="#64748B" letter-spacing="0.3">BƯỚC 1: VÀO CÀI ĐẶT ICLOUD</text>
+  <g filter="url(#shadow)">
+    <rect x="16" y="64" width="328" height="64" rx="12" fill="#FFFFFF"/>
+  </g>
+  <circle cx="28" cy="82" r="10" fill="#DC2626"/>
+  <text x="28" y="86" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <text x="46" y="86" font-size="13.5" font-weight="600" fill="#0F172A">Cài đặt → Tên Apple ID (trên cùng)</text>
+  <text x="46" y="108" font-size="13.5" font-weight="600" fill="#007AFF">→ iCloud → Chuyển tiếp bảo mật</text>
+
+  <!-- Arrow down -->
+  <path d="M180 134 V156 M174 150 l6 6 l6 -6" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 2: Private Relay screen -->
+  <text x="20" y="174" font-size="12" font-weight="700" fill="#64748B" letter-spacing="0.3">BƯỚC 2: TẮT CHUYỂN TIẾP BẢO MẬT</text>
+
+  <g filter="url(#shadow)">
+    <rect x="16" y="184" width="328" height="284" rx="14" fill="#FFFFFF"/>
+  </g>
+  <!-- Nav header -->
+  <rect x="16" y="184" width="328" height="44" rx="14" fill="#F9F9FB"/>
+  <rect x="16" y="214" width="328" height="14" fill="#F9F9FB"/>
+  <line x1="16" y1="228" x2="344" y2="228" stroke="#E5E5EA" stroke-width="1"/>
+  <text x="28" y="211" font-size="14" fill="#007AFF">‹ iCloud</text>
+  <text x="194" y="211" font-size="14.5" font-weight="600" fill="#000" text-anchor="middle">Chuyển tiếp bảo mật</text>
+
+  <!-- Shield Icon + Title -->
+  <circle cx="180" cy="264" r="22" fill="#E0F2FE"/>
+  <path d="M180 250 l12 5 v8 c0 8 -5 14 -12 17 c-7 -3 -12 -9 -12 -17 v-8 z" fill="#0284C7"/>
+  <text x="180" y="302" font-size="15" font-weight="700" fill="#0F172A" text-anchor="middle">Chuyển tiếp bảo mật (Private Relay)</text>
+  <text x="180" y="319" font-size="11.5" fill="#64748B" text-anchor="middle">Ẩn địa chỉ IP thật của Wi-Fi khi duyệt web bằng Safari</text>
+
+  <!-- Highlighted Toggle Box -->
+  <rect x="26" y="336" width="308" height="62" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2.2"/>
+  <circle cx="26" cy="336" r="10" fill="#DC2626"/>
+  <text x="26" y="340" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+
+  <text x="40" y="362" font-size="14.5" font-weight="700" fill="#991B1B">Chuyển tiếp bảo mật</text>
+  <text x="40" y="380" font-size="11.5" fill="#7F1D1D">(Private Relay)</text>
+
+  <!-- Toggle OFF -->
+  <rect x="276" y="352" width="44" height="26" rx="13" fill="#D1D5DB"/>
+  <circle cx="289" cy="365" r="11" fill="#FFFFFF"/>
+  <text x="298" y="391" font-size="10" font-weight="700" fill="#DC2626" text-anchor="middle">TẮT</text>
+
+  <!-- Confirmation note -->
+  <text x="32" y="422" font-size="11.5" fill="#64748B">Nếu iPhone hỏi xác nhận, chọn:</text>
+  <text x="32" y="440" font-size="12" font-weight="700" fill="#007AFF">"Tắt Chuyển tiếp bảo mật"</text>
+  <text x="194" y="440" font-size="11.5" fill="#64748B">(hoặc "Tắt đến ngày mai").</text>
+
+  <!-- Bottom Action Tip -->
+  <rect x="16" y="482" width="328" height="42" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="1.2"/>
+  <text x="180" y="500" font-size="12" font-weight="700" fill="#065F46" text-anchor="middle">✓ Xong! Quay lại App bấm "↻ Kiểm tra lại mạng"</text>
+  <text x="180" y="516" font-size="11" fill="#047857" text-anchor="middle">Dùng cách này nếu Cách 1 vẫn chưa nhận IP văn phòng</text>
+</svg>

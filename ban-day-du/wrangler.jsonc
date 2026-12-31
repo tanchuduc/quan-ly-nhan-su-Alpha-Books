@@ -8,9 +8,10 @@
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
   "preview_urls": false,
-  // Optional: create an R2 bucket, then uncomment the binding below to enable media storage.
-  // Without R2_MEDIA, media helpers use fallback storage and local dev needs no R2 bucket.
-  // "r2_buckets": [{ "binding": "R2_MEDIA", "bucket_name": "alpha-books-media" }],
+  // R2 media storage (avatars, explanation photos, CVs, documents, Feed/Rewards/Events images).
+  // Before deploying to production, create the bucket once: npx wrangler r2 bucket create alpha-books-media
+  // Without R2_MEDIA bound (e.g. local tests), media helpers fall back transparently to D1.
+  "r2_buckets": [{ "binding": "R2_MEDIA", "bucket_name": "alpha-books-media" }],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
