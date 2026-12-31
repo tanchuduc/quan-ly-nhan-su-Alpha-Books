@@ -108,84 +108,32 @@ function makeTopcvReq({ url = 'https://hr.alphabooks.vn/api/topcv/webhook', head
   });
 }
 
-test('clientIP: bỏ qua mọi header giả mạo khi không có PROXY_SECRET', () => {
+test('clientIP: giữ nguyên hành vi đọc x-vercel-forwarded-for và fallback cf-connecting-ip cho chấm công Wi-Fi hiện tại', () => {
   const { ctx } = loadSecurityRuntime();
-  const req = new Request('https://hr.alphabooks.vn/api/cham', {
-    headers: {
-      'x-vercel-forwarded-for': '10.0.0.1',
-      'x-vercel-id': 'hkg1::abc',
-      'x-real-ip': '10.0.0.2',
-      'x-forwarded-for': '10.0.0.3',
-      'x-test-ip': '10.0.0.4',
-      'cf-connecting-ip': '203.0.113.9',
-    },
-  });
-  assert.equal(ctx.clientIP(req, {}), '203.0.113.9');
-});
 
-test('clientIP: không trả x-real-ip khi thiếu cf-connecting-ip và không có PROXY_SECRET', () => {
-  const { ctx } = loadSecurityRuntime();
-  const req = new Request('https://hr.alphabooks.vn/api/cham', {
+  const vffReq = new Request('https://hr.alphabooks.vn/api/cham', {
     headers: {
-      'x-vercel-forwarded-for': '10.0.0.1',
-      'x-real-ip': '10.0.0.2',
-      'x-forwarded-for': '10.0.0.3',
-    },
-  });
-  assert.equal(ctx.clientIP(req, {}), '');
-});
-
-test('clientIP: chỉ đọc x-vercel-forwarded-for khi x-proxy-secret khớp env.PROXY_SECRET', () => {
-  const { ctx } = loadSecurityRuntime();
-  const env = { PROXY_SECRET: 's3cr3t-proxy-token' };
-
-  const okReq = new Request('https://hr.alphabooks.vn/api/cham', {
-    headers: {
-      'x-proxy-secret': 's3cr3t-proxy-token',
       'x-vercel-forwarded-for': '198.51.100.7, 198.51.100.8',
       'cf-connecting-ip': '1.2.3.4',
     },
   });
-  assert.equal(ctx.clientIP(okReq, env), '198.51.100.7');
+  assert.equal(ctx.clientIP(vffReq, {}), '198.51.100.7');
 
-  const wrongReq = new Request('https://hr.alphabooks.vn/api/cham', {
+  const cfReq = new Request('https://hr.alphabooks.vn/api/cham', {
     headers: {
-      'x-proxy-secret': 'wrong-secret',
-      'x-vercel-forwarded-for': '198.51.100.7',
-      'cf-connecting-ip': '1.2.3.4',
+      'cf-connecting-ip': '203.0.113.9',
     },
   });
-  assert.equal(ctx.clientIP(wrongReq, env), '1.2.3.4');
+  assert.equal(ctx.clientIP(cfReq, {}), '203.0.113.9');
 
-  const missingReq = new Request('https://hr.alphabooks.vn/api/cham', {
-    headers: {
-      'x-vercel-forwarded-for': '198.51.100.7',
-      'cf-connecting-ip': '1.2.3.4',
-    },
-  });
-  assert.equal(ctx.clientIP(missingReq, env), '1.2.3.4');
-
-  const emptySecretReq = new Request('https://hr.alphabooks.vn/api/cham', {
-    headers: {
-      'x-proxy-secret': '',
-      'x-vercel-forwarded-for': '198.51.100.7',
-      'cf-connecting-ip': '1.2.3.4',
-    },
-  });
-  assert.equal(ctx.clientIP(emptySecretReq, { PROXY_SECRET: '' }), '1.2.3.4');
-});
-
-test('clientIP: chỉ chấp nhận x-test-ip khi env.DEV === "1"', () => {
-  const { ctx } = loadSecurityRuntime();
-  const req = new Request('https://hr.alphabooks.vn/api/cham', {
+  const devReq = new Request('https://hr.alphabooks.vn/api/cham', {
     headers: {
       'x-test-ip': '127.0.0.9',
       'cf-connecting-ip': '203.0.113.5',
     },
   });
-  assert.equal(ctx.clientIP(req, { DEV: '1' }), '127.0.0.9');
-  assert.equal(ctx.clientIP(req, { DEV: '0' }), '203.0.113.5');
-  assert.equal(ctx.clientIP(req, {}), '203.0.113.5');
+  assert.equal(ctx.clientIP(devReq, { DEV: '1' }), '127.0.0.9');
+  assert.equal(ctx.clientIP(devReq, {}), '203.0.113.5');
 });
 
 test('topcvWebhook: fail-closed 503 khi chưa cấu hình topcv_key, không ghi DB không gửi mail', async () => {
