@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const workerUrl = new URL('../src/worker.js', import.meta.url);
-const src = fs.readFileSync(workerUrl, 'utf8');
+const helpersSrc = fs.readFileSync(new URL('../src/core/helpers.js', import.meta.url), 'utf8');
+const recruitmentSrc = fs.readFileSync(new URL('../src/core/recruitment.js', import.meta.url), 'utf8');
 
-function extractSlice(startMarker, endMarker) {
+function extractSlice(src, startMarker, endMarker) {
   const start = src.indexOf(startMarker);
   const end = src.indexOf(endMarker, start);
   assert.ok(start >= 0 && end > start, `Không tìm thấy đoạn mã: ${startMarker} -> ${endMarker}`);
-  return src.slice(start, end);
+  return src.slice(start, end).replace(/^export\s+/gm, '');
 }
 
 function loadSecurityRuntime({ cfg = {}, fetchImpl } = {}) {
-  const ipSnippet = extractSlice('function safeEq(a, b)', 'function expandV6(ip)');
-  const topcvSnippet = extractSlice('function isAllowedTopcvUrl(rawUrl)', '/* ---------- API ---------- */');
-  const cvTypeSnippet = extractSlice('function tdCvType(b)', 'const TD_CV_SAFE');
-  const tdJSnippet = extractSlice('const tdJ = ', 'function tdPage(');
+  const ipSnippet = extractSlice(helpersSrc, 'export function safeEq(a, b)', 'export function expandV6(ip)');
+  const topcvSnippet = extractSlice(recruitmentSrc, 'export function isAllowedTopcvUrl(rawUrl)', '/* ---------- TopCV admin API ---------- */');
+  const cvTypeSnippet = extractSlice(recruitmentSrc, 'export function tdCvType(b)', 'export const TD_CV_SAFE');
+  const tdJSnippet = extractSlice(recruitmentSrc, 'export const tdJ = ', 'export function tdPage(');
 
   const queries = [];
   const batches = [];
