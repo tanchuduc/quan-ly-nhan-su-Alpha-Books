@@ -1,5 +1,6 @@
 import { putMedia, getMediaResponse, deleteMedia } from './r2-media.js';
 import { qrcode } from '../qrcode.mjs';
+import { requireHubAdmin } from './hub-router.js';
 
 export const EVENTS_MIGRATE_V19 = [
   'CREATE TABLE IF NOT EXISTS club (id TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta TEXT, lich_sinh_hoat TEXT, leader_ma TEXT, r2_key TEXT, anh_b64 TEXT, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)',
@@ -122,11 +123,26 @@ async function handle(ctx) {
   const admin = await ctx.qtUser(db, req), session = await ctx.sess('nv');
   const user = session || admin;
   if (!user) fail('Chưa đăng nhập.', 401);
+  const isClubAdmin = p === '/api/qt/hub/clubs';
+  const isWriteMethod = req.method !== 'GET' && req.method !== 'HEAD';
+  if (isClubAdmin) {
+    if (!admin) fail('Chỉ quản trị viên được quản lý CLB.', 403);
+    const auth = await requireHubAdmin(ctx, { write: isWriteMethod, user: admin });
+    if (!auth.ok) return auth.response;
+  } else if (!session && admin) {
+    const auth = await requireHubAdmin(ctx, { write: isWriteMethod, user: admin });
+    if (!auth.ok) return auth.response;
+  }
   if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   const me = user.nv || user, ma = normalize(me.ma);
   const requireMa = () => { if (!ma) fail('Cần tài khoản nhân viên.', 403); };
   const leader = async id => Boolean(ma && id && await first(db, 'SELECT id FROM club WHERE id = ? AND leader_ma = ? AND active = 1', id, ma));
-  const authorize = async clubId => { if (!admin && !await leader(clubId)) fail('Không có quyền quản lý sự kiện này.', 403); };
+  const authorize = async (clubId, write = true) => {
+    if (session && await leader(clubId)) return null;
+    if (!admin) fail('Không có quyền quản lý sự kiện này.', 403);
+    const auth = await requireHubAdmin(ctx, { write, user: admin });
+    return auth.ok ? null : auth.response;
+  };
   const getEvent = async id => {
     if (typeof id !== 'string' || !id) fail('Thiếu mã sự kiện.');
     const event = await first(db, 'SELECT * FROM event WHERE id = ?', id);
@@ -150,9 +166,18 @@ async function handle(ctx) {
 
   if (p === '/api/hub/events' || (p === '/api/qt/hub/events' && req.method === 'GET')) {
     const management = p.startsWith('/api/qt/'), where = [], args = [ma, ma];
-    if (management && !admin) {
-      if (!ma || !await first(db, 'SELECT id FROM club WHERE leader_ma = ? AND active = 1', ma)) fail('Không có quyền quản lý.', 403);
-      where.push('c.leader_ma = ? AND c.active = 1'); args.push(ma);
+    if (management && session) {
+      const isLeader = Boolean(ma && await first(db, 'SELECT id FROM club WHERE leader_ma = ? AND active = 1', ma));
+      if (admin) {
+        const auth = await requireHubAdmin(ctx, { write: false, user: admin, silent: isLeader });
+        if (!auth.ok) {
+          if (!isLeader) return auth.response;
+          where.push('c.leader_ma = ? AND c.active = 1'); args.push(ma);
+        }
+      } else {
+        if (!isLeader) fail('Không có quyền quản lý.', 403);
+        where.push('c.leader_ma = ? AND c.active = 1'); args.push(ma);
+      }
     }
     if (!management) {
       const scope = url.searchParams.get('scope') || 'upcoming';
@@ -237,7 +262,6 @@ async function handle(ctx) {
 
   if (p === '/api/hub/clubs' || p === '/api/qt/hub/clubs') {
     const management = p.startsWith('/api/qt/');
-    if (management && !admin) fail('Chỉ quản trị viên được quản lý CLB.', 403);
     if (req.method === 'GET') {
       const list = await rows(db, `SELECT c.*, (SELECT COUNT(*) FROM club_member m WHERE m.club_id = c.id) AS member_count,
         EXISTS(SELECT 1 FROM club_member m WHERE m.club_id = c.id AND m.ma = ?) AS joined,
@@ -264,7 +288,8 @@ async function handle(ctx) {
 
   if (p === '/api/qt/hub/events/qr' || p === '/api/qt/hub/events/attendees') {
     const event = await getEvent(url.searchParams.get('id'));
-    await authorize(event.club_id);
+    const denied = await authorize(event.club_id, false);
+    if (denied) return denied;
     if (p.endsWith('/qr')) {
       const qr_payload = `ALPHA-EVENT:${event.id}:${event.checkin_code}`, qr = qrcode(0, 'M');
       qr.addData(qr_payload); qr.make();
@@ -281,7 +306,10 @@ async function handle(ctx) {
 
   if (p === '/api/qt/hub/events' && req.method === 'POST') {
     const old = body.id ? await getEvent(body.id) : null;
-    if (old) await authorize(old.club_id);
+    if (old) {
+      const deniedOld = await authorize(old.club_id, true);
+      if (deniedOld) return deniedOld;
+    }
     const item = {
       id: old?.id || crypto.randomUUID(), club_id: old?.club_id || null,
       tieu_de: old?.tieu_de || '', mo_ta: old?.mo_ta || '', loai: old?.loai || 'event',
@@ -290,7 +318,8 @@ async function handle(ctx) {
       created_by: old?.created_by ?? ma, created_at: old?.created_at ?? now
     };
     if (Object.hasOwn(body, 'club_id')) item.club_id = body.club_id ? text(body.club_id, 100) : null;
-    await authorize(item.club_id);
+    const deniedNew = await authorize(item.club_id, true);
+    if (deniedNew) return deniedNew;
     if (item.club_id && !await first(db, 'SELECT id FROM club WHERE id = ? AND active = 1', item.club_id)) fail('CLB không hoạt động.');
     for (const k of ['tieu_de', 'mo_ta', 'loai', 'dia_diem', 'status']) if (Object.hasOwn(body, k)) item[k] = text(body[k]);
     if (Object.hasOwn(body, 'scope_cn')) item.scope_cn = body.scope_cn === null ? null : text(body.scope_cn, 500);

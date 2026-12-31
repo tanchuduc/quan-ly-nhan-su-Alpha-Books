@@ -1,3 +1,5 @@
+import { requireHubAdmin } from './hub-router.js';
+
 const text = value => typeof value === 'string' ? value : '';
 const fold = value => text(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 const compare = (a, b) => a.localeCompare(b, 'vi');
@@ -91,8 +93,14 @@ export async function handleDirectoryApi(ctx) {
   const { p, req, db, sess, qtUser, cfg, body, setCfg, json } = ctx;
   const config = p === '/api/qt/hub/directory/config';
   if (!config && p !== '/api/hub/directory' && p !== '/api/hub/directory/avatar') return null;
-  const user = config ? await qtUser(db, req) : (await sess('nv') || await qtUser(db, req));
+  const nv = config ? null : await sess('nv');
+  const qt = config || !nv ? await qtUser(db, req) : null;
+  const user = nv || qt;
   if (!user) return json({ ok: false, loi: 'Chưa đăng nhập.' }, 401);
+  if (config || (!nv && qt)) {
+    const auth = await requireHubAdmin(ctx, { write: req.method !== 'GET' && req.method !== 'HEAD', user: qt });
+    if (!auth.ok) return auth.response;
+  }
   if (req.method !== 'GET' && !(config && req.method === 'POST')) {
     return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: config ? 'GET, POST' : 'GET' });
   }

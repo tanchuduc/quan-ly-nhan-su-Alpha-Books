@@ -1,4 +1,5 @@
 import { hasR2, putMedia, getMediaResponse } from './r2-media.js';
+import { requireHubAdmin } from './hub-router.js';
 
 export const FEED_MIGRATE_V14 = [
   'ALTER TABLE tb ADD COLUMN r2_key TEXT',
@@ -110,6 +111,11 @@ async function feed(ctx) {
   const nv = admin ? null : await sess('nv');
   const qt = nv ? null : await qtUser(db, req);
   if (!nv && !qt) fail('Chưa đăng nhập.', 401);
+  if (admin || (!nv && qt)) {
+    const isAdminWrite = admin && !p.endsWith('/stats');
+    const auth = await requireHubAdmin(ctx, { write: isAdminWrite || (req.method !== 'GET' && req.method !== 'HEAD'), user: qt });
+    if (!auth.ok) return auth.response;
+  }
   const me = { ma: nv ? nv.nv.ma : qt.ma, ten: nv ? nv.nv.ten : qt.ten, is_qt: !!qt };
   if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   let H;

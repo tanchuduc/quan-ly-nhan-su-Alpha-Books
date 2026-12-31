@@ -1,3 +1,5 @@
+import { requireHubAdmin } from './hub-router.js';
+
 export const KUDOS_MIGRATE_V17 = [
   'CREATE TABLE IF NOT EXISTS coin_wallet (ma TEXT PRIMARY KEY, give_balance INTEGER NOT NULL DEFAULT 0, spend_balance INTEGER NOT NULL DEFAULT 0, total_received INTEGER NOT NULL DEFAULT 0, total_given INTEGER NOT NULL DEFAULT 0, reset_ym TEXT, updated_at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS coin_tx (id TEXT PRIMARY KEY, ma TEXT NOT NULL, wallet TEXT NOT NULL, delta INTEGER NOT NULL, balance_after INTEGER NOT NULL, loai TEXT NOT NULL, ref_id TEXT, note TEXT, actor_ma TEXT, at INTEGER NOT NULL)',
@@ -144,6 +146,13 @@ async function handle(ctx) {
   const admin = adminRoute || !employee ? await ctx.qtUser(db, req) : null;
   const user = employee || admin;
   if (!user) fail('Chưa đăng nhập.', 401);
+  let adminReadOk = false;
+  if (adminRoute || (!employee && admin)) {
+    const write = p.endsWith('/grant') || p.endsWith('/hide') || (req.method !== 'GET' && req.method !== 'HEAD');
+    const auth = await requireHubAdmin(ctx, { write, user: admin });
+    if (!auth.ok) return auth.response;
+    adminReadOk = true;
+  }
   if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   const me = user.nv || user, ma = upMa(me.ma), settings = config(cfg), query = (ctx.url || new URL(req.url)).searchParams;
   if (p.endsWith('/config')) {
@@ -214,7 +223,19 @@ async function handle(ctx) {
     return json({ ok: true, period, top_received: await top('to'), top_given: await top('from'), top_departments: await rows(db, "SELECT COALESCE(to_pb, '') AS pb, SUM(coins) AS coins, COUNT(*) AS count FROM kudos WHERE an = 0 AND at >= ? AND at < ? GROUP BY COALESCE(to_pb, '') ORDER BY coins DESC, pb LIMIT 20", start, end) });
   }
   if (p.endsWith('/feed')) {
-    const canSeeAll = query.get('all') === '1' && (admin || await ctx.qtUser(db, req));
+    let canSeeAll = false;
+    if (query.get('all') === '1') {
+      if (adminReadOk) {
+        canSeeAll = true;
+      } else {
+        const qtForAll = await ctx.qtUser(db, req);
+        if (qtForAll) {
+          const auth = await requireHubAdmin(ctx, { write: false, user: qtForAll });
+          if (!auth.ok) return auth.response;
+          canSeeAll = true;
+        }
+      }
+    }
     const where = [canSeeAll ? '1 = 1' : 'k.an = 0'], args = [];
     for (const [param, col] of [['tag', 'value_tag'], ['pb', 'to_pb']]) if (query.get(param)) { where.push(`k.${col} = ?`); args.push(query.get(param)); }
     if (query.get('cursor')) {
