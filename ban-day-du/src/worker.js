@@ -5,7 +5,6 @@
    - Quản lý (/quan-ly): nhân viên, lượt chấm, IP văn phòng, lượt bị từ chối, cài đặt, tải CSV.
    Giờ chấm lấy theo đồng hồ máy chủ (không tin giờ điện thoại). Hiển thị theo giờ Việt Nam (UTC+7). */
 import qrcode from './qrcode.mjs';
-import APP_HTML from './app.html';
 import { handleHubApi } from './modules/hub-router.js';
 import { FEED_MIGRATE_V14 } from './modules/feed.js';
 import { MILESTONES_MIGRATE_V15, milestoneCron } from './modules/milestones.js';
@@ -15,18 +14,59 @@ import { REWARDS_MIGRATE_V18, REWARDS_MIGRATE_V20 } from './modules/rewards.js';
 import { EVENTS_MIGRATE_V19, eventsCron } from './modules/events.js';
 import { zaloAiReply } from './modules/zalo-ai.js';
 import { ZALO_DEF, zaloCleanGroup, zaloGetCfg, zaloPubCfg, zaloBroadcast, zaloSetWebhook, zaloExtractChat, zaloExtractMessage, zaloSendText, zaloGetMe } from './modules/zalo.js';
-import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
-import { DEMO, DEMO_PIN } from './demo-data.js';
-import { DEMO_HN } from './demo-hoinhap.js';
-import { DEMO_DT } from './demo-daotao.js'; // 12/11 16:30: khóa đào tạo nội bộ mẫu (0.6.1 bản thử)
-import { TAY_LATIN, TAY_VI } from './font-tay.js'; // 12/11: phông viết tay cho phần chào mừng hội nhập // 12/11: hành trình hội nhập mẫu (0.6.1 bản thử)
-import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Facebook/Zalo cho bản chạy thử
-import HRM_HTML from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân sự toàn diện bản xem trước (build/index.html chép sang khi node build.js)
-import HUONG_DAN_HTML from './huong-dan.html';
-import HUONG_DAN_HR_HTML from './huong-dan-hr.html';
+import { ALPHA_LOGO_URI } from './icon.js';
 import { troLy } from './tro-ly.js'; // Trợ lý Alpha HR (hỏi đáp cách dùng, KHÔNG đọc dữ liệu nhân sự)
-import { ALPHA_THEME_CSS, ALPHA_UX_JS } from './alpha-assets.js'; // Alpha Books Enterprise Design Tokens & UX Polish
 import { getThemeAdminConfig, getPublicThemeConfig, parseThemeConfig, validateThemeInput } from './theme-config.js';
+
+const DEMO_PIN = '123456';
+let DEMO = null, DEMO_LOCKED = '', DEMO_HN = null, DEMO_DT = null;
+const assetTextCache = new Map();
+const assetJsonCache = new Map();
+async function loadAssetText(env, assetPath) {
+  if (assetTextCache.has(assetPath)) return assetTextCache.get(assetPath);
+  if (!env || !env.ASSETS) throw new Error('Thiếu binding ASSETS cho ' + assetPath);
+  const r = await env.ASSETS.fetch(new Request('https://assets.local' + assetPath));
+  if (!r.ok) throw new Error('Không tải được asset ' + assetPath + ' (' + r.status + ')');
+  const txt = await r.text();
+  assetTextCache.set(assetPath, txt);
+  return txt;
+}
+async function loadAssetJson(env, assetPath) {
+  if (assetJsonCache.has(assetPath)) return assetJsonCache.get(assetPath);
+  const data = JSON.parse(await loadAssetText(env, assetPath));
+  assetJsonCache.set(assetPath, data);
+  return data;
+}
+async function loadDemoData(env) {
+  if (DEMO) return DEMO;
+  const data = await loadAssetJson(env, '/_internal/demo-data.json');
+  let m = '';
+  for (const c of data.cty) for (const e of c.ds) for (const x of e.congs) if (!x.du_lieu.tam && x.ym > m) m = x.ym;
+  DEMO_LOCKED = m;
+  DEMO = data;
+  return DEMO;
+}
+async function loadDemoHn(env) {
+  if (DEMO_HN) return DEMO_HN;
+  DEMO_HN = await loadAssetJson(env, '/_internal/demo-hoinhap.json');
+  return DEMO_HN;
+}
+async function loadDemoDt(env) {
+  if (DEMO_DT) return DEMO_DT;
+  DEMO_DT = await loadAssetJson(env, '/_internal/demo-daotao.json');
+  return DEMO_DT;
+}
+async function serveAsset(env, req, pathOverride, extraHeaders) {
+  if (!env || !env.ASSETS) return new Response('Assets binding missing', { status: 500 });
+  const target = pathOverride
+    ? new Request(new URL(pathOverride, req.url), { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: req.headers })
+    : req;
+  const r = await env.ASSETS.fetch(target);
+  if (!extraHeaders || r.status === 404) return r;
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(extraHeaders)) h.set(k, v);
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
 
 const VER = '1.0.12';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
@@ -51,7 +91,6 @@ function demoSynDay(e, iso) {
   return { vao: h % 17 === 0 ? a + 6 + h % 20 : a - 4 - h % 22, ra: b + 1 + (h >> 3) % 27 };
 }
 function demoPunchSt(db, ma, t, loai, ghi) { return db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi) VALUES (?, ?, ?, 'wifi', '', 1, ?, ?)").bind(ma, t, loai, MAU, ghi); }
-const DEMO_LOCKED = (() => { let m = ''; for (const c of DEMO.cty) for (const e of c.ds) for (const x of e.congs) if (!x.du_lieu.tam && x.ym > m) m = x.ym; return m; })();
 function isDemo(env, url) { return env.DEMO === '1' || /^chamcong-thu\./i.test(url.hostname); }
 /* ----- 0.4.2: lịch xếp ca ----- */
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, MA_RE = /^[^\x00-\x1f<>"'`\\]{1,20}$/; // 18/11/2026 1.0.2: Mã NV linh hoạt (khớp phần mềm), chỉ chặn ký tự đặc biệt nguy hiểm
@@ -242,12 +281,13 @@ function demoDonCho(db, today, now) {
   return out;
 }
 // 12/11 (0.6.1 bản thử): hành trình hội nhập đi kèm hồ sơ (d.hn do phần mềm gửi); bản thử chưa có hồ sơ gửi lên thì dùng mẫu DEMO_HN
-async function hnOfMa(db, ma, demo) { const HS = await hoSoOf(db, ma); if (HS && 'hn' in HS) return HS.hn || null; return demo ? DEMO_HN[ma] || null : null; }
+async function hnOfMa(db, ma, demo, env) { const HS = await hoSoOf(db, ma); if (HS && 'hn' in HS) return HS.hn || null; return demo ? ((await loadDemoHn(env))[ma] || null) : null; }
 // 12/11 16:30 (0.6.1): khóa đào tạo nội bộ của 1 người – phần mềm gửi kèm hồ sơ (HS.dt); bản thử chưa có thì ghép từ mẫu DEMO_DT
-async function dtLearningPaths(db, demo, pb) {
+async function dtLearningPaths(db, demo, pb, env) {
   let list = [];
   if (demo) {
-    const ids = Object.keys(DEMO_DT.kh || {});
+    const dtDemo = await loadDemoDt(env);
+    const ids = Object.keys(dtDemo.kh || {});
     if (ids.length) list = [{ id: 'LT_DEF', ten: 'Lộ trình Hội nhập & Kỹ năng số', mo_ta: 'Hoàn thành theo thứ tự để nắm vững quy trình và công cụ làm việc tại Alpha Books.', pb: [], kh: ids }];
   } else {
     try {
@@ -261,8 +301,8 @@ async function dtLearningPaths(db, demo, pb) {
   }
   return list.filter(p => p && p.ten && Array.isArray(p.kh) && p.kh.length && (!p.pb || !p.pb.length || (pb && p.pb.includes(pb))));
 }
-async function dtAllCatalog(db, demo) {
-  if (demo) return Object.values(DEMO_DT.kh || {});
+async function dtAllCatalog(db, demo, env) {
+  if (demo) return Object.values((await loadDemoDt(env)).kh || {});
   try {
     const row = await db.prepare("SELECT z FROM qt_kv WHERE k = 'settings'").first();
     if (!row) return [];
@@ -271,20 +311,23 @@ async function dtAllCatalog(db, demo) {
     return (s && Array.isArray(s.dtKh)) ? s.dtKh : ((s && s.dt && s.dt.kh) || []);
   } catch (e) { return []; }
 }
-async function dtOpenCatalog(db, demo) {
-  const all = await dtAllCatalog(db, demo);
+async function dtOpenCatalog(db, demo, env) {
+  const all = await dtAllCatalog(db, demo, env);
   if (demo) return all.filter(k => k && k.cd && k.cd.on).map(k => ({ ...k, cd: { ...k.cd, mo: 1 } }));
   return all.filter(k => k && k.cd && k.cd.on && k.cd.mo);
 }
-async function dtOfMa(db, ma, demo) {
+async function dtOfMa(db, ma, demo, env) {
   const HS = await hoSoOf(db, ma);
   let dt = null;
   if (HS && 'dt' in HS) dt = HS.dt ? { ...HS.dt, kh: (HS.dt.kh || []).slice() } : null;
-  else if (demo && DEMO_DT.nv[ma]) {
-    const n = DEMO_DT.nv[ma];
-    dt = { v: 1, f: n.f, kh: n.giao.map(g => DEMO_DT.kh[g.id] ? { ...DEMO_DT.kh[g.id], due: g.due, kq: null } : null).filter(Boolean) };
+  else if (demo) {
+    const dtDemo = await loadDemoDt(env);
+    if (dtDemo.nv[ma]) {
+      const n = dtDemo.nv[ma];
+      dt = { v: 1, f: n.f, kh: n.giao.map(g => dtDemo.kh[g.id] ? { ...dtDemo.kh[g.id], due: g.due, kq: null } : null).filter(Boolean) };
+    }
   }
-  const allKh = await dtAllCatalog(db, demo);
+  const allKh = await dtAllCatalog(db, demo, env);
   const byId = new Map(allKh.filter(Boolean).map(k => [k.id, k]));
   if (dt && Array.isArray(dt.kh)) {
     dt.kh = dt.kh.map(k => {
@@ -937,6 +980,7 @@ function bcDue(def, now) {
 }
 async function bcCron(env) {
   const db = env.DB; await ensureSchema(db); const cfg = await getCfg(db), demo = env.DEMO === '1' || cfg.demo_host === '1', now = Date.now(), origin = cfg.origin || '';
+  if (demo) await loadDemoData(env);
   if (!demo) await tbDon(db, cfg, now).catch(e => console.error('tbDon', e));
   for (const r of (await db.prepare('SELECT cty, du_lieu FROM bc').all()).results) {
     let B; try { B = JSON.parse(r.du_lieu); } catch (e) { continue; } B.cty = r.cty;
@@ -2075,6 +2119,7 @@ async function zaloAnswer(env, db, m) {
   let q = m.text; if (bot) q = q.split(new RegExp('@' + bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig')).join(' ');
   q = q.replace(/\s+/g, ' ').trim();
   const demo = env.DEMO === '1' || cfg.demo_host === '1';
+  if (demo) await loadDemoData(env);
   const H = { db, cfg, now, demo, today: isoVN(now), bcStaff, bcCham, bcVn, addDaysIso, vnParts };
   let out; try { out = await zaloAiReply(H, env, G, q); } catch (e) { console.error('zaloAi', e); out = '⚠️ Em gặp lỗi khi lấy dữ liệu, anh/chị thử lại sau nhé.'; }
   await zaloSendText(env.ZALO_BOT_TOKEN, G.id, out);
@@ -2288,6 +2333,7 @@ async function api(req, env, url) {
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   let cfg = await getCfg(db, true);
   const demo = isDemo(env, url);
+  if (demo) await loadDemoData(env);
   if (demo && await demoPrep(db, cfg, now)) cfg = await getCfg(db);
   if (demo && cfg.demo_host !== '1') { await setCfg(db, { demo_host: '1' }); cfg = await getCfg(db); } // 16/11: hẹn giờ gửi báo cáo cần biết đây là máy chủ thử
   const isSetup = !!cfg.ql_pin;
@@ -2304,7 +2350,7 @@ async function api(req, env, url) {
     if (demo) return bad('Bản thử không có Trợ lý.', 404);
     const U = await qtUser(db, req);
     if (!U) return json({ ok: false, loi: 'Phiên đăng nhập đã hết – đăng nhập lại Cổng Quản trị.' }, 401);
-    const r = await troLy({ env, U, body, docs: { hr: HUONG_DAN_HR_HTML, nv: HUONG_DAN_HTML }, now });
+    const r = await troLy({ env, U, body, docs: { hr: await loadAssetText(env, '/_internal/huong-dan-hr.html'), nv: await loadAssetText(env, '/_internal/huong-dan.html') }, now });
     return json(r.body, r.status);
   }
 
@@ -3626,17 +3672,17 @@ async function api(req, env, url) {
       if (HS) { HS.hop_dong = (HS.hop_dong || []).map(h => ({ ...h, html: h.html ? 1 : 0 })); o.hs = HS; o.kho = (await db.prepare('SELECT id, kho, ref, ten, loai, size, at FROM kho_file WHERE ma = ? ORDER BY at DESC LIMIT 200').bind(s.nv.ma).all()).results;
         if (demo && !o.kho.length) o.kho = demoScans(s.nv.ma, HS).map(x => ({ id: x.id, kho: x.kho, ref: x.ref, ten: x.ten, loai: 'image/svg+xml', size: 2400, at: now, mau: 1 })); }
       {
-        const dt = await dtOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.dt;
-        const cat = await dtOpenCatalog(db, demo), mineIds = new Set(((dt && dt.kh) || []).map(k => k.id));
+        const dt = await dtOfMa(db, s.nv.ma, demo, env); if (o.hs) delete o.hs.dt;
+        const cat = await dtOpenCatalog(db, demo, env), mineIds = new Set(((dt && dt.kh) || []).map(k => k.id));
         const openList = cat.filter(k => !mineIds.has(k.id));
         if (openList.length) o.dt_open = dtForApp({ kh: openList }).kh;
         const pb = (HS && HS.pb) || (s.nv && s.nv.pb) || '';
-        const lts = await dtLearningPaths(db, demo, pb);
+        const lts = await dtLearningPaths(db, demo, pb, env);
         if (lts.length) o.dt_lt = lts;
         if (dt && (dt.kh || []).length) { o.dt = dtForApp(dt); o.dt_kq = {}; (await db.prepare('SELECT kh, du_lieu, at FROM dt_kq WHERE ma = ?').bind(s.nv.ma).all()).results.forEach(r => { try { o.dt_kq[r.kh] = JSON.parse(r.du_lieu); } catch (e) { } }); }
         else if (openList.length) { o.dt = { v: 1, f: {}, kh: [] }; o.dt_kq = {}; }
       }
-      { const hn = await hnOfMa(db, s.nv.ma, demo); if (o.hs) delete o.hs.hn; if (hn) { o.hn = hn; o.hn_xong = (await db.prepare('SELECT sid, x, at FROM hn_xong WHERE ma = ?').bind(s.nv.ma).all()).results; } }
+      { const hn = await hnOfMa(db, s.nv.ma, demo, env); if (o.hs) delete o.hs.hn; if (hn) { o.hn = hn; o.hn_xong = (await db.prepare('SELECT sid, x, at FROM hn_xong WHERE ma = ?').bind(s.nv.ma).all()).results; } }
       const LC = lichCfg(cfg);
       if (LC && (LC.sx || []).includes(s.nv.ma)) { const t0 = isoVN(now), a = isoVN(now - 62 * 864e5).slice(0, 8) + '01', b = isoVN(now + 75 * 864e5); // 12/11 17:55: đủ cho lịch tháng (tháng trước → 2 tháng tới)
         o.lich = { ky: LC.ky, mode: LC.mode, ca: LC.ca, kh: LC.kh, cn: LC.cn || [], can: LC.can || {}, mo: LC.mode === 'nv' ? LC.mo.filter(k => k.han >= t0) : [], hom_nay: t0,
@@ -3879,7 +3925,7 @@ async function api(req, env, url) {
   // 12/11: người mới tự xác nhận "đã làm xong" việc của chính mình trong hành trình hội nhập (bước có người phụ trách = Người mới)
   if (p === '/api/hoi-nhap' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
-    const hn = await hnOfMa(db, s.nv.ma, demo), sid = String(body.sid || '').slice(0, 20), step = hn && (hn.steps || []).find(x => x.id === sid && x.moi === 'own');
+    const hn = await hnOfMa(db, s.nv.ma, demo, env), sid = String(body.sid || '').slice(0, 20), step = hn && (hn.steps || []).find(x => x.id === sid && x.moi === 'own');
     if (!step) return bad('Việc này không phải việc bạn tự xác nhận trong hành trình hội nhập.'); if (hn.xong) return bad('Hành trình hội nhập của bạn đã hoàn tất.');
     await db.prepare('INSERT INTO hn_xong (ma, sid, x, at) VALUES (?, ?, ?, ?) ON CONFLICT(ma, sid) DO UPDATE SET x = excluded.x, at = excluded.at').bind(s.nv.ma, sid, body.xong ? 1 : 0, now).run();
     return json({ ok: true, list: (await db.prepare('SELECT sid, x, at FROM hn_xong WHERE ma = ?').bind(s.nv.ma).all()).results });
@@ -3887,7 +3933,7 @@ async function api(req, env, url) {
   // 12/11 16:30: nhân viên học trên app – đánh dấu xong bài, nộp bài kiểm tra (máy chủ chấm trắc nghiệm), xác nhận cuối khóa
   if (p === '/api/hoc' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
-    const dt = await dtOfMa(db, s.nv.ma, demo), k = dt && (dt.kh || []).find(x => x.id === String(body.kh || ''));
+    const dt = await dtOfMa(db, s.nv.ma, demo, env), k = dt && (dt.kh || []).find(x => x.id === String(body.kh || ''));
     if (!k) return bad('Khóa học này không có trong danh sách của bạn.');
     const row = await db.prepare('SELECT du_lieu FROM dt_kq WHERE ma = ? AND kh = ?').bind(s.nv.ma, k.id).first();
     let d = {}; try { d = row ? JSON.parse(row.du_lieu) : {}; } catch (e) { d = {}; }
@@ -3912,7 +3958,7 @@ async function api(req, env, url) {
   if (p === '/api/hoc-dang-ky' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     const khId = String(body.kh || '').slice(0, 40);
-    const cat = await dtOpenCatalog(db, demo), found = cat.find(k => k.id === khId);
+    const cat = await dtOpenCatalog(db, demo, env), found = cat.find(k => k.id === khId);
     if (!found) return bad('Khóa học này chưa mở tự đăng ký.');
     await db.prepare('INSERT INTO dt_enroll (ma, kh, at) VALUES (?, ?, ?) ON CONFLICT(ma, kh) DO NOTHING').bind(s.nv.ma, khId, now).run();
     return json({ ok: true, kh: dtForApp({ kh: [{ ...found, due: '', kq: null, enrolled: 1 }] }).kh[0] });
@@ -4669,35 +4715,36 @@ export default {
       if (url.pathname === '/sw.js') return new Response(SW_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/' } }); // 16/11: thông báo đẩy
       if (url.pathname === '/manifest.webmanifest') { const m = JSON.parse(MANIFEST), c = isDemo(env, url) ? {} : await brCfg(env); const nm = (c.br_ten || c.ten_cty || '').slice(0, 40); if (nm) { const hr = /HR/i.test(nm) ? nm : nm + ' HR'; m.name = hr + ' · Cổng thông tin nhân sự'; m.short_name = hr.slice(0, 24); } const lg = /^data:image\/(png|webp|jpeg);base64,/.exec(c.br_logo || ''); if (lg) m.icons.unshift({ src: '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1]), sizes: 'any', type: 'image/' + lg[1] }); return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'max-age=600' } }); }
       if (/^\/logo\.(png|webp|jpg|svg)$/.test(url.pathname)) { const c = await brCfg(env), lg = /^data:(image\/[a-z+]+);base64,(.*)$/.exec(c.br_logo || ''); if (!lg) return new Response('', { status: 404 }); return new Response(b64ToBytes(lg[2]), { headers: { 'content-type': lg[1], 'cache-control': 'max-age=600' } }); }
-      if (url.pathname === '/icon.png') return new Response(b64ToBytes(ICON_PNG_B64), { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
-      if (url.pathname === '/font/tay-latin.woff2' || url.pathname === '/font/tay-vi.woff2') return new Response(b64ToBytes(url.pathname === '/font/tay-vi.woff2' ? TAY_VI : TAY_LATIN), { headers: { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=2592000, immutable' } });
+      if (url.pathname === '/icon.png') return serveAsset(env, req, '/icon.png', { 'content-type': 'image/png', 'cache-control': 'max-age=86400' });
+      if (url.pathname === '/font/tay-latin.woff2' || url.pathname === '/font/tay-vi.woff2') return serveAsset(env, req, url.pathname, { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=2592000, immutable' });
       if (url.pathname === '/qr-app.svg') return new Response(qrSvg(url.origin + '/'), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600', 'access-control-allow-origin': '*' } }); // 12/11: mã QR mở app nhân viên (phần mềm hiện ở trang Ứng dụng nhân viên)
-      if (url.pathname === '/icon.svg') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
-      if (url.pathname === '/alpha-theme.css') return new Response(ALPHA_THEME_CSS, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
-      if (url.pathname === '/alpha-ux.js') return new Response(ALPHA_UX_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
-      if (/^\/huong-dan\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
+      if (url.pathname === '/icon.svg') return serveAsset(env, req, '/icon.svg', { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' });
+      if (url.pathname === '/alpha-theme.css') return serveAsset(env, req, '/alpha-theme.css', { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' });
+      if (url.pathname === '/alpha-ux.js') return serveAsset(env, req, '/alpha-ux.js', { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' });
+      if (/^\/huong-dan\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       // 22/12/2026: /huong-dan = hướng dẫn DUY NHẤT cho nhân viên (đã gửi toàn công ty); /huong-dan-hr = cẩm nang bàn giao & vận hành cho HCNS/Admin; /huong-dan-nhan-vien đã bỏ -> chuyển về /huong-dan
       // TẠM THỜI: vercel.json (gốc repo) đang rewrite /huong-dan → worker /huong-dan-nhan-vien; chuyển hướng ở đây sẽ gây vòng lặp. Sau khi vercel.json bỏ 2 rewrite đó, đổi lại thành Response.redirect(url.origin + '/huong-dan', 301).
-      if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-      if (/^\/huong-dan-hr\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HR_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
+      if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      if (/^\/huong-dan-hr\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan-hr.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      if ((url.pathname.startsWith('/pm/') || url.pathname.startsWith('/app/')) && env.ASSETS) return serveAsset(env, req, null, { 'cache-control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' });
       if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
-      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return new Response(HRM_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return serveAsset(env, req, '/_internal/phan-mem.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {
         if (isDemo(env, url)) return Response.redirect(url.origin + '/phan-mem' + url.search, 302);
         const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/' }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
-        const qtHtml = HRM_HTML
+        const qtHtml = (await loadAssetText(env, '/_internal/phan-mem.html'))
           .replace(/<head([^>]*)>/i, m => m + sv)
           .replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-4">\n</head>')
           .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-4"></script>\n</body>\n</html>');
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
-      if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
+      if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return serveAsset(env, req, url.pathname, { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' });
       if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
       const ROUTES = { '/': 'nv', '/q': 'q', '/tram': 'tram', '/quan-ly': 'ql' };
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      let html = APP_HTML.replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
+      let html = (await loadAssetText(env, '/_internal/app.html')).replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
       html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-6">\n<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</head>');
       if (route === 'nv') {
         const tc = isDemo(env, url) ? {} : await brCfg(env);

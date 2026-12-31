@@ -4,19 +4,32 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-const htmlPath = fileURLToPath(new URL('../src/phan-mem.html', import.meta.url));
+const htmlPath = fileURLToPath(new URL('../public/_internal/phan-mem.html', import.meta.url));
+const mainJsPath = fileURLToPath(new URL('../public/pm/pm-main.js', import.meta.url));
+const pubDir = fileURLToPath(new URL('../public/', import.meta.url));
 const html = fs.readFileSync(htmlPath, 'utf8');
+const mainJs = fs.readFileSync(mainJsPath, 'utf8');
 
 function extractAllScripts(doc) {
-  const matches = [...doc.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-  return matches.map((m) => m[1]).filter((s) => s.trim().length > 0);
+  const out = [];
+  for (const m of doc.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const srcMatch = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[1] || '');
+    if (srcMatch) {
+      const cleanPath = srcMatch[1].split('?')[0].replace(/^\/+/, '');
+      const fullPath = new URL(cleanPath, 'file:///' + pubDir.replace(/\\/g, '/'));
+      out.push(fs.readFileSync(fullPath, 'utf8'));
+    } else if (m[2].trim().length > 0) {
+      out.push(m[2]);
+    }
+  }
+  return out;
 }
 
 function loadShiftRuntime() {
-  const start = html.indexOf('var CC_DOW =');
-  const end = html.indexOf('/* ---------- Lịch nghỉ lễ, tết theo năm');
-  assert.ok(start > 0 && end > start, 'Không tìm thấy block logic chấm công trong phan-mem.html');
-  const snippet = html.slice(start, end);
+  const start = mainJs.indexOf('var CC_DOW =');
+  const end = mainJs.indexOf('/* ---------- Lịch nghỉ lễ, tết theo năm');
+  assert.ok(start > 0 && end > start, 'Không tìm thấy block logic chấm công trong pm-main.js');
+  const snippet = mainJs.slice(start, end);
 
   const ctx = {
     CC_NIGHT_RATE: 30,
@@ -35,7 +48,7 @@ function loadShiftRuntime() {
   return ctx;
 }
 
-test('Cú pháp JavaScript toàn bộ <script> trong ban-day-du/src/phan-mem.html hợp lệ', () => {
+test('Cú pháp JavaScript toàn bộ <script> (inline và external) trong phan-mem.html hợp lệ', () => {
   const scripts = extractAllScripts(html);
   assert.ok(scripts.length > 0, 'Phải có ít nhất 1 thẻ script');
   for (let i = 0; i < scripts.length; i++) {
