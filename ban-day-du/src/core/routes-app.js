@@ -22,7 +22,7 @@ import {
 } from './hr.js';
 import { tbHop, vbFileResp } from './notify.js';
 import { vapidKeys, pushTo } from './push.js';
-import { checkLateWarning } from './cron.js';
+import { checkLateWarning, larkGetCfg } from './cron.js';
 import { tdCvType } from './recruitment.js';
 import { getPublicThemeConfig } from '../theme-config.js';
 import { hasR2, putMedia, getMediaResponse, deleteMediaList, extFromMime } from '../modules/r2-media.js';
