@@ -541,7 +541,7 @@ function initials(n) { var p = String(n || '').trim().split(/\s+/); return ((p.l
 // 11/11 18:19 anh: chức danh có phần ghi chú trong ngoặc → xuống dòng riêng, viết hoa chữ đầu (Kế toán trưởng / (Kiêm hành chính – nhân sự từ …))
 function cdFmt(t) { t = String(t || '').trim(); var m = /^(.+?)\s*\((.+)\)\s*$/.exec(t); if (!m) return esc(t); return esc(m[1]) + '<span class="cdx">(' + esc(m[2].charAt(0).toUpperCase() + m[2].slice(1)) + ')</span>'; }
 // 11/11 18:29 anh: mọi ô ngày nhập theo dd/mm/yyyy (giống Phần mềm nhân sự): khung dd/mm/yyyy hiện sẵn, đủ 2 số tự sang phần sau, dán được 24/10/2026, 24102026, 2026-10-24; nút lịch để chọn bằng bảng lịch
-function vnDateBox(id, iso) { return '<span class="nvx-date"><input type="text" id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" value="' + (iso ? vnD(iso) : '') + '"><span class="dmask" aria-hidden="true"></span><button type="button" class="cal" aria-label="Chọn ngày trên lịch" tabindex="-1">' + ni('lich', 17) + '</button><input type="date" class="pk" tabindex="-1" aria-hidden="true"></span>'; }
+function vnDateBox(id, iso) { return '<span class="nvx-date"><input type="text" id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" value="' + (iso ? vnD(iso) : '') + '"><span class="dmask" aria-hidden="true"></span><button type="button" class="cal" aria-hidden="true" tabindex="-1">' + ni('lich', 17) + '</button><input type="date" class="pk" aria-label="Chọn ngày trên lịch"></span>'; }
 function vnIso(v) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '').trim()); if (!m) return ''; var iso = m[3] + '-' + m[2] + '-' + m[1], d = new Date(iso + 'T00:00:00Z'); return isNaN(d) || d.toISOString().slice(0, 10) !== iso ? '' : iso; }
 function vnDateFmt(raw, del) {
   var p2 = function (n) { return (n < 10 ? '0' : '') + n; }, iso = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(raw); if (iso) return p2(+iso[3]) + '/' + p2(+iso[2]) + '/' + iso[1];
@@ -557,8 +557,16 @@ function vnDateBind(box) {
   el.addEventListener('focus', paint);
   el.addEventListener('input', function (e) { var atEnd = el.selectionStart === el.value.length, del = e && e.inputType && e.inputType.indexOf('delete') === 0; if (atEnd) el.value = vnDateFmt(el.value, del); else el.value = el.value.replace(/[^\d\/]/g, '').slice(0, 10); if (atEnd) try { el.setSelectionRange(el.value.length, el.value.length); } catch (x) { } el.classList.toggle('bad', el.value.length === 10 && !vnIso(el.value)); paint(); });
   el.addEventListener('blur', function () { if (/^\d\/\d{1,2}\/\d{4}$|^\d{1,2}\/\d\/\d{4}$/.test(el.value)) { var p = el.value.split('/'); el.value = ('0' + p[0]).slice(-2) + '/' + ('0' + p[1]).slice(-2) + '/' + p[2]; } el.classList.toggle('bad', !!el.value && !vnIso(el.value)); });
-  box.querySelector('.cal').onclick = function () { var iso = vnIso(el.value); pk.value = iso || ''; try { if (pk.showPicker) pk.showPicker(); else pk.click(); } catch (x) { pk.click(); } };
-  pk.addEventListener('change', function () { if (pk.value) { el.value = vnD(pk.value); el.classList.remove('bad'); el.dispatchEvent(new Event('change')); } });
+  var syncPk = function () { pk.value = vnIso(el.value) || ''; };
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  pk.addEventListener('pointerdown', syncPk);
+  pk.addEventListener('touchstart', syncPk, { passive: true });
+  pk.addEventListener('focus', syncPk);
+  pk.addEventListener('click', function () {
+    syncPk();
+    if (!isIOS && pk.showPicker) { try { pk.showPicker(); } catch (x) { } }
+  });
+  pk.addEventListener('change', function () { if (pk.value) { el.value = vnD(pk.value); el.classList.remove('bad'); paint(); el.dispatchEvent(new Event('change')); } });
 }
 function givenOf(n) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || ''; }
 function isoAdd(iso, k) { var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) + k * 864e5); return d.toISOString().slice(0, 10); }

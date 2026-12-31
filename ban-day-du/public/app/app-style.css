@@ -358,8 +358,9 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .nvx-date{position:relative;display:flex;align-items:center}.nvx-date input:not(.pk){width:100%;padding:10px 36px 10px 11px;min-height:42px;font-size:14.5px;font-variant-numeric:tabular-nums}.nvx-date input.bad{border-color:var(--merrt)!important;background:var(--merr)!important}
 .nvx-date .dmask{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mmut);opacity:.6;white-space:pre;display:none;font:inherit;font-size:14.5px;font-variant-numeric:tabular-nums}.nvx-date .dmask i{font-style:normal;visibility:hidden}
 .nvx-date:focus-within .dmask{display:block}.nvx-date:focus-within input::placeholder{color:transparent}
-.nvx-date .cal{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0;padding:0;width:32px;height:32px;border:0;background:none;color:var(--mmut);display:grid;place-items:center;cursor:pointer;border-radius:8px}
-.nvx-date .pk{position:absolute;right:4px;bottom:0;width:32px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;min-height:0}
+.nvx-date .cal{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0;padding:0;width:32px;height:32px;border:0;background:none;color:var(--mmut);display:grid;place-items:center;pointer-events:none;border-radius:8px}
+.nvx-form .nvx-date input.pk,.nvx-date input.pk{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:36px;height:36px;min-height:0;margin:0;padding:0;border:0;background:transparent;opacity:0;pointer-events:auto;z-index:2;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
+.nvx-date input.pk::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 /* 18:24: biểu mẫu trong bảng trượt */
 .nvx-form{display:flex;flex-direction:column;gap:6px}.nvx-form .lbl{margin:8px 0 2px}.nvx-form input,.nvx-form select,.nvx-form textarea{width:100%;box-sizing:border-box;min-width:0;font-size:15px}.nvx-form .nvx-date input:not(.pk){font-size:14.5px}
 .nvx-form .nvx-note{margin:2px 2px 0}.nvx-form .xm-rule{margin:4px 2px 2px}
