@@ -124,7 +124,12 @@ export default {
       // TẠM THỜI: vercel.json (gốc repo) đang rewrite /huong-dan → worker /huong-dan-nhan-vien; chuyển hướng ở đây sẽ gây vòng lặp. Sau khi vercel.json bỏ 2 rewrite đó, đổi lại thành Response.redirect(url.origin + '/huong-dan', 301).
       if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       if (/^\/huong-dan-hr\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan-hr.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
-      if ((url.pathname.startsWith('/pm/') || url.pathname.startsWith('/app/')) && env.ASSETS) return serveAsset(env, req, null, { 'cache-control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' });
+      if ((url.pathname.startsWith('/pm/') || url.pathname.startsWith('/app/')) && env.ASSETS) {
+        const hdrs = { 'cache-control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' };
+        if (url.pathname.endsWith('.js')) hdrs['content-type'] = 'application/javascript; charset=utf-8';
+        else if (url.pathname.endsWith('.css')) hdrs['content-type'] = 'text/css; charset=utf-8';
+        return serveAsset(env, req, null, hdrs);
+      }
       if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
       if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return serveAsset(env, req, '/_internal/phan-mem.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
@@ -155,7 +160,7 @@ export default {
         const presetCss = pubTheme.active && pubTheme.preset !== 'default'
           ? '<link rel="stylesheet" href="/modules/theme/presets/' + htmlEsc(pubTheme.preset) + '.css?v=' + VER + '-12">\n'
           : '';
-        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-9">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-12">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-12"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
+        html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-9">\n<link rel="stylesheet" href="/modules/theme/theme-base.css?v=' + VER + '-12">\n' + presetCss + '<script defer src="/modules/theme/theme-engine.js?v=' + VER + '-13"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-7"></script>\n</head>');
       }
       if (!isDemo(env, url)) {
         const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || '');

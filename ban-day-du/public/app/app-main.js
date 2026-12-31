@@ -1,5 +1,6 @@
 
 'use strict';
+window.__APP_BOOT_STARTED = true;
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var app = $('#app');
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -27,10 +28,22 @@ function fTime(t) { var q = vp(t); return q.h + ':' + q.mi; }
 function fTimeS(t) { var q = vp(t); return q.h + ':' + q.mi + ':' + q.s; }
 var THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 var CACH = { wifi: 'Wi-Fi', qr: 'QR', tay: 'Nhập tay', gt: 'Giải trình đã duyệt', may: 'Máy chấm công' };
-function api(path, body) {
-  var o = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
-  return fetch(path, o).then(function (r) { return r.json().catch(function () { return { ok: false, loi: 'Máy chủ trả lời không đúng (mã ' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; }); })
-    .catch(function () { return { ok: false, loi: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', _status: 0 }; });
+function api(path, body, timeoutMs) {
+  var ms = timeoutMs || (body === undefined ? 15000 : 25000);
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, ms) : null;
+  var o = body === undefined
+    ? { credentials: 'same-origin' }
+    : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+  if (ctrl) o.signal = ctrl.signal;
+  return fetch(path, o).then(function (r) {
+    if (tid) clearTimeout(tid);
+    return r.json().catch(function () { return { ok: false, loi: 'Máy chủ trả lời không đúng (mã ' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; });
+  }).catch(function (err) {
+    if (tid) clearTimeout(tid);
+    var isTimeout = err && err.name === 'AbortError';
+    return { ok: false, loi: isTimeout ? 'Kết nối máy chủ quá lâu. Vui lòng kiểm tra Wi-Fi/mạng rồi bấm Thử lại.' : 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', _status: 0, _timeout: !!isTimeout };
+  });
 }
 function hdr(sub, right) {
   var br = window.QTT_BR || {};
@@ -1017,18 +1030,19 @@ function nvView(st) {
   var last = pastToday[pastToday.length - 1] || null, next = firstP ? 'ra' : 'vao', other = next === 'vao' ? 'ra' : 'vao';
   var punchLockLeft = last ? Math.max(0, last.t + 120e3 - st.now) : 0;
   var C = st.cong || [], need = C.filter(function (c) {
-    if (c.du_lieu.tam || c.xn !== 0) return false;
-    if (c.du_lieu.han_xn_ts && st.now > c.du_lieu.han_xn_ts) return false;
-    if (!c.du_lieu.han_xn_ts && c.chot && st.now - c.chot > 15 * 864e5) return false;
+    var dl = (c && c.du_lieu) || {};
+    if (dl.tam || c.xn !== 0) return false;
+    if (dl.han_xn_ts && st.now > dl.han_xn_ts) return false;
+    if (!dl.han_xn_ts && c.chot && st.now - c.chot > 15 * 864e5) return false;
     return true;
   })[0];
-  var HSo = st.ho_so || {}, HS = st.hs || null, ten = (HS && HS.ten) || st.me.ten, cty = brd.name, phNew = (st.phieu || []).filter(function (p) { return !p.xem_at; });
+  var HSo = st.ho_so || {}, HS = st.hs || null, ten = (HS && HS.ten) || (st.me && st.me.ten) || '', cty = brd.name, phNew = (st.phieu || []).filter(function (p) { return p && !p.xem_at; });
   var L = st.lich, DU = st.duyet || [], K = khMap(HS), MS = monthStats(st, HS, HSo), LE = leMap(HS), av = myAv(st);
   var TABS = [['home', 'Home'], ['hoc', 'Học tập'], ['lich', 'Lịch'], ['cong', 'Công'], ['don', 'Đơn'], ['luong', 'Lương']];
   var AN = st.app_an || []; TABS = TABS.filter(function (x) { return AN.indexOf(x[0]) < 0; }); // 1.0.8: công ty ẩn mục ở Cài đặt phần mềm quản trị
   if (NVT.tab !== 'toi' && !TABS.some(function (x) { return x[0] === NVT.tab; })) NVT.tab = 'home';
   var T = NVT.tab, hh = +q.h, chao = hh < 11 ? 'Chào buổi sáng' : hh < 13 ? 'Chào buổi trưa' : hh < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
-  var caHom = ''; if (L) { var rr = L.d.filter(function (x) { return x.ngay === L.hom_nay; })[0]; if (rr) caHom = lParts(L, rr.ca).map(function (x) { var sm = x.kh ? 0 : lSom(x, q.wd), a0 = x.kh ? null : lMin(x.vao); return x.kh ? x.ten : lShort(x) + ' ' + (x.vao || '') + '–' + (x.ra || '') + (sm && a0 !== null ? ' (có mặt ' + lM2(a0 - sm) + ')' : ''); }).join(' + '); }
+  var caHom = ''; if (L && Array.isArray(L.d)) { var rr = L.d.filter(function (x) { return x && x.ngay === L.hom_nay; })[0]; if (rr) caHom = lParts(L, rr.ca).map(function (x) { var sm = x.kh ? 0 : lSom(x, q.wd), a0 = x.kh ? null : lMin(x.vao); return x.kh ? x.ten : lShort(x) + ' ' + (x.vao || '') + '–' + (x.ra || '') + (sm && a0 !== null ? ' (có mặt ' + lM2(a0 - sm) + ')' : ''); }).join(' + '); }
   else if (LE[tIso]) caHom = 'Nghỉ lễ – ' + LE[tIso]; else if (HS && HS.lich && HS.lich.ca) caHom = isWorkDow(HS.lich, tIso) ? vpCaT(HS.lich.ca, q.wd) : 'Ngày nghỉ hằng tuần';
   var avBtn = '<button type="button" class="nvx-avb" data-tab="toi" aria-label="Mở hồ sơ cá nhân" title="Hồ sơ cá nhân">' + avHtml(av, ten, '') + '</button>';
   var allN = allNotis(st), TBN = allN.filter(function (x) { return !x.doc_at; }).length, bellBtn = '<button type="button" class="nvx-bell" data-bell aria-label="Thông báo' + (TBN ? ', ' + TBN + ' chưa đọc' : '') + '">' + ni('bell', 21) + (TBN ? '<i>' + (TBN > 9 ? '9+' : TBN) + '</i>' : '') + '</button>', helpBtn = '<button type="button" class="nvx-bell nvx-btn-help" data-go-help aria-label="Hỗ trợ & Góp ý" title="Hỗ trợ & Góp ý">' + ni('help', 21) + '</button>'; // 16/11 anh: chuông thông báo góc trên bên phải
@@ -3437,26 +3451,63 @@ function boot(msg) {
     return;
   }
   api('/api/trang-thai').then(function (st) {
-    if (!st.ok) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><div class="msg err">' + esc(st.loi) + '</div><button class="btn" style="margin-top:12px" onclick="boot()">Thử lại</button></div></div>'; return; }
-    if (!st.setup) { app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><h2 style="font-size:19px">Chưa cài đặt</h2><p class="muted">Người quản lý mở <b>/quan-ly</b> để cài đặt lần đầu.</p><a class="btn pri" href="/quan-ly">Mở trang quản lý</a></div></div>'; return; }
+    if (!st || !st.ok) {
+      app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><div class="msg err">' + esc((st && st.loi) || 'Không tải được dữ liệu từ máy chủ.') + '</div><button class="btn pri" style="margin-top:12px" onclick="boot()">Thử lại</button></div></div>';
+      window.__APP_READY = true;
+      return;
+    }
+    if (!st.setup) {
+      app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><h2 style="font-size:19px">Chưa cài đặt</h2><p class="muted">Người quản lý mở <b>/quan-ly</b> để cài đặt lần đầu.</p><a class="btn pri" href="/quan-ly">Mở trang quản lý</a></div></div>';
+      window.__APP_READY = true;
+      return;
+    }
     var _brand = (window.QTT_BR && window.QTT_BR.name) || st.ten_cty || 'Alpha Books';
     document.title = (/HR/i.test(_brand) ? _brand : _brand + ' HR') + ' · Cổng thông tin nhân sự';
-    if (window.AlphaTheme && st.theme) window.AlphaTheme.updateFromServer(st.theme, st.me && st.me.ma);
-    if (!st.me) return loginView(st, hasPass() ? 'Đăng nhập để chấm công bằng mã QR vừa quét (trong vòng 2 phút).' : NVT.dtK ? 'Đăng nhập để mở khóa học / bài học được chia sẻ.' : '');
-    if (st.me.doi_mk) return mkDoiView(st); // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
-    if (st.me.doi_pin) return pinDoiView(st); // 11/12: mã PIN tạm do HR cấp → bắt buộc đổi trước khi dùng
-    nvView(st);
-    if (pendingMsg) {
-      var pm = $('#res') || $('#gmsg');
-      if (pm) {
-        pm.innerHTML = pendingMsg;
-        pm.querySelectorAll('[data-late-tab]').forEach(function (b) {
-          b.onclick = function () { NVT.tab = b.getAttribute('data-late-tab'); NVT.sub = ''; try { sessionStorage.setItem('nv-tab', NVT.tab); } catch (e) { } var y = scrY(); nvView(st); scrTop(y); };
-        });
+    try { if (window.AlphaTheme && st.theme) window.AlphaTheme.updateFromServer(st.theme, st.me && st.me.ma); } catch (e) { }
+    try {
+      if (!st.me) {
+        loginView(st, hasPass() ? 'Đăng nhập để chấm công bằng mã QR vừa quét (trong vòng 2 phút).' : NVT.dtK ? 'Đăng nhập để mở khóa học / bài học được chia sẻ.' : '');
+        window.__APP_READY = true;
+        return;
       }
-      pendingMsg = '';
+      if (st.me.doi_mk) { mkDoiView(st); window.__APP_READY = true; return; } // 13/11: mật khẩu tạm do quản trị viên cấp → đổi trước khi dùng
+      if (st.me.doi_pin) { pinDoiView(st); window.__APP_READY = true; return; } // 11/12: mã PIN tạm do HR cấp → bắt buộc đổi trước khi dùng
+      try {
+        nvView(st);
+      } catch (renderErr) {
+        if (NVT.tab !== 'home') {
+          NVT.tab = 'home'; NVT.sub = '';
+          try { sessionStorage.removeItem('nv-tab'); } catch (x) { }
+          nvView(st);
+        } else {
+          throw renderErr;
+        }
+      }
+      window.__APP_READY = true;
+      if (pendingMsg) {
+        var pm = $('#res') || $('#gmsg');
+        if (pm) {
+          pm.innerHTML = pendingMsg;
+          pm.querySelectorAll('[data-late-tab]').forEach(function (b) {
+            b.onclick = function () { NVT.tab = b.getAttribute('data-late-tab'); NVT.sub = ''; try { sessionStorage.setItem('nv-tab', NVT.tab); } catch (e) { } var y = scrY(); nvView(st); scrTop(y); };
+          });
+        }
+        pendingMsg = '';
+      }
+      if (qrErr) { var resEl = $('#res'); if (resEl) resEl.innerHTML = '<div class="msg err">' + esc(qrErr) + '</div>'; qrErr = ''; }
+    } catch (err) {
+      window.__APP_READY = true;
+      var msgTxt = (err && err.message) ? String(err.message) : String(err || 'Lỗi hiển thị giao diện');
+      app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><h3 style="margin:0 0 8px">Không hiển thị được giao diện</h3><div class="msg err">Đã xảy ra lỗi khi tải trang: ' + esc(msgTxt) + '</div><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" onclick="location.reload()">Tải lại trang</button><button class="btn" id="boot-reset-sess">Đăng nhập lại</button></div></div></div>';
+      var rs = $('#boot-reset-sess');
+      if (rs) rs.onclick = function () {
+        try { sessionStorage.clear(); } catch (x) { }
+        api('/api/dang-xuat', {}).then(function () { location.reload(); });
+      };
     }
-    if (qrErr) { $('#res').innerHTML = '<div class="msg err">' + esc(qrErr) + '</div>'; qrErr = ''; }
+  }).catch(function (err) {
+    window.__APP_READY = true;
+    app.innerHTML = '<div class="wrap">' + hdr('') + '<div class="card"><div class="msg err">Không thể khởi động ứng dụng (' + esc((err && err.message) || 'lỗi mạng') + ').</div><button class="btn pri" style="margin-top:12px" onclick="boot()">Thử lại</button></div></div>';
   });
 }
 document.addEventListener('visibilitychange', function () {
