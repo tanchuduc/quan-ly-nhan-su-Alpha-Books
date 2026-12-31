@@ -1,3 +1,17 @@
 node_modules/
 .wrangler/
 .dev.vars
+
+# Dọn dẹp bảo mật, dữ liệu nội bộ & file tạm/build
+scratch_*.json
+*.xlsx
+*_log.txt
+temp_*.sql
+zkteco-bridge/packages/
+zkteco-bridge/dist/
+zkteco-bridge/build/
+.render-bo-a-temp/
+Alpha-HR-*.zip
+/mockup*.png
+/test_*.png
+/test_slide*.html

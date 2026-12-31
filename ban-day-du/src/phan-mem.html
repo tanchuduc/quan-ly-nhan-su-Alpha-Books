@@ -5113,7 +5113,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<div class="choices">' +
       '<button class="choice" data-act="pick-folder"' + '><span class="ic">' + ic('folder') + '</span><h3>Chọn thư mục dữ liệu</h3><p>Chọn thư mục chứa các file Excel nhân sự (có thể gồm nhiều thư mục con). ' + (CAN_PICK ? 'Lần sau mở lại chỉ cần bấm "Quét lại thư mục".' : 'Trình duyệt này không ghi nhớ được thư mục, mỗi lần quét lại phải chọn lại.') + '</p><span class="meta">' + (CAN_PICK ? 'Khuyên dùng · Chrome, Edge' : 'Dùng Chrome hoặc Edge để được ghi nhớ thư mục') + '</span></button>' +
       '<button class="choice" data-act="pick-files"><span class="ic">' + ic('files') + '</span><h3>Chọn các file Excel</h3><p>Chọn một hoặc nhiều file .xlsx. Phần mềm tự nhận ra file nào là hồ sơ, hợp đồng, chấm công… theo tên cột. File chưa theo mẫu được đưa vào bảng phân loại để anh chị xác nhận.</p><span class="meta">Mọi trình duyệt</span></button>' +
-      '<button class="choice" data-act="sample"><span class="ic">' + ic('sample') + '</span><h3>Dùng dữ liệu mẫu</h3><p>Xem thử với dữ liệu hư cấu của Công ty TNHH Đốm Sáng – 2 công ty độc lập (Edu, Health): hồ sơ, hợp đồng, chấm công từ tháng 8/2026 đến hôm nay, công và lương tháng 8–10/2026 đã hoàn thành, đơn nghỉ.</p><span class="meta">Xóa được bất cứ lúc nào trong Cài đặt</span></button>' +
+      '<button class="choice" data-act="sample"><span class="ic">' + ic('sample') + '</span><h3>Dùng dữ liệu mẫu</h3><p>Xem thử với dữ liệu hư cấu của công ty mẫu – 2 công ty độc lập (Edu, Health): hồ sơ, hợp đồng, chấm công từ tháng 8/2026 đến hôm nay, công và lương tháng 8–10/2026 đã hoàn thành, đơn nghỉ.</p><span class="meta">Xóa được bất cứ lúc nào trong Cài đặt</span></button>' +
       '</div>' + ndStartHtml() +
       '<div class="drop" id="dropZone">Hoặc kéo thả thư mục / các file Excel vào đây</div>' +
       '<div class="card card-pad"><div class="card-head"><div><h3>Thư mục dữ liệu nên có những gì?</h3><p>Không bắt buộc đúng tên file hay tên thư mục; phần mềm nhận diện theo tên cột, tự tìm dòng tiêu đề và bỏ dòng TỔNG CỘNG, chữ ký.</p></div></div>' +
@@ -16132,7 +16132,7 @@ if (f.view === 'cv') {
        Lưu trong đơn vị: u.wf = { url, key, at, ten, ver, punches: {ym: [...]}, cong: {ym: {ma: xn}}, sent: {ym: chốt lúc}, noPin: [], log: [] }
        Bản trên web quantritute.com (dữ liệu mẫu): anh chốt dẫn sang bản thử thật chamcong-thu.quantritute.com
      ===================================================================== */
-  var WF_DEMO = 'https://chamcong-thu.quantritute.com';
+  var WF_DEMO = '';
   function wfOn(u) { return !!(u && u.wf && u.wf.url && u.wf.key); }
   function wfLog(u, txt, ok) { var w = u.wf; w.log = w.log || []; w.log.unshift({ at: nowVn(), txt: txt, ok: ok !== false }); if (w.log.length > 30) w.log.length = 30; }
   function wfCall(u, path, body) {
@@ -16300,6 +16300,7 @@ if (f.view === 'cv') {
   function wfBsSet(u, list) { var w = u.wf = u.wf || {}, nv = nvIndex(u), o = {}, n = 0; (list || []).forEach(function (x) { if (!nv[x.ma]) return; o[x.ma + '|' + x.ngay] = { nd: x.noi_dung, at: x.cap_nhat || x.tao, tt: x.trang_thai || 'Chờ duyệt', by: x.nguoi_duyet || '', ly: x.ly_do_tc || '' }; n++; }); w.bsn = o; return n; }
   ACTS['bs-ok'] = function (a) { var u = unitById(a.getAttribute('data-u')); if (!u) return; var w = u.wf = u.wf || {}, k = a.getAttribute('data-k'); w.bsnX = w.bsnX || {}; if (w.bsn && w.bsn[k]) w.bsnX[k] = w.bsn[k].at; var parts = k.split('|'); if (wfOn(u) && parts.length === 2) wfCall(u, 'bao-sai-cap-nhat', { ma: parts[0], ngay: parts[1], trang_thai: 'Đã duyệt', nguoi_duyet: (typeof SV !== 'undefined' && SV && SV.me && SV.me.ten) || 'HCNS' }).then(function () {}, function () {}); bcX(u).v++; u._bc = {}; saveUnits(); render(); toast('Đã đánh dấu xử lý – ô công hết góc đỏ'); };
   function wfDemoGet(path, body) {
+    if (!WF_DEMO) return Promise.reject(new Error('Chưa cấu hình máy chủ bản thử.'));
     return fetch(WF_DEMO + '/api/demo/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined)
       .then(function (r) { return r.json(); }, function () { throw new Error('Không kết nối được máy chủ bản thử – kiểm tra mạng Internet.'); })
       .then(function (j) { if (!j.ok) throw new Error(j.loi || 'Máy chủ bản thử báo lỗi'); return j; });
@@ -16475,7 +16476,7 @@ if (f.view === 'cv') {
       '<li><b>Khi cơ sở dữ liệu chạm 500 MB</b> (giới hạn gói Free): chuyển sang gói Workers Paid, giá <b>5 USD/tháng</b> cho một tài khoản – cơ sở dữ liệu tối đa 10 GB, đã gồm 5 GB lưu trữ; vượt 5 GB tính thêm 0,75 USD/GB/tháng. Muốn giữ miễn phí: lưu file scan ở nơi khác (ổ chung của công ty), chỉ nhập thông tin lên phần mềm – khi đó gói Free đủ cho đến khoảng 200 người.</li>' +
       '<li><b>Trên 200 người:</b> số dòng đọc vượt 5 triệu/ngày khi trang Mã QR chấm công bật cả ngày → cần gói 5 USD/tháng. <b>Với quy mô này, nếu cần tính năng nâng cao và tự động hóa hoàn toàn</b> (giao việc, quản lý dự án, giao tiếp nội bộ, phê duyệt nhiều cấp…), <b>nên cân nhắc phần mềm ERP / quản trị nhân sự trả phí</b>; công cụ này hướng tới doanh nghiệp nhỏ, gọn, miễn phí.</li>' +
       '<li><b>Tên miền:</b> dùng địa chỉ miễn phí dạng <span class="mono">…workers.dev</span> được ngay. Gắn tên miền riêng (vd <span class="mono">nhansu.tencongty.vn</span>): công ty <b>đã có tên miền</b> → không tốn thêm (tên miền cần quản lý DNS tại Cloudflare, gói Free); <b>chưa có</b> → phí mua và gia hạn tên miền theo báo giá nhà đăng ký.</li>' +
-      '<li class="faint">Giới hạn gói Free, giá gói trả phí theo trang giá chính thức của Cloudflare (developers.cloudflare.com → Workers / D1 → Pricing, Limits), kiểm tra ngày 20/11/2026; Cloudflare có thể thay đổi. Số liệu sử dụng là ước tính của Quản trị tử tế, sẽ đo lại khi chạy thật.</li></ul></div>';
+      '<li class="faint">Giới hạn gói Free, giá gói trả phí theo trang giá chính thức của Cloudflare (developers.cloudflare.com → Workers / D1 → Pricing, Limits), kiểm tra ngày 20/11/2026; Cloudflare có thể thay đổi. Số liệu sử dụng là ước tính tham khảo, sẽ đo lại khi chạy thật.</li></ul></div>';
   }
   // Kịch bản thử: 2 dòng × 3 bước; mỗi bước: thiết bị · mở trang (nút Mở ngay) · các bước · kết quả cần thấy (anh 08/11 15:16)
   function wfSteps() {
@@ -16498,7 +16499,7 @@ if (f.view === 'cv') {
       '<p class="wf-more"><b>Thử thêm:</b> gửi đơn nghỉ trên điện thoại → duyệt ở <a href="#np">Nghỉ phép</a> → điện thoại thấy "Đã duyệt".</p>';
   }
   PAGES.ccwifi = function () {
-    var web = /quantritute/.test(location.hostname), us = selUnits().length ? selUnits() : S.units;
+    var web = false, us = selUnits().length ? selUnits() : S.units;
     var smp = us.filter(wfDemoOn), real = us.filter(function (u) { return !wfDemoOn(u); }), demo = web || smp.length > 0, D = WF_DEMO;
     var head = pageHead('Chấm công Wi‑Fi', 'Nhân viên chấm Vào ca / Ra ca trên điện thoại qua Wi‑Fi văn phòng hoặc mã QR; dữ liệu tự về <a href="#cc">Tổng hợp công</a>, <a href="#np">Nghỉ phép</a>.',
       '<button class="btn" data-act="wf-guide">' + ic('info', 15) + 'Hướng dẫn thiết lập riêng cho công ty</button>');
@@ -19529,7 +19530,7 @@ if (f.view === 'cv') {
   function tdUnitsAll() { var us = selUnits(); us.forEach(tdOf); return us; }
   /* Cổng tuyển dụng – máy chủ THỬ NGHIỆM recruit.quantritute.com (11/11 19:32 anh chốt: bản thử, đổi link sang recruit.quantritute.com, không dùng R2).
      Mỗi trình duyệt có mã cổng (tok, nằm trong link) + khóa bí mật (key) lưu ở cfg.thu; link sống 24 giờ kể từ lần đưa lên gần nhất. */
-  var TD_THU = window.QTT_TD_THU || 'https://recruit.quantritute.com', TD_THU_TTL = 24 * 3600 * 1000;
+  var TD_THU = window.QTT_TD_THU || '', TD_THU_TTL = 24 * 3600 * 1000;
   // 17/11: bản đầy đủ chạy trên máy chủ của công ty (SV) → cổng tuyển dụng THẬT ngay trên tên miền công ty: <địa chỉ>/tuyen-dung/<tên rút gọn>, không hết hạn
   function tdSrvOwn() { return !!window.QTT_SV; }
   function TDB() { return tdSrvOwn() ? location.origin : TD_THU; }
@@ -19537,7 +19538,9 @@ if (f.view === 'cv') {
   function tdPortalLink(u, r) { var c = tdOf(u).cfg, th = tdThu(u); return (tdSrvOwn() ? location.origin + '/tuyen-dung/' : th ? TD_THU + '/t/' + th.tok + '/' : TD_THU + '/') + c.slug + (r ? '/' + r.slug : ''); }
   function tdRand(n) { var a = new Uint8Array(n), s = 'abcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return s[x % 36]; }).join(''); }
   function tdThuPush(u, again) {
-    var cf = tdOf(u).cfg, own = tdSrvOwn(); if (!cf.thu || !cf.thu.tok || !cf.thu.key || !!cf.thu.own !== own) cf.thu = { tok: tdRand(10), key: tdRand(32), own: own ? 1 : 0 };
+    var cf = tdOf(u).cfg, own = tdSrvOwn();
+    if (!own && !TD_THU) return Promise.reject(new Error('Chưa cấu hình máy chủ cổng tuyển dụng.'));
+    if (!cf.thu || !cf.thu.tok || !cf.thu.key || !!cf.thu.own !== own) cf.thu = { tok: tdRand(10), key: tdRand(32), own: own ? 1 : 0 };
     var th = cf.thu, D = tdPortalData(u, 'live'); D.api = TDB(); D.tok = th.tok; D.thu = own ? 0 : 1; D.base = own ? location.origin + '/tuyen-dung/' + cf.slug : TD_THU + '/t/' + th.tok + '/' + cf.slug;
     if (own) D.og = D.base + '/anh-chia-se.jpg?v=' + Date.now().toString(36); // 20/11/2026: ảnh khi chia sẻ link (máy chủ của công ty)
     var html = tdPortalHtml(D, {}), lim = own ? 1700000 : 590000, cut = []; // trang cổng có ảnh bìa, hình ảnh công ty → nặng; quá giới hạn máy chủ thì bớt ảnh
@@ -19629,7 +19632,7 @@ if (f.view === 'cv') {
     cf.policy = edu ? 'https://domsang-edu.example/chinh-sach-du-lieu' : ''; // Health cố ý để trống → nhắc ở Việc cần xử lý
     cf.contact = edu ? 'Nguyễn Thị Thu Hà – Kế toán trưởng, phụ trách nhân sự' : 'Trịnh Thị Kim Ngân – Kế toán kho, phụ trách nhân sự';
     cf.tag = edu ? 'Đào tạo nghề – học để làm được việc' : 'Thảo dược sạch cho sức khỏe mỗi ngày';
-    cf.intro = edu ? 'Đốm Sáng Edu (công ty mẫu hư cấu) đào tạo nghề ngắn hạn và kỹ năng làm việc cho người đi làm. Đội ngũ nhỏ, làm việc trực tiếp với học viên và doanh nghiệp đối tác.' : 'Đốm Sáng Health (công ty mẫu hư cấu) nghiên cứu, sản xuất và phân phối sản phẩm thảo dược chăm sóc sức khỏe. Xưởng sản xuất đạt chuẩn vệ sinh, quy trình rõ ràng.';
+    cf.intro = edu ? 'Edu Mẫu (công ty mẫu hư cấu) đào tạo nghề ngắn hạn và kỹ năng làm việc cho người đi làm. Đội ngũ nhỏ, làm việc trực tiếp với học viên và doanh nghiệp đối tác.' : 'Health Mẫu (công ty mẫu hư cấu) nghiên cứu, sản xuất và phân phối sản phẩm thảo dược chăm sóc sức khỏe. Xưởng sản xuất đạt chuẩn vệ sinh, quy trình rõ ràng.';
     cf.why = edu ? ['Làm việc với học viên thật, thấy rõ giá trị công việc mỗi ngày', 'Được đào tạo nội bộ và tham gia miễn phí các khóa của công ty', 'Đóng bảo hiểm đầy đủ, nghỉ phép theo Bộ luật Lao động'] : ['Quy trình sản xuất rõ ràng, có người hướng dẫn tận nơi', 'Ca làm ổn định, có phụ cấp ăn trưa', 'Đóng bảo hiểm đầy đủ, thưởng theo sản lượng'];
     function rq(o) { o.slug = tdSlug(o.pos); o.at = o.at || D(-20) + ' 09:00'; o.upd = o.at; o.sl = o.sl || 1; o.owner = o.owner || cf.contact.split(' – ')[0]; t.rq.push(o); return o; }
     var cvJobs = [];
@@ -19662,7 +19665,7 @@ if (f.view === 'cv') {
         letters: [{ t: 'pv', at: D(-8) + ' 14:20', ch: 'Email' }, { t: 'nv', at: D(-3) + ' 16:10', ch: 'Email' }],
         hist: [{ at: D(-2) + ' 08:45', txt: 'Đồng ý nhận việc, đi làm từ ' + vn(D(7)) }] });
       cd(e1, 'Trần Đức Anh', '0901000202', { at: D(-9), yob: 1994, edu: 'Đại học', exp: '2 năm nhân sự tổng hợp', stage: 'iv', src: 'Trang việc làm', ivs: [{ id: 'pv1', date: R, time: '14:00', mode: TD_MODE[0], place: cf.addr, who: 'Nguyễn Thị Thu Hà – Kế toán trưởng', st: 'plan' }], letters: [{ t: 'pv', at: D(-2) + ' 09:30', ch: 'Email' }] });
-      cd(e1, 'Lê Thị Ngọc Anh', '0900000103', { at: D(-1), yob: 1995, edu: 'Đại học', exp: 'Từng làm chuyên viên hành chính – nhân sự tại Đốm Sáng Edu', note: '' });
+      cd(e1, 'Lê Thị Ngọc Anh', '0900000103', { at: D(-1), yob: 1995, edu: 'Đại học', exp: 'Từng làm chuyên viên hành chính – nhân sự tại công ty mẫu', note: '' });
       cd(e1, 'Phạm Hoài Nam', '0901000204', { at: D(-6), yob: 1998, edu: 'Cao đẳng', exp: '1 năm hành chính văn phòng', stage: 'screen', src: 'Người quen giới thiệu' });
       cd(e1, 'Vũ Ngọc Bích', '0901000205', { at: D(-5), yob: 1999, edu: 'Đại học', exp: 'Thực tập nhân sự 6 tháng' });
       cd(e1, 'Vũ Ngọc Bích', '0901 000 205', { at: D(-2), yob: 1999, edu: 'Đại học', exp: 'Thực tập nhân sự 6 tháng', src: 'Fanpage công ty' });
@@ -19887,7 +19890,7 @@ if (f.view === 'cv') {
       var url = URL.createObjectURL(new Blob([tdPortalHtml(D, isAb ? { about: 1 } : jobId ? { job: jobId } : {})], { type: 'text/html;charset=utf-8' }));
       try { w.location.href = url; } catch (x) { }
       setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
-      toast(tdSrvOwn() ? 'Chưa đưa được trang lên cổng tuyển dụng của công ty' : 'Chưa kết nối được cổng thử recruit.quantritute.com', 'warn', 'Đang mở trang ngay trên máy này' + (why ? ' (' + why + ')' : '') + ' – hồ sơ nộp ở tab đó vẫn vào Ngân hàng ứng viên.');
+      toast(tdSrvOwn() ? 'Chưa đưa được trang lên cổng tuyển dụng của công ty' : 'Chưa kết nối được cổng tuyển dụng thử nghiệm', 'warn', 'Đang mở trang ngay trên máy này' + (why ? ' (' + why + ')' : '') + ' – hồ sơ nộp ở tab đó vẫn vào Ngân hàng ứng viên.');
     }
     if (!navigator.onLine) local('máy không có mạng');
     else tdThuPush(u).then(function () { try { w.location.href = tdPortalLink(u, r) + (isAb ? '/ve-chung-toi' : ''); } catch (x) { } if (curPage === 'tdtin') render(); })
@@ -20340,7 +20343,7 @@ if (f.view === 'cv') {
     if (!r) return Promise.resolve(null);
     var thu = via === 'cong-thu' || via === 'cong', own = via === 'cong', isTopcv = via === 'topcv';
     var c = { id: tdNext(t.cd, 'UV', 4), rq: r.id, name: String(dd.name || '').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), phone: dd.phone, email: dd.email, exp: dd.exp, src: dd.src || (isTopcv ? 'TopCV' : 'Cổng tuyển dụng'), at: HR.isoToday(), stage: 'new', ivs: [], letters: [], hist: [], note: '',
-      consent: { at: (thu || isTopcv) && dd.consentAt ? dd.consentAt.replace('T', ' ').slice(0, 19) : tdNow(), ver: via, how: isTopcv ? 'Ứng tuyển qua TopCV (mã nhận ' + ma + ')' : own ? 'Tích ô đồng ý trên cổng tuyển dụng của công ty ' + location.host + '/tuyen-dung (mã nộp ' + ma + ')' : thu ? 'Tích ô đồng ý trên cổng tuyển dụng thử nghiệm recruit.quantritute.com (mã nộp ' + ma + ')' : 'Tích ô đồng ý trên cổng tuyển dụng (bản xem trước trên máy này)', text: dd.consentText || '' } };
+      consent: { at: (thu || isTopcv) && dd.consentAt ? dd.consentAt.replace('T', ' ').slice(0, 19) : tdNow(), ver: via, how: isTopcv ? 'Ứng tuyển qua TopCV (mã nhận ' + ma + ')' : own ? 'Tích ô đồng ý trên cổng tuyển dụng của công ty ' + location.host + '/tuyen-dung (mã nộp ' + ma + ')' : thu ? 'Tích ô đồng ý trên cổng tuyển dụng thử nghiệm (mã nộp ' + ma + ')' : 'Tích ô đồng ý trên cổng tuyển dụng (bản xem trước trên máy này)', text: dd.consentText || '' } };
     tdHist(c, isTopcv ? ('Nhận hồ sơ tự động từ TopCV' + (dd.topcv_job_title ? ' – vị trí: ' + dd.topcv_job_title : '')) : ('Nộp hồ sơ qua cổng tuyển dụng ' + (own ? 'của công ty' : thu ? 'thử nghiệm (máy chủ)' : '(bản xem trước)') + ' – biết tin qua: ' + c.src));
     t.cd.push(c);
     var p = Promise.resolve();
@@ -20484,7 +20487,7 @@ if (f.view === 'cv') {
       '<div class="td-srv-st' + (th ? ' on' : '') + '"><i></i>' + (th ? 'Đang mở – cập nhật lần cuối ' + (th.at ? p2(new Date(th.at).getHours()) + ':' + p2(new Date(th.at).getMinutes()) + ' ngày ' + p2(new Date(th.at).getDate()) + '/' + p2(new Date(th.at).getMonth() + 1) : '') : 'Chưa mở – bấm Đưa vị trí lên cổng') + '</div>' +
       '<div class="link-row"><button class="btn btn-sm btn-primary" data-act="td-thu-push" data-u="' + u.id + '">' + ic('td_srv', 14) + (th ? 'Cập nhật vị trí lên cổng' : 'Đưa vị trí lên cổng') + '</button><button class="btn btn-sm" data-act="td-thu-pull" data-u="' + u.id + '"' + (th ? '' : ' disabled') + '>Lấy hồ sơ mới</button>' + (th ? '<button class="btn btn-sm" data-act="td-thu-off" data-u="' + u.id + '">Đóng cổng</button>' : '') + '</div>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Sửa phiếu nhu cầu, thông tin công ty xong thì bấm <b>Cập nhật vị trí lên cổng</b>. Phần mềm tự lấy hồ sơ mới mỗi 45 giây khi đang mở; hồ sơ lấy về xong máy chủ xóa bản tạm, chưa ai lấy thì tự xóa sau 180 ngày. Cần có <b>Chính sách dữ liệu</b> trước khi nhận hồ sơ (Luật 91/2025).</p></div>'
-      : ED_CT && !SV ? '<div class="card card-pad td-srv"><div class="card-head"><div><h3>Cổng ứng tuyển trực tuyến</h3><p>Có ở bản đầy đủ: trang tuyển dụng trên tên miền của đơn vị, ứng viên nộp CV trên điện thoại, hồ sơ tự về Ngân hàng ứng viên. Bản rút gọn dùng khung xem trước và tải trang tuyển dụng về để đăng nơi khác.</p></div></div></div>' : '<div class="card card-pad td-srv"><div class="card-head"><div><h3>Cổng thử trên máy chủ</h3><p>recruit.quantritute.com – mở link trên điện thoại, máy khác; ứng viên nộp CV, hồ sơ tự về phần mềm</p></div></div>' +
+      : ED_CT && !SV ? '<div class="card card-pad td-srv"><div class="card-head"><div><h3>Cổng ứng tuyển trực tuyến</h3><p>Có ở bản đầy đủ: trang tuyển dụng trên tên miền của đơn vị, ứng viên nộp CV trên điện thoại, hồ sơ tự về Ngân hàng ứng viên. Bản rút gọn dùng khung xem trước và tải trang tuyển dụng về để đăng nơi khác.</p></div></div></div>' : '<div class="card card-pad td-srv"><div class="card-head"><div><h3>Cổng thử trên máy chủ</h3><p>Mở link trên điện thoại, máy khác; ứng viên nộp CV, hồ sơ tự về phần mềm</p></div></div>' +
       '<div class="td-srv-st' + (th ? ' on' : '') + '"><i></i>' + (th ? 'Đang bật – link dùng được đến ' + p2(hh.getHours()) + ':' + p2(hh.getMinutes()) + ' ngày ' + p2(hh.getDate()) + '/' + p2(hh.getMonth() + 1) : 'Chưa bật – bấm Mở link hoặc Đưa vị trí lên cổng') + '</div>' +
       '<div class="link-row"><button class="btn btn-sm btn-primary" data-act="td-thu-push" data-u="' + u.id + '">' + ic('td_srv', 14) + (th ? 'Cập nhật vị trí lên cổng' : 'Đưa vị trí lên cổng') + '</button><button class="btn btn-sm" data-act="td-thu-pull" data-u="' + u.id + '"' + (th ? '' : ' disabled') + '>Lấy hồ sơ mới</button>' + (th ? '<button class="btn btn-sm" data-act="td-thu-off" data-u="' + u.id + '">Tắt cổng thử</button>' : '') + '</div>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Bản thử dùng dữ liệu mẫu: link sống 24 giờ kể từ lần đưa lên gần nhất. Phần mềm tự lấy hồ sơ mới mỗi 45 giây khi đang mở; hồ sơ lấy về xong máy chủ xóa ngay, chưa lấy thì tự xóa sau 24 giờ. Bản chính thức: mỗi công ty có mã kết nối riêng.</p></div>';
@@ -26053,7 +26056,7 @@ if (f.view === 'cv') {
     return new Promise(function (ok) {
       try { var W = 794, H = 1123, c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#9A3B2E'; g.font = 'bold 15px Arial'; g.textAlign = 'center'; g.fillText('TÀI LIỆU MẪU – NỘI DUNG HƯ CẤU ĐỂ THỬ PHẦN MỀM', W / 2, 40);
-        g.fillStyle = '#111'; g.font = 'bold 16px Arial'; g.textAlign = 'left'; g.fillText('CÔNG TY TNHH ĐỐM SÁNG (MẪU)', 70, 92); g.textAlign = 'right'; g.fillText('Số: ' + d.so, W - 70, 92);
+        g.fillStyle = '#111'; g.font = 'bold 16px Arial'; g.textAlign = 'left'; g.fillText('CÔNG TY TNHH MẪU', 70, 92); g.textAlign = 'right'; g.fillText('Số: ' + d.so, W - 70, 92);
         g.textAlign = 'center'; g.font = 'bold 26px Arial'; g.fillText(d.ten.toUpperCase().slice(0, 44), W / 2, 170); g.font = 'italic 16px Arial'; g.fillText('Ban hành ngày ' + vbVn(d.ngay) + ' · hiệu lực từ ' + vbVn(d.hl), W / 2, 202);
         g.textAlign = 'left'; g.font = '18px Arial'; var y = 270; (d.mau.lines || []).forEach(function (t, i) { g.fillText('Điều ' + (i + 1) + '. ' + t, 80, y); y += 54; });
         g.strokeStyle = '#ddd'; for (var k = 0; k < 8; k++) { g.beginPath(); g.moveTo(80, y + k * 34); g.lineTo(W - 80, y + k * 34); g.stroke(); }
@@ -34834,8 +34837,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   /* ---------------- Khởi động ---------------- */
   function boot() { if (svOn()) return svBoot(boot0); boot0(); } // 0.8.1: mở từ máy chủ của đơn vị (/quan-tri) → đăng nhập + tải dữ liệu máy chủ trước (maychu.js)
   function boot0() { if (!svOn()) hideSplash();
-    $$('img.dom-img').forEach(function (i) { i.src = DOM_SRC; });
-    var b = $('#bback'); if (b && /quantritute\.com$/.test(location.hostname)) b.href = '/cong-cu';
+    $('img.dom-img').forEach(function (i) { i.src = DOM_SRC; });
     XR.setSheetJS(['xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']);
     Promise.all([dbGet('settings'), dbGet('units'), dbGet('log'), dbGet('done')]).then(function (r) {
       if (r[0]) { S.settings = Object.assign({}, DEF, r[0]); if (S.settings.colorV !== 2) { S.settings.color = 'reu'; S.settings.colorV = 2; } /* 08/11 15:10 anh: màu mặc định Xanh rêu (đổi 1 lần cho máy đã lưu màu cũ) */ S.settings.refMode = 'today'; /* 08/11 anh: mỗi lần mở phần mềm 'Tính đến' về hôm nay; chọn ngày cố định chỉ dùng trong lần mở đó */ S.settings.cfg = Object.assign({}, HRR.DEF, r[0].cfg || {}, r[0].contractDays ? { contractDays: r[0].contractDays } : {}); }
@@ -34853,7 +34855,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
         S.units = S.units.filter(function (u) { return oldU.indexOf(u) < 0; });
         if (S.settings.unit !== 'all' && !S.units.some(function (u) { return u.id === S.settings.unit; })) S.settings.unit = S.units.length > 1 ? 'all' : (S.units[0] ? S.units[0].id : 'all');
         log('Đã gỡ ' + oldU.length + ' đơn vị dữ liệu mẫu cũ (Tân Phát) còn lưu trong trình duyệt'); saveUnits(); saveSettings();
-        if (!S.units.length) { S.settings.refMode = 'today'; setTimeout(function () { loadSample(); toast('Đã thay dữ liệu mẫu cũ bằng bộ mẫu mới', 'info', 'Dữ liệu Tân Phát không còn dùng nữa. Phần mềm đã nạp bộ mẫu Công ty TNHH Đốm Sáng.'); }, 50); }
+        if (!S.units.length) { S.settings.refMode = 'today'; setTimeout(function () { loadSample(); toast('Đã thay dữ liệu mẫu cũ bằng bộ mẫu mới', 'info', 'Dữ liệu Tân Phát không còn dùng nữa. Phần mềm đã nạp bộ dữ liệu mẫu mới.'); }, 50); }
       }
       // 06/11/2026 – bộ mẫu đổi sang 2 công ty độc lập Đốm Sáng Edu + Đốm Sáng Health: gỡ bộ mẫu cũ còn lưu trong trình duyệt rồi nạp lại
       var NEW_F = ['Du_lieu_nhan_su_Dom_Sang_Edu', 'Du_lieu_nhan_su_Dom_Sang_Health'], oldS = ED_CT ? [] : S.units.filter(function (u) { return u.source === 'sample' && (NEW_F.indexOf(u.folder) < 0 || u.sv !== SAMPLE_V); });
