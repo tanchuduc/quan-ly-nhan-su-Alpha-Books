@@ -30596,7 +30596,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   /* ---------------- Khởi động ---------------- */
   function boot() { if (svOn()) return svBoot(boot0); boot0(); } // 0.8.1: mở từ máy chủ của đơn vị (/quan-tri) → đăng nhập + tải dữ liệu máy chủ trước (maychu.js)
   function boot0() { if (!svOn()) hideSplash();
-    $('img.dom-img').forEach(function (i) { i.src = DOM_SRC; });
+    $$('img.dom-img').forEach(function (i) { i.src = DOM_SRC; });
     XR.setSheetJS(['xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']);
     Promise.all([dbGet('settings'), dbGet('units'), dbGet('log'), dbGet('done')]).then(function (r) {
       if (r[0]) { S.settings = Object.assign({}, DEF, r[0]); if (S.settings.colorV !== 2) { S.settings.color = 'reu'; S.settings.colorV = 2; } /* 08/11 15:10 anh: màu mặc định Xanh rêu (đổi 1 lần cho máy đã lưu màu cũ) */ S.settings.refMode = 'today'; /* 08/11 anh: mỗi lần mở phần mềm 'Tính đến' về hôm nay; chọn ngày cố định chỉ dùng trong lần mở đó */ S.settings.cfg = Object.assign({}, HRR.DEF, r[0].cfg || {}, r[0].contractDays ? { contractDays: r[0].contractDays } : {}); }
