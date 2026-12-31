@@ -1,3 +1,5 @@
+import { requireHubAdmin } from './hub-router.js';
+
 export const MILESTONES_MIGRATE_V15 = [
   'CREATE TABLE IF NOT EXISTS milestone_card (id TEXT PRIMARY KEY, loai TEXT NOT NULL, ma TEXT NOT NULL, ten TEXT NOT NULL, pb TEXT, ngay TEXT NOT NULL, nam INTEGER DEFAULT 0, at INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS ms_card_ngay ON milestone_card(ngay DESC)',
@@ -134,8 +136,16 @@ export async function handleMilestonesApi(ctx) {
   if (!routes[ctx.p]) return null;
   try {
     const { p, req, db, json } = ctx, body = ctx.body || {}, now = ctx.now ?? Date.now();
-    const user = p.startsWith('/api/qt/') ? await ctx.qtUser(db, req) : await ctx.sess('nv') || await ctx.qtUser(db, req);
+    const adminRoute = p.startsWith('/api/qt/');
+    const nv = adminRoute ? null : await ctx.sess('nv');
+    const qt = adminRoute || !nv ? await ctx.qtUser(db, req) : null;
+    const user = nv || qt;
     if (!user) fail('Chưa đăng nhập.', 401);
+    if (adminRoute || (!nv && qt)) {
+      const write = p.endsWith('/run-now') || (req.method !== 'GET' && req.method !== 'HEAD');
+      const auth = await requireHubAdmin(ctx, { write, user: qt });
+      if (!auth.ok) return auth.response;
+    }
     if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
     const me = user.nv || user, normalize = ctx.upMa || upMa;
     if (p.endsWith('/config')) {

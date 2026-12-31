@@ -2198,7 +2198,7 @@ async function api(req, env, url) {
   const sess = vai => demo && (vai === 'ql' || vai === 'tram') ? Promise.resolve({ vai, demo: true }) : session(db, req, vai); // bản thử: không cần mật khẩu quản lý / kích hoạt màn hình chung
 
   if (p.startsWith('/api/hub/') || p.startsWith('/api/qt/hub/')) {
-    const response = await handleHubApi({ req, env, url, p, db, now, body, cfg, sess, qtUser, getCfg, setCfg, ensureSchema, isoVN, upMa, json, hsLite, tbHop, tbNguoiNhan, pushTo, later, randHex, demo, b64ToBytes, adjustCoin });
+    const response = await handleHubApi({ req, env, url, p, db, now, body, cfg, sess, qtUser, qtScope, qtLog, getCfg, setCfg, ensureSchema, isoVN, upMa, json, hsLite, tbHop, tbNguoiNhan, pushTo, later, randHex, demo, b64ToBytes, adjustCoin });
     if (response !== null) return response;
   }
 

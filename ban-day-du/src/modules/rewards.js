@@ -1,5 +1,6 @@
 import { adjustCoin, ensureWallet } from './kudos.js';
 import { putMedia, getMediaResponse, deleteMedia } from './r2-media.js';
+import { requireHubAdmin } from './hub-router.js';
 
 export const REWARDS_MIGRATE_V18 = [
   'CREATE TABLE IF NOT EXISTS reward_item (id TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta TEXT, loai TEXT NOT NULL, cost INTEGER NOT NULL, stock INTEGER, max_per_user INTEGER DEFAULT 0, r2_key TEXT, anh_b64 TEXT, active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER DEFAULT 0, created_at INTEGER NOT NULL)',
@@ -257,10 +258,15 @@ async function handle(ctx) {
   const adminRoute = p.startsWith('/api/qt/');
 
   const employee = adminRoute ? null : await ctx.sess('nv');
-  const admin = await ctx.qtUser(db, req);
+  const admin = adminRoute || !employee ? await ctx.qtUser(db, req) : null;
   const user = adminRoute ? admin : (employee || admin);
   if (!user) fail('Chưa đăng nhập.', 401);
   if (adminRoute && !admin) fail('Không có quyền quản trị.', 403);
+  if (adminRoute || (!employee && admin)) {
+    const write = p.endsWith('/orders/status') || (req.method !== 'GET' && req.method !== 'HEAD');
+    const auth = await requireHubAdmin(ctx, { write, user: admin });
+    if (!auth.ok) return auth.response;
+  }
   if (!routes[p].includes(req.method)) {
     return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   }

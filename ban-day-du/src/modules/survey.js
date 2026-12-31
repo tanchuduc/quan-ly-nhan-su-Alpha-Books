@@ -1,3 +1,5 @@
+import { requireHubAdmin } from './hub-router.js';
+
 export const SURVEY_MIGRATE_V16 = [
   "CREATE TABLE IF NOT EXISTS survey (id TEXT PRIMARY KEY, cty TEXT, tieu_de TEXT NOT NULL, mo_ta TEXT, an_danh INTEGER DEFAULT 1, den TEXT, cau_hoi TEXT NOT NULL, trang_thai TEXT DEFAULT 'mo', tu INTEGER, den_ngay INTEGER, nguoi TEXT, at INTEGER NOT NULL)",
   'CREATE TABLE IF NOT EXISTS survey_done (survey_id TEXT NOT NULL, ma TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (survey_id, ma))',
@@ -96,8 +98,14 @@ export async function handleSurveyApi(ctx) {
 
 async function handle(ctx) {
   const { p, req, db, json } = ctx, body = ctx.body || {}, now = ctx.now ?? Date.now(), admin = p.startsWith('/api/qt/');
-  const user = admin ? await ctx.qtUser(db, req) : await ctx.sess('nv') || await ctx.qtUser(db, req);
+  const nv = admin ? null : await ctx.sess('nv');
+  const qt = admin || !nv ? await ctx.qtUser(db, req) : null;
+  const user = nv || qt;
   if (!user) fail('Chưa đăng nhập.', 401);
+  if (admin || (!nv && qt)) {
+    const auth = await requireHubAdmin(ctx, { write: req.method !== 'GET' && req.method !== 'HEAD', user: qt });
+    if (!auth.ok) return auth.response;
+  }
   if (!routes[p].includes(req.method)) return json({ ok: false, loi: 'Phương thức không được hỗ trợ.' }, 405, { Allow: routes[p].join(', ') });
   const me = user.nv || user, ma = (ctx.upMa || (v => String(v || '').trim().toUpperCase()))(me.ma);
   if (admin) {
