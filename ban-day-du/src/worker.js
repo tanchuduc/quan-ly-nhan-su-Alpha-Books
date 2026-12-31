@@ -1283,7 +1283,7 @@ async function demoPrep(db, cfg, now) {
   if (st.length) await db.batch(st);
   return st.length > 0 || !cfg.ql_pin;
 }
-const DEMO_TEN = 'Công ty TNHH Đốm Sáng'; // 13/11/2026 17:45 anh chốt (trước đó máy chủ thử hiện "một thương hiệu đối tác")
+const DEMO_TEN = 'Công ty TNHH Mẫu'; // tên công ty dùng ở chế độ chạy thử
 const DEMO_NO = 'Bản thử dùng chung cho mọi người nên không đổi được mục này. Khi triển khai riêng cho công ty, anh/chị đổi được bình thường.';
 const VN = 7 * 3600e3;
 const QR_STEP = 30e3;          // QR đổi mỗi 30 giây
@@ -2185,7 +2185,7 @@ async function api(req, env, url) {
   if (p === '/api/zalo/webhook' && req.method === 'POST') return zaloWebhook(db, env, req);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
-    if (isDemo(env, url)) return json({ ok: false, msg: 'Bản thử dùng cổng thử recruit.quantritute.com.' }, 404);
+    if (isDemo(env, url)) return json({ ok: false, msg: 'Chức năng cổng tuyển dụng chỉ dùng trên máy chủ riêng của công ty.' }, 404);
   if (p === '/api/ung-tuyen' && req.method === 'POST') return tdNop(db, req);
   if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p); }
   }
@@ -4626,10 +4626,10 @@ export default {
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {
         const og = route === 'ql'
-          ? { t: 'Trang quản lý chấm công – bản chạy thử', d: 'Thiết lập mạng Wi‑Fi văn phòng, xem lượt chấm của nhân viên. Dữ liệu mẫu, dùng thử miễn phí – Quản trị tử tế.', i: '/og-ql.jpg', u: '/quan-ly' }
-          : { t: 'App cho nhân viên – bản chạy thử', d: 'Chấm công, xem công từng ngày, gửi đơn nghỉ cho quản lý duyệt, xem lương cả năm, hồ sơ của mình – ngay trên điện thoại. Dữ liệu mẫu, dùng thử miễn phí – Quản trị tử tế.', i: '/og-nv.jpg?v=0511', u: '/' };
+          ? { t: 'Trang quản lý chấm công – bản chạy thử', d: 'Thiết lập mạng Wi‑Fi văn phòng, xem lượt chấm của nhân viên. Dữ liệu mẫu – Alpha Books HR.', i: '/og-ql.jpg', u: '/quan-ly' }
+          : { t: 'App cho nhân viên – bản chạy thử', d: 'Chấm công, xem công từng ngày, gửi đơn nghỉ cho quản lý duyệt, xem lương cả năm, hồ sơ của mình – ngay trên điện thoại. Dữ liệu mẫu – Alpha Books HR.', i: '/og-nv.jpg?v=0511', u: '/' };
         const o = url.origin;
-        html = html.replace('<title>Alpha Books HR · Cổng thông tin nhân sự</title>', '<title>' + og.t + '</title>\n<meta name="description" content="' + og.d + '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Quản trị tử tế">\n<meta property="og:title" content="' + og.t + '">\n<meta property="og:description" content="' + og.d + '">\n<meta property="og:url" content="' + o + og.u + '">\n<meta property="og:image" content="' + o + og.i + '?v=0811">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:locale" content="vi_VN">\n<meta name="twitter:card" content="summary_large_image">');
+        html = html.replace('<title>Alpha Books HR · Cổng thông tin nhân sự</title>', '<title>' + og.t + '</title>\n<meta name="description" content="' + og.d + '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Alpha Books HR">\n<meta property="og:title" content="' + og.t + '">\n<meta property="og:description" content="' + og.d + '">\n<meta property="og:url" content="' + o + og.u + '">\n<meta property="og:image" content="' + o + og.i + '?v=0811">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:locale" content="vi_VN">\n<meta name="twitter:card" content="summary_large_image">');
       }
       return withMay(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
     } catch (e) {

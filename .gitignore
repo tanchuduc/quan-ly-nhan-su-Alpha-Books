@@ -10,3 +10,17 @@ scripts/
 _to_delete/
 *.truoc-*
 *.tgz
+
+# Dọn dẹp bảo mật, dữ liệu nội bộ & file tạm/build
+scratch_*.json
+*.xlsx
+*_log.txt
+temp_*.sql
+ban-day-du/zkteco-bridge/packages/
+ban-day-du/zkteco-bridge/dist/
+ban-day-du/zkteco-bridge/build/
+ban-day-du/.render-bo-a-temp/
+Alpha-HR-*.zip
+/mockup*.png
+/test_*.png
+/test_slide*.html

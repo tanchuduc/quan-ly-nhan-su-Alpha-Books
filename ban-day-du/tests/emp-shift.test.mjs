@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
-const htmlPath = path.resolve('ban-day-du/src/phan-mem.html');
+const htmlPath = fileURLToPath(new URL('../src/phan-mem.html', import.meta.url));
 const html = fs.readFileSync(htmlPath, 'utf8');
 
 function extractAllScripts(doc) {
