@@ -9,10 +9,12 @@ const __dirname = path.dirname(__filename);
 const PORT = 8787;
 const TARGET_ORIGIN = 'https://hr.alphabooks.vn';
 
-const appHtmlPath = path.join(__dirname, 'src', 'app.html');
-const phanMemPath = path.join(__dirname, 'src', 'phan-mem.html');
-const alphaThemePath = path.join(__dirname, 'src', 'alpha-theme.css');
-const alphaUxPath = path.join(__dirname, 'src', 'alpha-ux.js');
+const pubDir = path.join(__dirname, 'public');
+const appHtmlPath = path.join(pubDir, '_internal', 'app.html');
+const phanMemPath = path.join(pubDir, '_internal', 'phan-mem.html');
+const alphaThemePath = path.join(pubDir, 'alpha-theme.css');
+const alphaUxPath = path.join(pubDir, 'alpha-ux.js');
+const MIME = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -113,8 +115,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 5. Phục vụ phần mềm quản lý nhân sự & cổng hướng dẫn
+  if ((p.startsWith('/pm/') || p.startsWith('/app/') || p.startsWith('/font/') || p.startsWith('/modules/') || p === '/icon.png' || p === '/icon.svg') && !p.includes('..')) {
+    const assetPath = path.join(pubDir, p.replace(/^\/+/, ''));
+    if (fs.existsSync(assetPath) && fs.statSync(assetPath).isFile()) {
+      const ext = path.extname(assetPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
+      res.end(fs.readFileSync(assetPath));
+      return;
+    }
+  }
   if (p === '/huong-dan' || p === '/huong-dan/') {
-    const hdPath = path.join(__dirname, 'src', 'huong-dan.html');
+    const hdPath = path.join(pubDir, '_internal', 'huong-dan.html');
     if (fs.existsSync(hdPath)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(fs.readFileSync(hdPath, 'utf8'));
