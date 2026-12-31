@@ -13,6 +13,7 @@ import { SURVEY_MIGRATE_V16 } from './modules/survey.js';
 import { KUDOS_MIGRATE_V17, adjustCoin, kudosCron } from './modules/kudos.js';
 import { REWARDS_MIGRATE_V18, REWARDS_MIGRATE_V20 } from './modules/rewards.js';
 import { EVENTS_MIGRATE_V19, eventsCron } from './modules/events.js';
+import { hasR2, putMedia, getMediaResponse, getMediaBase64, deleteMedia, deleteMediaList, parseDataUrl, extFromMime } from './modules/r2-media.js';
 import { zaloAiReply } from './modules/zalo-ai.js';
 import { ZALO_DEF, zaloCleanGroup, zaloGetCfg, zaloPubCfg, zaloBroadcast, zaloSetWebhook, zaloExtractChat, zaloExtractMessage, zaloSendText, zaloGetMe } from './modules/zalo.js';
 import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
@@ -449,9 +450,64 @@ async function gtSet(db, so, tt, nguoi, ngayDuyet, lyTc, now, chiKhiCho) {
     if (tr != null) st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, 'ra', 'gt', '', 0, '', ?, ?)").bind(o.ma, tr, 'GT:' + so, String(nguoi || '').slice(0, 80))); }
   await db.batch(st); return o;
 }
-async function gtAnhResp(db, so, i) {
-  const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first(); if (!a || !a.v) return bad('Không có ảnh', 404);
-  return new Response(b64ToBytes(a.v), { headers: { 'content-type': /^image\/(png|jpeg|webp)$/.test(a.loai || '') ? a.loai : 'application/octet-stream', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+async function anhPut(env, db, ma, b64, now) {
+  const old = await db.prepare('SELECT r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  if (hasR2(env)) {
+    const safeMa = String(ma).replace(/[^A-Za-z0-9._-]/g, '_');
+    const saved = await putMedia(env, 'anh/' + safeMa + '/' + crypto.randomUUID() + '.jpg', b64ToBytes(b64), 'image/jpeg');
+    try {
+      await db.prepare('INSERT INTO anh (ma, data, r2_key, at) VALUES (?, NULL, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = NULL, r2_key = excluded.r2_key, at = excluded.at').bind(ma, saved.key, now).run();
+    } catch (e) { await deleteMedia(env, saved.key); throw e; }
+    if (old && old.r2_key && old.r2_key !== saved.key) await deleteMedia(env, old.r2_key);
+    return;
+  }
+  await db.prepare('INSERT INTO anh (ma, data, r2_key, at) VALUES (?, ?, NULL, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, r2_key = NULL, at = excluded.at').bind(ma, b64, now).run();
+}
+async function anhDel(env, db, ma) {
+  const old = await db.prepare('SELECT r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  await db.prepare('DELETE FROM anh WHERE ma = ?').bind(ma).run();
+  if (old && old.r2_key) await deleteMedia(env, old.r2_key);
+}
+async function anhGetResp(env, db, ma) {
+  const r = await db.prepare('SELECT data, r2_key FROM anh WHERE ma = ?').bind(ma).first();
+  if (!r) return new Response('', { status: 404 });
+  if (r.r2_key) {
+    const resp = await getMediaResponse(env, r.r2_key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=86400' });
+    if (resp) return resp;
+  }
+  if (!r.data) return new Response('', { status: 404 });
+  return new Response(b64ToBytes(r.data), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+}
+async function anhGetJson(env, db, ma) {
+  const a = await db.prepare('SELECT data, r2_key, at FROM anh WHERE ma = ?').bind(ma).first();
+  if (!a) return { ok: false, loi: 'Không có ảnh' };
+  if (a.r2_key) {
+    const got = await getMediaBase64(env, a.r2_key);
+    if (got) return { ok: true, data: got.base64, at: a.at };
+  }
+  return a.data ? { ok: true, data: a.data, at: a.at } : { ok: false, loi: 'Không có ảnh' };
+}
+async function gtAnhDelKeys(db, so) {
+  return ((await db.prepare('SELECT r2_key FROM gt_anh WHERE so = ? AND r2_key IS NOT NULL').bind(so).all()).results || []).map(x => x.r2_key);
+}
+async function gtAnhDataUrl(env, db, so, i) {
+  const a = await db.prepare('SELECT loai, v, r2_key FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first();
+  if (!a) return null;
+  if (a.r2_key) {
+    const got = await getMediaBase64(env, a.r2_key);
+    if (got) return 'data:' + (a.loai || got.contentType) + ';base64,' + got.base64;
+  }
+  return a.v ? 'data:' + a.loai + ';base64,' + a.v : null;
+}
+async function gtAnhResp(env, db, so, i) {
+  const a = await db.prepare('SELECT loai, v, r2_key FROM gt_anh WHERE so = ? AND i = ?').bind(so, i).first(); if (!a) return bad('Không có ảnh', 404);
+  const safeMime = /^image\/(png|jpeg|webp)$/.test(a.loai || '') ? a.loai : 'application/octet-stream';
+  if (a.r2_key) {
+    const resp = await getMediaResponse(env, a.r2_key, { contentType: safeMime, cacheControl: 'private, max-age=86400', csp: "default-src 'none'; sandbox" });
+    if (resp) return resp;
+  }
+  if (!a.v) return bad('Không có ảnh', 404);
+  return new Response(b64ToBytes(a.v), { headers: { 'content-type': safeMime, 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
 }
 async function gtSyncUpd(db, cfg, url, req, body, now, okMa) { // phần mềm duyệt / từ chối / mở lại giải trình (đồng bộ)
   const list = Array.isArray(body.list) ? body.list.slice(0, 500) : [], bao = []; let n = 0;
@@ -581,31 +637,91 @@ function tbDen(r) { try { return JSON.parse(r.den || '{}') || {}; } catch (e) { 
 function tbHop(r, me, H) { const d = tbDen(r); if (r.cty && H.cty && r.cty !== H.cty) return false; return d.all ? true : Array.isArray(d.ma) && d.ma.length ? d.ma.includes(me) : Array.isArray(d.pb) && d.pb.length ? d.pb.includes(H.pb || '') : false; }
 async function tbNguoiNhan(db, demo, r) { const BY = await hsLite(db, demo); return Object.keys(BY).filter(ma => tbHop(r, ma, BY[ma])); }
 // dùng chung cho /api/sync/* (bản công ty) và /api/demo/* (bản thử, chỉ công ty mẫu)
-async function vbTbApi(r, db, cfg, body, url, req, now, demo, jc, ctyOk) {
+async function vbTbApi(r, env, db, cfg, body, url, req, now, demo, jc, ctyOk) {
   if (r === 'vb' && req.method === 'POST') {
     const cty = String(body.cty || '').slice(0, 160); if (!ctyOk(cty)) return jc({ ok: false, loi: 'Công ty không hợp lệ' }, 400);
     const js = JSON.stringify({ nhom: (Array.isArray(body.nhom) ? body.nhom : []).slice(0, 60).map(x => String(x).slice(0, 80)), ds: (Array.isArray(body.ds) ? body.ds : []).slice(0, 500) });
     if (js.length > 400000) return jc({ ok: false, loi: 'Danh mục quá lớn' }, 413);
     await db.prepare('INSERT INTO vb (cty, du_lieu, at) VALUES (?, ?, ?) ON CONFLICT(cty) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(cty, js, now).run(); return jc({ ok: true });
   }
-  if (r === 'vb-ids') { const cty = String(url.searchParams.get('cty') || ''); return jc({ ok: true, ids: (await db.prepare('SELECT id FROM vb_file WHERE cty = ? AND n = (SELECT COUNT(*) FROM vb_part p WHERE p.id = vb_file.id)').bind(cty).all()).results.map(x => x.id) }); }
+  if (r === 'vb-ids') { const cty = String(url.searchParams.get('cty') || ''); return jc({ ok: true, ids: (await db.prepare('SELECT id FROM vb_file WHERE cty = ? AND (r2_key IS NOT NULL OR n = (SELECT COUNT(*) FROM vb_part p WHERE p.id = vb_file.id))').bind(cty).all()).results.map(x => x.id) }); }
   if (r === 'vb-file' && req.method === 'POST') { // từng mảnh: i = 0..n-1
     const id = String(body.id || '').slice(0, 80), cty = String(body.cty || '').slice(0, 160), i = +body.i, n = +body.n, data = String(body.data || ''), size = +body.size || 0;
     if (!/^[\w.-]{4,80}$/.test(id) || !ctyOk(cty) || !(n >= 1 && n <= 20) || !(i >= 0 && i < n) || !data || data.length > VB_PART + 8) return jc({ ok: false, loi: 'Mảnh file không hợp lệ' }, 400);
     if (size > (demo ? 3 * 1024 * 1024 : VB_MAX)) return jc({ ok: false, loi: 'File quá lớn (tối đa ' + (demo ? '3 MB ở bản thử' : '10 MB') + ')' }, 413);
+    const ten = String(body.ten || 'tai-lieu').slice(0, 200), loai = String(body.loai || 'application/octet-stream').slice(0, 120);
+    const oldF = i === 0 ? await db.prepare('SELECT r2_key FROM vb_file WHERE id = ?').bind(id).first() : null;
+    if (hasR2(env) && n === 1) {
+      let bytes; try { bytes = b64ToBytes(data); } catch (e) { return jc({ ok: false, loi: 'Mảnh file không hợp lệ' }, 400); }
+      const saved = await putMedia(env, 'vb/' + id + '/' + crypto.randomUUID(), bytes, loai);
+      try {
+        await db.batch([
+          db.prepare('DELETE FROM vb_part WHERE id = ?').bind(id),
+          db.prepare('INSERT INTO vb_file (id, cty, ten, loai, size, n, at, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET cty = excluded.cty, ten = excluded.ten, loai = excluded.loai, size = excluded.size, n = excluded.n, at = excluded.at, r2_key = excluded.r2_key').bind(id, cty, ten, loai, size, n, now, saved.key)
+        ]);
+      } catch (e) { await deleteMedia(env, saved.key); throw e; }
+      if (oldF && oldF.r2_key && oldF.r2_key !== saved.key) await deleteMedia(env, oldF.r2_key);
+      return jc({ ok: true });
+    }
     const st = [db.prepare('INSERT INTO vb_part (id, i, v) VALUES (?, ?, ?) ON CONFLICT(id, i) DO UPDATE SET v = excluded.v').bind(id, i, data)];
-    if (i === 0) st.unshift(db.prepare('DELETE FROM vb_part WHERE id = ? AND i >= ?').bind(id, n), db.prepare('INSERT INTO vb_file (id, cty, ten, loai, size, n, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET cty = excluded.cty, ten = excluded.ten, loai = excluded.loai, size = excluded.size, n = excluded.n, at = excluded.at').bind(id, cty, String(body.ten || 'tai-lieu').slice(0, 200), String(body.loai || 'application/octet-stream').slice(0, 120), size, n, now));
-    await db.batch(st); return jc({ ok: true });
+    if (i === 0) st.unshift(db.prepare('DELETE FROM vb_part WHERE id = ? AND i >= ?').bind(id, n), db.prepare('INSERT INTO vb_file (id, cty, ten, loai, size, n, at, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET cty = excluded.cty, ten = excluded.ten, loai = excluded.loai, size = excluded.size, n = excluded.n, at = excluded.at, r2_key = NULL').bind(id, cty, ten, loai, size, n, now));
+    await db.batch(st);
+    if (oldF && oldF.r2_key) await deleteMedia(env, oldF.r2_key);
+    if (hasR2(env) && n > 1) {
+      const meta = await db.prepare('SELECT loai, n, r2_key FROM vb_file WHERE id = ?').bind(id).first();
+      if (meta && !meta.r2_key) {
+        const cnt = await db.prepare('SELECT COUNT(*) AS c FROM vb_part WHERE id = ?').bind(id).first();
+        if (cnt && Number(cnt.c) === Number(meta.n)) {
+          const ps = (await db.prepare('SELECT i, v FROM vb_part WHERE id = ? ORDER BY i').bind(id).all()).results;
+          if (ps.length === Number(meta.n)) {
+            let bytes; try { bytes = b64ToBytes(ps.map(x => x.v).join('')); } catch (e) { return jc({ ok: false, loi: 'Mảnh file không hợp lệ' }, 400); }
+            const saved = await putMedia(env, 'vb/' + id + '/' + crypto.randomUUID(), bytes, meta.loai || 'application/octet-stream');
+            let upd;
+            try { upd = await db.prepare('UPDATE vb_file SET r2_key = ? WHERE id = ? AND r2_key IS NULL').bind(saved.key, id).run(); }
+            catch (e) { await deleteMedia(env, saved.key); throw e; }
+            if (upd.meta && upd.meta.changes) await db.prepare('DELETE FROM vb_part WHERE id = ?').bind(id).run();
+            else await deleteMedia(env, saved.key);
+          }
+        }
+      }
+    }
+    return jc({ ok: true });
   }
-  if (r === 'vb-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 200).map(String); for (const id of ids) { const f = await db.prepare('SELECT cty FROM vb_file WHERE id = ?').bind(id).first(); if (f && ctyOk(f.cty)) await db.batch([db.prepare('DELETE FROM vb_part WHERE id = ?').bind(id), db.prepare('DELETE FROM vb_file WHERE id = ?').bind(id)]); } return jc({ ok: true }); }
+  if (r === 'vb-xoa' && req.method === 'POST') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 200).map(String), delKeys = [];
+    for (const id of ids) {
+      const f = await db.prepare('SELECT cty, r2_key FROM vb_file WHERE id = ?').bind(id).first();
+      if (f && ctyOk(f.cty)) {
+        await db.batch([db.prepare('DELETE FROM vb_part WHERE id = ?').bind(id), db.prepare('DELETE FROM vb_file WHERE id = ?').bind(id)]);
+        if (f.r2_key) delKeys.push(f.r2_key);
+      }
+    }
+    await deleteMediaList(env, delKeys);
+    return jc({ ok: true });
+  }
   if (r === 'tb' && req.method === 'POST') {
     const cty = String(body.cty || '').slice(0, 160); if (!ctyOk(cty)) return jc({ ok: false, loi: 'Công ty không hợp lệ' }, 400);
-    const td = String(body.tieu_de || '').trim().slice(0, 200), nd = String(body.noi_dung || '').trim().slice(0, 6000), anh = String(body.anh || ''); if (!td) return jc({ ok: false, loi: 'Thiếu tiêu đề' }, 400);
+    const td = String(body.tieu_de || '').trim().slice(0, 200), nd = String(body.noi_dung || '').trim().slice(0, 6000);
+    let anh = String(body.anh || ''), r2_key = null;
+    if (!td) return jc({ ok: false, loi: 'Thiếu tiêu đề' }, 400);
     if (anh && (!/^data:image\/(jpeg|png|webp);base64,/.test(anh) || anh.length > 820000)) return jc({ ok: false, loi: 'Ảnh không hợp lệ hoặc quá lớn' }, 413);
     const d = body.den || {}, den = JSON.stringify(d.all ? { all: 1 } : Array.isArray(d.ma) && d.ma.length ? { ma: d.ma.slice(0, 2000).map(String) } : { pb: (Array.isArray(d.pb) ? d.pb : []).slice(0, 200).map(String) });
     const id = /^tb[\w-]{4,40}$/.test(String(body.id || '')) ? String(body.id) : 'tb' + now.toString(36) + randHex(3), row = { id, cty, den };
     const ds = await tbNguoiNhan(db, demo, row);
-    await db.prepare('INSERT INTO tb (id, cty, tieu_de, noi_dung, anh, popup, den, loai, ref, nguoi, n, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(id, cty, td, nd, anh || null, body.popup ? 1 : 0, den, String(body.loai || 'tb').slice(0, 10), String(body.ref || '').slice(0, 80), String(body.nguoi || '').slice(0, 80), ds.length, now).run();
+    if (anh && hasR2(env)) {
+      const parsed = parseDataUrl(anh, { allowedTypes: ['image/jpeg', 'image/png', 'image/webp'], maxLength: 820000 });
+      if (!parsed) return jc({ ok: false, loi: 'Ảnh không hợp lệ hoặc quá lớn' }, 413);
+      const exists = await db.prepare('SELECT 1 FROM tb WHERE id = ?').bind(id).first();
+      if (!exists) {
+        const saved = await putMedia(env, 'feed/' + id + '.' + parsed.ext, parsed.bytes, parsed.mime);
+        if (saved.storage === 'r2') { r2_key = saved.key; anh = ''; }
+      }
+    }
+    let res;
+    try {
+      res = await db.prepare('INSERT INTO tb (id, cty, tieu_de, noi_dung, anh, popup, den, loai, ref, nguoi, n, at, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(id, cty, td, nd, anh || null, body.popup ? 1 : 0, den, String(body.loai || 'tb').slice(0, 10), String(body.ref || '').slice(0, 80), String(body.nguoi || '').slice(0, 80), ds.length, now, r2_key).run();
+    } catch (e) { if (r2_key) await deleteMedia(env, r2_key); throw e; }
+    if (r2_key && !(res && res.meta && res.meta.changes)) await deleteMedia(env, r2_key);
     if (ds.length) later(req, pushTo(db, cfg, url.origin, ds, { t: td, b: nd.replace(/\s+/g, ' ').slice(0, 140), u: '/?tb=' + id, tag: id }));
     return jc({ ok: true, id, n: ds.length });
   }
@@ -615,14 +731,20 @@ async function vbTbApi(r, db, cfg, body, url, req, now, demo, jc, ctyOk) {
   }
   if (r === 'tb-list') { const cty = String(url.searchParams.get('cty') || ''); return jc({ ok: true, list: (await db.prepare("SELECT t.id, t.n, t.at, (SELECT COUNT(*) FROM tb_doc d WHERE d.id = t.id AND d.doc_at IS NOT NULL) AS doc FROM tb t WHERE t.cty = ? ORDER BY t.at DESC LIMIT 300").bind(cty).all()).results }); }
   if (r === 'tb-xoa' && req.method === 'POST') {
-    const id = String(body.id || ''), t = await db.prepare('SELECT cty, loai, ref FROM tb WHERE id = ?').bind(id).first();
+    const id = String(body.id || ''), t = await db.prepare('SELECT cty, loai, ref, r2_key FROM tb WHERE id = ?').bind(id).first(), delKeys = [];
     if (t && ctyOk(t.cty)) {
+      if (t.r2_key) delKeys.push(t.r2_key);
       const st = [db.prepare('DELETE FROM tb WHERE id = ?').bind(id), db.prepare('DELETE FROM tb_doc WHERE id = ?').bind(id)];
       if (t.loai === 'tbf' && t.ref && t.ref.startsWith('tbf-')) {
         const other = await db.prepare('SELECT 1 FROM tb WHERE ref = ? AND id != ? LIMIT 1').bind(t.ref, id).first();
-        if (!other) st.push(db.prepare('DELETE FROM vb_part WHERE id = ?').bind(t.ref), db.prepare('DELETE FROM vb_file WHERE id = ?').bind(t.ref));
+        if (!other) {
+          const vf = await db.prepare('SELECT r2_key FROM vb_file WHERE id = ?').bind(t.ref).first();
+          if (vf && vf.r2_key) delKeys.push(vf.r2_key);
+          st.push(db.prepare('DELETE FROM vb_part WHERE id = ?').bind(t.ref), db.prepare('DELETE FROM vb_file WHERE id = ?').bind(t.ref));
+        }
       }
       await db.batch(st);
+      await deleteMediaList(env, delKeys);
     }
     return jc({ ok: true });
   }
@@ -633,15 +755,42 @@ const TD_CV_MAX = 5 * 1024 * 1024, TD_PART = 1500000, TD_HITS = new Map();
 const tdOkTok = t => /^[a-z0-9]{8,16}$/.test(t || '');
 async function tdSha(x) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)); return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }
 async function tdAuth(db, tok, key) { if (!tdOkTok(tok) || !key || key.length < 20) return null; const r = await db.prepare('SELECT * FROM td_cong WHERE tok = ?').bind(tok).first(); if (!r) return null; return r.key_hash === await tdSha(key) ? r : false; }
-async function tdDelHs(db, mas) { if (!mas.length) return; const q = mas.map(() => '?').join(','); await db.batch([db.prepare('DELETE FROM td_cv_part WHERE ma IN (' + q + ')').bind(...mas), db.prepare('DELETE FROM td_ho_so WHERE ma IN (' + q + ')').bind(...mas)]); }
+async function tdDelHs(db, mas, env = null) {
+  if (!mas.length) return;
+  const q = mas.map(() => '?').join(',');
+  const r2Keys = hasR2(env) ? ((await db.prepare('SELECT r2_key FROM td_ho_so WHERE r2_key IS NOT NULL AND ma IN (' + q + ')').bind(...mas).all()).results || []).map(x => x.r2_key) : [];
+  await db.batch([db.prepare('DELETE FROM td_cv_part WHERE ma IN (' + q + ')').bind(...mas), db.prepare('DELETE FROM td_ho_so WHERE ma IN (' + q + ')').bind(...mas)]);
+  await deleteMediaList(env, r2Keys);
+}
+async function tdCvResp(env, db, h, ma) {
+  const safe = TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream';
+  const csp = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox";
+  if (h.r2_key) {
+    const resp = await getMediaResponse(env, h.r2_key, { contentType: safe, cacheControl: 'no-store', csp });
+    if (resp) return resp;
+  }
+  const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(ma).all();
+  const bufs = (ps.results || []).map(r => new Uint8Array(r.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
+  return new Response(out, { headers: { 'content-type': safe, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': csp } });
+}
 function tdTooMany(ip) { const now = Date.now(), a = (TD_HITS.get(ip) || []).filter(t => now - t < 600000); a.push(now); TD_HITS.set(ip, a); if (TD_HITS.size > 5000) TD_HITS.clear(); return a.length > 12; }
 const tdJ = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 function tdPage(title, body, st = 200) {
   return new Response('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + htmlEsc(title) + '</title><style>body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#F4EFE5;color:#231E19;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}.b{max-width:560px;background:#fff;border:1px solid #E3D9C6;border-radius:18px;padding:28px;line-height:1.6}h1{font-size:21px;margin:0 0 10px}a{color:#2F7D4F}li{margin:6px 0}</style></head><body><div class="b">' + body + '</div></body></html>', { status: st, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }
-async function tdTrang(db, url) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-chung-toi]]
+async function tdTrang(db, url, env = null) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-chung-toi]]
   const ma = /^\/tuyen-dung\/([a-z0-9-]{1,80})\/anh-chia-se\.jpg$/.exec(url.pathname); // 20/11/2026: ảnh khi chia sẻ link (og:image)
-  if (ma) { const a = await db.prepare('SELECT a.v FROM td_anh a JOIN td_cong c ON c.tok = a.tok WHERE c.slug = ?').bind(ma[1]).first(); if (!a || !a.v) return new Response('Không có ảnh', { status: 404 }); const bin = Uint8Array.from(atob(a.v), ch => ch.charCodeAt(0)); return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' } }); }
+  if (ma) {
+    const a = await db.prepare('SELECT a.v, a.r2_key FROM td_anh a JOIN td_cong c ON c.tok = a.tok WHERE c.slug = ?').bind(ma[1]).first();
+    if (!a) return new Response('Không có ảnh', { status: 404 });
+    if (a.r2_key) {
+      const resp = await getMediaResponse(env, a.r2_key, { contentType: 'image/jpeg', cacheControl: 'public, max-age=600' });
+      if (resp) return resp;
+    }
+    if (!a.v) return new Response('Không có ảnh', { status: 404 });
+    const bin = Uint8Array.from(atob(a.v), ch => ch.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff' } });
+  }
   const m = /^\/tuyen-dung(?:\/([a-z0-9-]{1,80}))?(?:\/([a-z0-9-]{1,120}))?\/?$/.exec(url.pathname); if (!m) return null;
   if (!m[1]) { const L = (await db.prepare("SELECT slug, ten FROM td_cong WHERE html IS NOT NULL AND html != '' ORDER BY ten").all()).results;
     if (L.length === 1) return Response.redirect(url.origin + '/tuyen-dung/' + L[0].slug, 302);
@@ -653,7 +802,7 @@ async function tdTrang(db, url) { // GET /tuyen-dung[/<slug>[/<vị trí>|/ve-ch
 }
 function tdCvType(b) { const h = (i, v) => v.every((x, j) => b[i + j] === x); if (b.length > 4 && h(0, [0x25, 0x50, 0x44, 0x46])) return 'application/pdf'; if (b.length > 3 && h(0, [0xFF, 0xD8, 0xFF])) return 'image/jpeg'; if (b.length > 8 && h(0, [0x89, 0x50, 0x4E, 0x47])) return 'image/png'; if (b.length > 12 && h(0, [0x52, 0x49, 0x46, 0x46]) && h(8, [0x57, 0x45, 0x42, 0x50])) return 'image/webp'; return ''; }
 const TD_CV_SAFE = /^(application\/pdf|image\/(jpeg|png|webp))$/;
-async function tdNop(db, req) { // ứng viên nộp hồ sơ (multipart, CV ≤ 5 MB chia phần ≤ 1,5 MB vì D1 giới hạn 2 MB mỗi dòng)
+async function tdNop(db, req, env = null) { // ứng viên nộp hồ sơ (multipart, CV ≤ 5 MB chia phần ≤ 1,5 MB khi không có R2)
   const ip = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim() || req.headers.get('CF-Connecting-IP') || '';
   if (tdTooMany(ip)) return tdJ({ ok: false, msg: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút.' }, 429);
   let f; try { f = await req.formData(); } catch (e) { return tdJ({ ok: false, msg: 'Dữ liệu gửi lên chưa đúng.' }, 400); }
@@ -670,11 +819,18 @@ async function tdNop(db, req) { // ứng viên nộp hồ sơ (multipart, CV ≤
   const ma = 'HS' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(), buf = new Uint8Array(await cv.arrayBuffer()), parts = Math.ceil(buf.length / TD_PART) || 1;
   const cvT = tdCvType(buf); if (!cvT) return tdJ({ ok: false, msg: 'CV cần là file PDF hoặc ảnh JPG, PNG, WebP.' }, 400); // 22/11/2026 1.0.4: kiểm tra nội dung file, không tin kiểu file do trình duyệt gửi
   const d = { job, name, phone, email, exp: String(f.get('exp') || '').slice(0, 1000), src: String(f.get('src') || 'Cổng tuyển dụng').slice(0, 60), consentText: String(f.get('consentText') || '').slice(0, 1200), consentAt: new Date().toISOString() };
-  const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(ma, tok, job, JSON.stringify(d), String(cv.name).slice(0, 120), cvT, buf.length, parts, ip, Date.now())];
-  for (let i = 0; i < parts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, buf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
-  await db.batch(st); return tdJ({ ok: true, code: ma });
+  let r2Key = null;
+  if (hasR2(env)) {
+    const saved = await putMedia(env, 'cv/' + ma + '/' + crypto.randomUUID() + '.' + extFromMime(cvT), buf, cvT);
+    if (saved.storage === 'r2') r2Key = saved.key;
+  }
+  const dbParts = r2Key ? 0 : parts;
+  const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao, r2_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(ma, tok, job, JSON.stringify(d), String(cv.name).slice(0, 120), cvT, buf.length, dbParts, ip, Date.now(), r2Key)];
+  for (let i = 0; i < dbParts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, buf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
+  try { await db.batch(st); } catch (e) { if (r2Key) await deleteMedia(env, r2Key); throw e; }
+  return tdJ({ ok: true, code: ma });
 }
-async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang lên, lấy hồ sơ, tải CV, xóa hồ sơ đã lấy, tắt cổng
+async function tdCongApi(db, req, url, p, env = null) { // phần mềm: đưa trang lên, lấy hồ sơ, tải CV, xóa hồ sơ đã lấy, tắt cổng
   if (req.method === 'POST' && p === '/api/cong') {
     const b = await req.json().catch(() => ({})), tok = String(b.tok || ''), key = String(b.key || '');
     if (!tdOkTok(tok) || key.length < 20) return tdJ({ ok: false, msg: 'Mã cổng không đúng' }, 400);
@@ -686,8 +842,21 @@ async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang lên, l
     if (cur) await db.prepare('UPDATE td_cong SET slug=?, ten=?, html=?, jobs=?, cap_nhat=? WHERE tok=?').bind(slug, String(b.ten || '').slice(0, 120), html, JSON.stringify(jobs), now, tok).run();
     else await db.prepare('INSERT INTO td_cong (tok, key_hash, slug, ten, html, jobs, tao, cap_nhat) VALUES (?,?,?,?,?,?,?,?)').bind(tok, await tdSha(key), slug, String(b.ten || '').slice(0, 120), html, JSON.stringify(jobs), now, now).run();
     const og = typeof b.og === 'string' ? b.og : null; // 20/11/2026: ảnh khi chia sẻ link
-    if (og && og.length < 500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(og)) await db.prepare('INSERT INTO td_anh (tok, v, at) VALUES (?, ?, ?) ON CONFLICT(tok) DO UPDATE SET v = excluded.v, at = excluded.at').bind(tok, og.slice(23), now).run();
-    else if (og === '') await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(tok).run();
+    if (og && og.length < 500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(og)) {
+      const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(tok).first();
+      if (hasR2(env)) {
+        const saved = await putMedia(env, 'td-anh/' + tok + '/' + crypto.randomUUID() + '.jpg', b64ToBytes(og.slice(23)), 'image/jpeg');
+        try { await db.prepare('INSERT INTO td_anh (tok, v, r2_key, at) VALUES (?, NULL, ?, ?) ON CONFLICT(tok) DO UPDATE SET v = NULL, r2_key = excluded.r2_key, at = excluded.at').bind(tok, saved.key, now).run(); }
+        catch (e) { await deleteMedia(env, saved.key); throw e; }
+        if (oldOg && oldOg.r2_key && oldOg.r2_key !== saved.key) await deleteMedia(env, oldOg.r2_key);
+      } else {
+        await db.prepare('INSERT INTO td_anh (tok, v, r2_key, at) VALUES (?, ?, NULL, ?) ON CONFLICT(tok) DO UPDATE SET v = excluded.v, r2_key = NULL, at = excluded.at').bind(tok, og.slice(23), now).run();
+      }
+    } else if (og === '') {
+      const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(tok).first();
+      await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(tok).run();
+      if (oldOg && oldOg.r2_key) await deleteMedia(env, oldOg.r2_key);
+    }
     return tdJ({ ok: true, base: url.origin + '/tuyen-dung/' + slug, het_han: 0 });
   }
   if (req.method === 'GET' && p === '/api/cong/ho-so') {
@@ -697,15 +866,18 @@ async function tdCongApi(db, req, url, p) { // phần mềm: đưa trang lên, l
   }
   if (req.method === 'GET' && p === '/api/cong/cv') {
     const c = await tdAuth(db, url.searchParams.get('tok'), url.searchParams.get('key')); if (!c) return tdJ({ ok: false }, 403);
-    const h = await db.prepare('SELECT cv_loai FROM td_ho_so WHERE ma = ? AND tok = ?').bind(url.searchParams.get('ma'), c.tok).first(); if (!h) return tdJ({ ok: false, msg: 'Không còn CV' }, 404);
-    const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(url.searchParams.get('ma')).all();
-    const bufs = (ps.results || []).map(r => new Uint8Array(r.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
-    return new Response(out, { headers: { 'content-type': TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox" } }); // 22/11/2026 1.0.4
+    const ma = url.searchParams.get('ma');
+    const h = await db.prepare('SELECT cv_loai, r2_key FROM td_ho_so WHERE ma = ? AND tok = ?').bind(ma, c.tok).first(); if (!h) return tdJ({ ok: false, msg: 'Không còn CV' }, 404);
+    return tdCvResp(env, db, h, ma);
   }
   if (req.method === 'POST' && (p === '/api/cong/da-lay' || p === '/api/cong/tat')) {
     const b = await req.json().catch(() => ({})), c = await tdAuth(db, b.tok, b.key); if (!c) return tdJ({ ok: false }, 403);
-    if (p === '/api/cong/da-lay') { const mas = (Array.isArray(b.ma) ? b.ma : []).map(String).slice(0, 50); const own = mas.length ? (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ? AND ma IN (' + mas.map(() => '?').join(',') + ')').bind(c.tok, ...mas).all()).results.map(r => r.ma) : []; await tdDelHs(db, own); return tdJ({ ok: true, xoa: own.length }); }
-    const all = (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ?').bind(c.tok).all()).results.map(r => r.ma); await tdDelHs(db, all); await db.prepare('DELETE FROM td_cong WHERE tok = ?').bind(c.tok).run(); await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(c.tok).run(); return tdJ({ ok: true });
+    if (p === '/api/cong/da-lay') { const mas = (Array.isArray(b.ma) ? b.ma : []).map(String).slice(0, 50); const own = mas.length ? (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ? AND ma IN (' + mas.map(() => '?').join(',') + ')').bind(c.tok, ...mas).all()).results.map(r => r.ma) : []; await tdDelHs(db, own, env); return tdJ({ ok: true, xoa: own.length }); }
+    const all = (await db.prepare('SELECT ma FROM td_ho_so WHERE tok = ?').bind(c.tok).all()).results.map(r => r.ma); await tdDelHs(db, all, env);
+    const oldOg = await db.prepare('SELECT r2_key FROM td_anh WHERE tok = ?').bind(c.tok).first();
+    await db.prepare('DELETE FROM td_cong WHERE tok = ?').bind(c.tok).run(); await db.prepare('DELETE FROM td_anh WHERE tok = ?').bind(c.tok).run();
+    if (oldOg && oldOg.r2_key) await deleteMedia(env, oldOg.r2_key);
+    return tdJ({ ok: true });
   }
   return tdJ({ ok: false, msg: 'Không có API này' }, 404);
 }
@@ -717,18 +889,39 @@ async function dbDungLuong(db) {
   return { size, han: D1_FREE, tb_n: t ? t.n : 0, tb_b: t ? t.b : 0, canh_bao: size >= D1_FREE * 0.8 };
 }
 // 17/11: dọn thông báo quá thời gian lưu (mặc định 12 tháng; 0 = không giới hạn) – chạy 1 lần/ngày trong cron
-async function tbDon(db, cfg, now) {
-  const today = isoVN(now); if (cfg.tb_don_day === today) return; const m = tbLuuThang(cfg), st = [];
-  if (m) { const cut = now - m * 30.44 * 864e5; st.push(db.prepare("UPDATE tb SET anh = NULL WHERE at < ? AND anh IS NOT NULL").bind(cut), db.prepare('DELETE FROM tb WHERE at < ?').bind(cut), db.prepare('DELETE FROM tb_doc WHERE id NOT IN (SELECT id FROM tb)')); }
-  { const cut2 = now - 180 * 864e5; st.push(db.prepare('DELETE FROM td_cv_part WHERE ma IN (SELECT ma FROM td_ho_so WHERE tao < ?)').bind(cut2), db.prepare('DELETE FROM td_ho_so WHERE tao < ?').bind(cut2)); } // hồ sơ ứng viên chưa ai lấy về phần mềm sau 180 ngày
+async function tbDon(db, cfg, now, env = null) {
+  const today = isoVN(now); if (cfg.tb_don_day === today) return; const m = tbLuuThang(cfg), st = [], delKeys = [];
+  if (m) {
+    const cut = now - m * 30.44 * 864e5;
+    if (hasR2(env)) {
+      ((await db.prepare('SELECT r2_key FROM tb WHERE at < ? AND r2_key IS NOT NULL').bind(cut).all()).results || []).forEach(x => { if (x.r2_key) delKeys.push(x.r2_key); });
+    }
+    st.push(db.prepare("UPDATE tb SET anh = NULL WHERE at < ? AND anh IS NOT NULL").bind(cut), db.prepare('DELETE FROM tb WHERE at < ?').bind(cut), db.prepare('DELETE FROM tb_doc WHERE id NOT IN (SELECT id FROM tb)'));
+  }
+  {
+    const cut2 = now - 180 * 864e5;
+    if (hasR2(env)) {
+      ((await db.prepare('SELECT r2_key FROM td_ho_so WHERE tao < ? AND r2_key IS NOT NULL').bind(cut2).all()).results || []).forEach(x => { if (x.r2_key) delKeys.push(x.r2_key); });
+    }
+    st.push(db.prepare('DELETE FROM td_cv_part WHERE ma IN (SELECT ma FROM td_ho_so WHERE tao < ?)').bind(cut2), db.prepare('DELETE FROM td_ho_so WHERE tao < ?').bind(cut2)); // hồ sơ ứng viên chưa ai lấy về phần mềm sau 180 ngày
+  }
   st.push(db.prepare("INSERT INTO cfg (k, v) VALUES ('tb_don_day', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today));
   await db.batch(st);
+  await deleteMediaList(env, delKeys);
 }
-async function vbFileResp(db, id, tai) {
-  const f = await db.prepare('SELECT id, ten, loai, size, n FROM vb_file WHERE id = ?').bind(id).first(); if (!f) return null;
+async function vbFileResp(env, db, id, tai) {
+  const f = await db.prepare('SELECT id, ten, loai, size, n, r2_key FROM vb_file WHERE id = ?').bind(id).first(); if (!f) return null;
+  const safe = /^(application\/pdf|image\/(png|jpeg|webp|gif)|text\/plain)$/.test(f.loai); // chỉ mở trực tiếp loại an toàn, còn lại tải về
+  const contentType = safe ? f.loai : 'application/octet-stream';
+  const contentDisposition = (tai || !safe ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten);
+  const csp = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+  if (f.r2_key) {
+    const resp = await getMediaResponse(env, f.r2_key, { contentType, contentDisposition, cacheControl: 'private, max-age=300', csp });
+    if (resp) return resp;
+  }
   const ps = (await db.prepare('SELECT i, v FROM vb_part WHERE id = ? ORDER BY i').bind(id).all()).results; if (ps.length !== f.n) return null;
-  const bytes = b64ToBytes(ps.map(x => x.v).join('')), safe = /^(application\/pdf|image\/(png|jpeg|webp|gif)|text\/plain)$/.test(f.loai); // chỉ mở trực tiếp loại an toàn, còn lại tải về
-  return new Response(bytes, { headers: { 'content-type': safe ? f.loai : 'application/octet-stream', 'content-disposition': (tai || !safe ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten), 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" } });
+  const bytes = b64ToBytes(ps.map(x => x.v).join(''));
+  return new Response(bytes, { headers: { 'content-type': contentType, 'content-disposition': contentDisposition, 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': csp } });
 }
 /* ===== 16/11/2026 13:21 (góp ý người dùng + anh chốt 13:29): GỬI BÁO CÁO ĐỊNH KỲ =====
    Phần mềm quản trị (Cài đặt hệ thống → Gửi báo cáo định kỳ) đẩy lên: danh sách báo cáo của từng công ty (chỉ tiêu, kỳ số liệu, tần suất, giờ gửi, người nhận đã quy ra mã NV + phạm vi phòng ban)
@@ -937,7 +1130,7 @@ function bcDue(def, now) {
 }
 async function bcCron(env) {
   const db = env.DB; await ensureSchema(db); const cfg = await getCfg(db), demo = env.DEMO === '1' || cfg.demo_host === '1', now = Date.now(), origin = cfg.origin || '';
-  if (!demo) await tbDon(db, cfg, now).catch(e => console.error('tbDon', e));
+  if (!demo) await tbDon(db, cfg, now, env).catch(e => console.error('tbDon', e));
   for (const r of (await db.prepare('SELECT cty, du_lieu FROM bc').all()).results) {
     let B; try { B = JSON.parse(r.du_lieu); } catch (e) { continue; } B.cty = r.cty;
     for (const def of B.ds || []) { const ky = bcDue(def, now); if (!ky) continue; if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind(def.id, ky).first()) continue;
@@ -1331,8 +1524,8 @@ function demoScanSvg(f, ten, cty) {
     '<g transform="rotate(-28 300 470)"><text x="300" y="470" text-anchor="middle" font-family="Arial" font-size="40" font-weight="bold" fill="#3F6B35" opacity=".13">BẢN SCAN MẪU – HƯ CẤU</text></g></svg>';
 }
 function demoFind(ma) { for (const c of DEMO.cty) { const e = c.ds.find(x => x.ma === ma); if (e) return { ...e, cty: c.ten }; } return null; }
-async function demoPrep(db, cfg, now) {
-  const st = [];
+async function demoPrep(db, cfg, now, env = null) {
+  const st = [], demoDelR2Keys = [];
   if (cfg.ql_pin && cfg.ten_cty !== DEMO_TEN) { await setCfg(db, { ten_cty: DEMO_TEN }); cfg.ten_cty = DEMO_TEN; } // 13/11 anh: máy chủ thử hiện tên công ty mẫu, không hiện tên công ty thật
   if (!cfg.ql_pin) { const salt = randHex(16); await setCfg(db, { ql_pin: await hashPin(randHex(16), salt), ql_salt: salt, qr_secret: randHex(32), ten_cty: DEMO_TEN, hien_ip: '1', ip_gio: '12', che_do: 'wifi_hoac_qr' }); }
   if (cfg.demo_seed !== DEMO_SEED) {
@@ -1355,6 +1548,15 @@ async function demoPrep(db, cfg, now) {
     const yest = addIso(today, -1); let d = addIso(cfg.demo_syn || DEMO.ref, 1), n = 0;
     while (d <= yest && n++ < 62) { for (const c of DEMO.cty) for (const e of c.ds) { const x = demoSynDay(e, d); if (x) st.push(demoPunchSt(db, e.ma, dayT(d, x.vao), 'vao', MAU + ' (tự sinh)'), demoPunchSt(db, e.ma, dayT(d, x.ra), 'ra', MAU + ' (tự sinh)')); } d = addIso(d, 1); }
     if (yest > (cfg.demo_syn || '')) st.push(db.prepare("INSERT INTO cfg (k, v) VALUES ('demo_syn', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(yest));
+    if (hasR2(env)) {
+      const [g1, g2, t1, v1] = await Promise.all([
+        db.prepare('SELECT r2_key FROM gt_anh WHERE r2_key IS NOT NULL AND so NOT IN (SELECT so FROM giai_trinh)').all(),
+        db.prepare('SELECT r2_key FROM gt_anh WHERE r2_key IS NOT NULL AND so IN (SELECT so FROM giai_trinh WHERE tao < ?)').bind(now - 14 * 864e5).all(),
+        db.prepare('SELECT r2_key FROM tb WHERE at < ? AND r2_key IS NOT NULL').bind(now - 14 * 864e5).all(),
+        db.prepare("SELECT r2_key FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%' AND r2_key IS NOT NULL").bind(now - 7 * 864e5).all()
+      ]);
+      for (const rs of [g1, g2, t1, v1]) (rs.results || []).forEach(x => { if (x.r2_key) demoDelR2Keys.push(x.r2_key); });
+    }
     st.push(db.prepare('DELETE FROM cham WHERE t < ? AND COALESCE(tb, \'\') != ?').bind(now - 14 * 864e5, MAU), db.prepare('DELETE FROM tu_choi WHERE t < ?').bind(now - 3 * 864e5),
       db.prepare("DELETE FROM don WHERE nguon = 'Điện thoại' AND tao < ?").bind(now - 14 * 864e5), db.prepare('DELETE FROM xin_muon WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM giai_trinh WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM don_khac WHERE tao < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM gt_anh WHERE so NOT IN (SELECT so FROM giai_trinh)'), db.prepare("DELETE FROM tb WHERE at < ?").bind(now - 14 * 864e5), db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - 14 * 864e5), db.prepare('DELETE FROM tb_doc WHERE id NOT IN (SELECT id FROM tb)'), db.prepare("DELETE FROM vb_part WHERE id IN (SELECT id FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%')").bind(now - 7 * 864e5), db.prepare("DELETE FROM vb_file WHERE at < ? AND id NOT LIKE 'mau%'").bind(now - 7 * 864e5), db.prepare('UPDATE cong SET xn = CASE WHEN ym < ? THEN 1 ELSE 0 END, xn_at = CASE WHEN ym < ? THEN chot + 86400000 ELSE NULL END, phan_hoi = NULL').bind(DEMO_LOCKED, DEMO_LOCKED),
       db.prepare("DELETE FROM ip_vp WHERE last < ?").bind(now - 2 * 864e5), db.prepare("DELETE FROM dk_ca WHERE ngay < ?").bind(addIso(today, -14)), db.prepare("DELETE FROM lich WHERE ngay < ?").bind(addIso(today, -70)), db.prepare("DELETE FROM phien WHERE last < ?").bind(now - 7 * 864e5),
@@ -1367,6 +1569,7 @@ async function demoPrep(db, cfg, now) {
       db.prepare("INSERT INTO cfg (k, v) VALUES ('demo_day', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today));
   }
   if (st.length) await db.batch(st);
+  if (demoDelR2Keys.length) await deleteMediaList(env, demoDelR2Keys);
   return st.length > 0 || !cfg.ql_pin;
 }
 const DEMO_TEN = 'Công ty TNHH Mẫu'; // tên công ty dùng ở chế độ chạy thử
@@ -1501,6 +1704,14 @@ const MIGRATE_V26 = [
   'ALTER TABLE bao_sai ADD COLUMN cap_nhat INTEGER'
 ];
 const MIGRATE_V27 = ['don', 'xin_muon', 'giai_trinh', 'don_khac'].map(t => 'ALTER TABLE ' + t + ' ADD COLUMN duyet_boi TEXT').concat(['don', 'xin_muon', 'giai_trinh', 'don_khac'].map(t => 'CREATE INDEX IF NOT EXISTS ' + t + '_nduyet ON ' + t + '(ngay_duyet)'));
+const MIGRATE_V28 = [
+  'ALTER TABLE anh ADD COLUMN r2_key TEXT',
+  'ALTER TABLE gt_anh ADD COLUMN r2_key TEXT',
+  'ALTER TABLE td_ho_so ADD COLUMN r2_key TEXT',
+  'ALTER TABLE vb_file ADD COLUMN r2_key TEXT',
+  'ALTER TABLE kho_file ADD COLUMN r2_key TEXT',
+  'ALTER TABLE td_anh ADD COLUMN r2_key TEXT'
+];
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1594,6 +1805,10 @@ async function ensureSchema(db) {
   if (sv < 27) {
     for (const sql of MIGRATE_V27) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '27') ON CONFLICT(k) DO UPDATE SET v = '27'").run();
+  }
+  if (sv < 28) {
+    for (const sql of MIGRATE_V28) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '28') ON CONFLICT(k) DO UPDATE SET v = '28'").run();
   }
   schemaOk = true;
 }
@@ -2130,7 +2345,7 @@ async function fetchTopcvCv(cvUrl) {
   }
   return { ok: false, err: 'Tải CV từ TopCV lỗi: quá nhiều chuyển hướng' };
 }
-async function topcvWebhook(db, req, url) {
+async function topcvWebhook(db, req, url, env = null) {
   if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
   const cfg = await getCfg(db), now = Date.now();
   const expectedKey = String(cfg.topcv_key || '').trim();
@@ -2221,7 +2436,13 @@ async function topcvWebhook(db, req, url) {
       } catch (e) { errTxt = 'Không tải được file CV từ TopCV'; }
     }
     ma = 'TCV' + now.toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
-    const parts = cvBuf ? (Math.ceil(cvBuf.length / TD_PART) || 1) : 0;
+    let cvR2Key = null;
+    if (cvBuf && env && env.R2_MEDIA) {
+      const ext = cvType === 'application/pdf' ? 'pdf' : cvType === 'image/png' ? 'png' : cvType === 'image/webp' ? 'webp' : 'jpg';
+      const saved = await putMedia(env, 'cv/' + ma + '/' + crypto.randomUUID() + '.' + ext, cvBuf, cvType);
+      if (saved && saved.storage === 'r2') cvR2Key = saved.key;
+    }
+    const parts = cvBuf && !cvR2Key ? (Math.ceil(cvBuf.length / TD_PART) || 1) : 0;
     const expParts = [jobTitle ? ('Vị trí TopCV: ' + jobTitle + (jobId ? ' (ID: ' + jobId + ')' : '')) : '', cover, cvOnlineUrl ? ('CV Online TopCV: ' + cvOnlineUrl) : ''].filter(Boolean);
     const duLieu = {
       job: jobId || jobTitle,
@@ -2237,10 +2458,10 @@ async function topcvWebhook(db, req, url) {
       consentAt: new Date(now).toISOString(),
       consentText: 'Ứng viên đồng ý chia sẻ hồ sơ ứng tuyển qua TopCV'
     };
-    const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(ma, 'TOPCV', jobId.slice(0, 120), JSON.stringify(duLieu), cvName, cvType, cvBuf ? cvBuf.length : 0, parts, 'topcv-webhook', now)];
+    const st = [db.prepare('INSERT INTO td_ho_so (ma, tok, job, du_lieu, cv_ten, cv_loai, cv_size, cv_parts, ip, tao, r2_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(ma, 'TOPCV', jobId.slice(0, 120), JSON.stringify(duLieu), cvName, cvType, cvBuf ? cvBuf.length : 0, parts, 'topcv-webhook', now, cvR2Key)];
     for (let i = 0; i < parts; i++) st.push(db.prepare('INSERT INTO td_cv_part (ma, i, data) VALUES (?,?,?)').bind(ma, i, cvBuf.slice(i * TD_PART, (i + 1) * TD_PART).buffer));
-    await db.batch(st);
+    try { await db.batch(st); } catch (e) { if (cvR2Key) await deleteMedia(env, cvR2Key); throw e; }
 
     if (cfg.topcv_auto_mail === '1' && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email) && cfg.mail_key) {
       const sender = resolveMailSender(cfg, 'tuyendung', '');
@@ -2277,18 +2498,18 @@ async function topcvWebhook(db, req, url) {
 async function api(req, env, url) {
   const db = env.DB; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
-  if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url);
+  if (p === '/api/topcv/webhook') return topcvWebhook(db, req, url, env);
   if (p === '/api/zalo/webhook' && req.method === 'POST') return zaloWebhook(db, env, req);
   /* ----- 17/11: CỔNG TUYỂN DỤNG CỦA CÔNG TY – ứng viên nộp (công khai), phần mềm đưa trang lên / lấy hồ sơ (cần đăng nhập Phần mềm quản lý nhân sự toàn diện trên máy chủ này) ----- */
   if (p === '/api/ung-tuyen' || p === '/api/cong' || p.startsWith('/api/cong/')) { // đọc thân yêu cầu riêng (multipart / JSON) nên đặt trước phần đọc body chung
     if (isDemo(env, url)) return json({ ok: false, msg: 'Chức năng cổng tuyển dụng chỉ dùng trên máy chủ riêng của công ty.' }, 404);
-  if (p === '/api/ung-tuyen' && req.method === 'POST') return tdNop(db, req);
-  if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p); }
+  if (p === '/api/ung-tuyen' && req.method === 'POST') return tdNop(db, req, env);
+  if (p === '/api/cong' || p.startsWith('/api/cong/')) { const U = await qtUser(db, req); if (!U) return json({ ok: false, msg: 'Phiên đăng nhập đã hết – đăng nhập lại Phần mềm quản lý nhân sự toàn diện.', loi: 'Phiên đăng nhập đã hết.' }, 401); return tdCongApi(db, req, url, p, env); }
   }
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   let cfg = await getCfg(db, true);
   const demo = isDemo(env, url);
-  if (demo && await demoPrep(db, cfg, now)) cfg = await getCfg(db);
+  if (demo && await demoPrep(db, cfg, now, env)) cfg = await getCfg(db);
   if (demo && cfg.demo_host !== '1') { await setCfg(db, { demo_host: '1' }); cfg = await getCfg(db); } // 16/11: hẹn giờ gửi báo cáo cần biết đây là máy chủ thử
   const isSetup = !!cfg.ql_pin;
   const sess = vai => demo && (vai === 'ql' || vai === 'tram') ? Promise.resolve({ vai, demo: true }) : session(db, req, vai); // bản thử: không cần mật khẩu quản lý / kích hoạt màn hình chung
@@ -2346,7 +2567,7 @@ async function api(req, env, url) {
     }
     if (r === 'xin-muon') return jc({ ok: true, list: (await db.prepare('SELECT * FROM xin_muon WHERE trang_thai != \'Đã hủy\' ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 16/11
     if (r === 'giai-trinh') return jc({ ok: true, list: (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 25/11/2026 1.0.5
-    if (r === 'gt-anh') { const so = String(url.searchParams.get('so') || ''), o = await db.prepare('SELECT ma FROM giai_trinh WHERE so = ?').bind(so).first(); if (!o || !demoFind(o.ma)) return jc({ ok: false, loi: 'Không có ảnh' }, 404); const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(so, +url.searchParams.get('i') || 0).first(); return a ? jc({ ok: true, v: 'data:' + a.loai + ';base64,' + a.v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
+    if (r === 'gt-anh') { const so = String(url.searchParams.get('so') || ''), o = await db.prepare('SELECT ma FROM giai_trinh WHERE so = ?').bind(so).first(); if (!o || !demoFind(o.ma)) return jc({ ok: false, loi: 'Không có ảnh' }, 404); const v = await gtAnhDataUrl(env, db, so, +url.searchParams.get('i') || 0); return v ? jc({ ok: true, v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
     if (r === 'gt-cap-nhat' && req.method === 'POST') return gtSyncUpd(db, cfg, url, req, body, now, ma => !!demoFind(ma));
     if (r === 'don-khac') return jc({ ok: true, list: (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac ORDER BY tao DESC LIMIT 300').all()).results.filter(x => demoFind(x.ma)) }); // 25/11/2026 1.0.5
     if (r === 'dk-cap-nhat' && req.method === 'POST') return dkSyncUpd(db, cfg, url, req, body, now, ma => !!demoFind(ma));
@@ -2362,7 +2583,7 @@ async function api(req, env, url) {
       if (bao.length) later(req, Promise.all(bao.map(b => pushTo(db, cfg, url.origin, [b.ma], b.m))));
       return jc({ ok: true, n: st.length });
     }
-    { const vt = await vbTbApi(r, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; } // 16/11: bản thử – chỉ công ty mẫu
+    { const vt = await vbTbApi(r, env, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; } // 16/11: bản thử – chỉ công ty mẫu
     { const vt = await bcApi(r, db, cfg, body, url, req, now, true, jc, c => DEMO.cty.some(x => x.ten === c)); if (vt) return vt; }
     // 10/11/2026 16:01: bản thử – phần mềm nhân sự (dữ liệu mẫu) gửi phiếu lương lên điện thoại, chỉ nhận mã NV có trong dữ liệu mẫu
     if (r === 'phieu' && req.method === 'POST') {
@@ -2603,7 +2824,9 @@ async function api(req, env, url) {
         tom = [t, x.ma, x.loai || x.kieu || '', x.tu || x.ngay || '', x.den || '', x.trang_thai || '', x.ly_do || ''].join(' · ');
         await db.prepare('DELETE FROM ' + t + ' WHERE so = ?').bind(so).run(); n++;
       }
+      const gtKeys = await gtAnhDelKeys(db, so);
       await db.batch([db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(so), db.prepare('DELETE FROM an_don WHERE so = ?').bind(so)]);
+      await deleteMediaList(env, gtKeys);
       await qtLog(db, LU, 'xóa hẳn đơn', so, n ? tom : 'không có trên máy chủ');
       return jc({ ok: true, n });
     }
@@ -2611,11 +2834,11 @@ async function api(req, env, url) {
       const tu = String(url.searchParams.get('tu') || '2000-01-01');
       return jc({ ok: true, list: (await db.prepare('SELECT * FROM don WHERE den >= ? ORDER BY tao').bind(tu).all()).results });
     }
-    { const vt = await vbTbApi(r, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11: kho thông tin chung + thông báo
+    { const vt = await vbTbApi(r, env, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11: kho thông tin chung + thông báo
     { const vt = await bcApi(r, db, cfg, body, url, req, now, false, jc, c => !!c); if (vt) return vt; } // 16/11 13:29: gửi báo cáo định kỳ
     if (r === 'xin-muon') return jc({ ok: true, list: (await db.prepare('SELECT * FROM xin_muon WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 16/11
     if (r === 'giai-trinh') return jc({ ok: true, list: (await db.prepare('SELECT ' + GT_COLS + ' FROM giai_trinh WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 25/11/2026 1.0.5
-    if (r === 'gt-anh') { const a = await db.prepare('SELECT loai, v FROM gt_anh WHERE so = ? AND i = ?').bind(String(url.searchParams.get('so') || ''), +url.searchParams.get('i') || 0).first(); return a ? jc({ ok: true, v: 'data:' + a.loai + ';base64,' + a.v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
+    if (r === 'gt-anh') { const v = await gtAnhDataUrl(env, db, String(url.searchParams.get('so') || ''), +url.searchParams.get('i') || 0); return v ? jc({ ok: true, v }) : jc({ ok: false, loi: 'Không có ảnh' }, 404); }
     if (r === 'gt-cap-nhat' && req.method === 'POST') return gtSyncUpd(db, cfg, url, req, body, now, null);
     if (r === 'don-khac') return jc({ ok: true, list: (await db.prepare('SELECT ' + DK_COLS + ' FROM don_khac WHERE ngay >= ? ORDER BY tao').bind(String(url.searchParams.get('tu') || '2000-01-01')).all()).results }); // 25/11/2026 1.0.5
     if (r === 'dk-cap-nhat' && req.method === 'POST') return dkSyncUpd(db, cfg, url, req, body, now, null);
@@ -2722,18 +2945,41 @@ async function api(req, env, url) {
     if (r === 'kho-ids') return jc({ ok: true, ids: (await db.prepare('SELECT id FROM kho_file').all()).results.map(x => x.id) });
     // 08/12/2026 1.0.10 (góp ý người dùng): ảnh đại diện đồng bộ 2 chiều với Phần mềm nhân sự – dùng chung bảng anh với app nhân viên (/api/anh-dai-dien)
     if (r === 'anh-ds') return jc({ ok: true, list: (await db.prepare('SELECT ma, at FROM anh').all()).results });
-    if (r === 'anh-lay') { const a = await db.prepare('SELECT data, at FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); return jc(a ? { ok: true, data: a.data, at: a.at } : { ok: false, loi: 'Không có ảnh' }); }
+    if (r === 'anh-lay') return jc(await anhGetJson(env, db, String(url.searchParams.get('ma') || '').toUpperCase()));
     if (r === 'anh-dat' && req.method === 'POST') {
       const ma = String(body.ma || '').toUpperCase(); if (!MA_RE.test(ma)) return jc({ ok: false, loi: 'Mã NV không hợp lệ' }, 400);
-      if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(ma).run(); return jc({ ok: true, at: 0 }); }
+      if (body.xoa) { await anhDel(env, db, ma); return jc({ ok: true, at: 0 }); }
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return jc({ ok: false, loi: 'Ảnh không hợp lệ hoặc quá lớn' }, 400);
-      await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(ma, m[1], now).run(); return jc({ ok: true, at: now });
+      await anhPut(env, db, ma, m[1], now); return jc({ ok: true, at: now });
     }
-    if (r === 'kho-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String); for (let i = 0; i < ids.length; i += 50) await db.batch(ids.slice(i, i + 50).map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id))); return jc({ ok: true, n: ids.length }); }
+    if (r === 'kho-xoa' && req.method === 'POST') {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String), delKeys = [];
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50);
+        if (hasR2(env)) {
+          ((await db.prepare('SELECT r2_key FROM kho_file WHERE r2_key IS NOT NULL AND id IN (' + chunk.map(() => '?').join(',') + ')').bind(...chunk).all()).results || []).forEach(x => { if (x.r2_key) delKeys.push(x.r2_key); });
+        }
+        await db.batch(chunk.map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id)));
+      }
+      await deleteMediaList(env, delKeys);
+      return jc({ ok: true, n: ids.length });
+    }
     if (r === 'kho-file' && req.method === 'POST') {
       const id = String(body.id || '').slice(0, 80), ma = String(body.ma || '').toUpperCase(), data = String(body.data || ''); if (!id || !MA_RE.test(ma) || !data) return jc({ ok: false, loi: 'Thiếu dữ liệu file' }, 400);
       if (data.length > 1700000) return jc({ ok: false, loi: 'File quá lớn (tối đa 1,2 MB)' }, 413);
-      await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, ten = excluded.ten, ref = excluded.ref, at = excluded.at').bind(id, ma, String(body.kho || '').slice(0, 10), String(body.ref || '').slice(0, 120), String(body.ten || 'file').slice(0, 160), String(body.loai || '').slice(0, 80), Math.round(data.length * 3 / 4), Date.now(), data).run();
+      const ten = String(body.ten || 'file').slice(0, 160), loai = String(body.loai || '').slice(0, 80), kho = String(body.kho || '').slice(0, 10), ref = String(body.ref || '').slice(0, 120);
+      const oldK = await db.prepare('SELECT r2_key FROM kho_file WHERE id = ?').bind(id).first();
+      if (hasR2(env)) {
+        let bytes; try { bytes = b64ToBytes(data); } catch (e) { return jc({ ok: false, loi: 'Dữ liệu file không hợp lệ' }, 400); }
+        const safeId = id.replace(/[^A-Za-z0-9._-]/g, '_');
+        const saved = await putMedia(env, 'kho/' + safeId + '/' + crypto.randomUUID(), bytes, loai || 'application/octet-stream');
+        try {
+          await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT(id) DO UPDATE SET data = NULL, r2_key = excluded.r2_key, ten = excluded.ten, ref = excluded.ref, loai = excluded.loai, size = excluded.size, at = excluded.at').bind(id, ma, kho, ref, ten, loai, bytes.length, Date.now(), saved.key).run();
+        } catch (e) { await deleteMedia(env, saved.key); throw e; }
+        if (oldK && oldK.r2_key && oldK.r2_key !== saved.key) await deleteMedia(env, oldK.r2_key);
+      } else {
+        await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET data = excluded.data, r2_key = NULL, ten = excluded.ten, ref = excluded.ref, loai = excluded.loai, size = excluded.size, at = excluded.at').bind(id, ma, kho, ref, ten, loai, Math.round(data.length * 3 / 4), Date.now(), data).run();
+      }
       return jc({ ok: true });
     }
     if (r === 'dk-ca') return jc({ ok: true, list: await dkList(db, String(url.searchParams.get('tu') || isoVN(now - 7 * 864e5)), null) });
@@ -3184,16 +3430,14 @@ async function api(req, env, url) {
     }
     if (r === 'topcv-cv' && req.method === 'GET') {
       const ma = String(url.searchParams.get('ma') || '');
-      const h = await db.prepare("SELECT cv_loai FROM td_ho_so WHERE ma = ? AND tok = 'TOPCV'").bind(ma).first();
+      const h = await db.prepare("SELECT cv_loai, r2_key FROM td_ho_so WHERE ma = ? AND tok = 'TOPCV'").bind(ma).first();
       if (!h) return bad('Không còn CV', 404);
-      const ps = await db.prepare('SELECT data FROM td_cv_part WHERE ma = ? ORDER BY i').bind(ma).all();
-      const bufs = (ps.results || []).map(x => new Uint8Array(x.data)), out = new Uint8Array(bufs.reduce((s, x) => s + x.length, 0)); let o = 0; bufs.forEach(x => { out.set(x, o); o += x.length; });
-      return new Response(out, { headers: { 'content-type': TD_CV_SAFE.test(h.cv_loai || '') ? h.cv_loai : 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox" } });
+      return tdCvResp(env, db, h, ma);
     }
     if (r === 'topcv-da-lay' && req.method === 'POST') {
       const mas = (Array.isArray(body.ma) ? body.ma : []).map(String).slice(0, 50);
       const own = mas.length ? (await db.prepare("SELECT ma FROM td_ho_so WHERE tok = 'TOPCV' AND ma IN (" + mas.map(() => '?').join(',') + ')').bind(...mas).all()).results.map(x => x.ma) : [];
-      await tdDelHs(db, own);
+      await tdDelHs(db, own, env);
       return json({ ok: true, xoa: own.length });
     }
     const kskOk = QS && (QS.sys || QS.q.ksk === 'x' || QS.q.ksk === 's'), kskFile = x => { if (x.k.indexOf('kho:') !== 0 || !x.meta) return false; try { return (typeof x.meta === 'string' ? JSON.parse(x.meta) : x.meta).kho === 'ksk'; } catch (e) { return false; } }; // 10/12/2026 1.0.11: file giấy khám sức khỏe – chỉ tài khoản có quyền Khám sức khỏe định kỳ
@@ -3374,7 +3618,7 @@ async function api(req, env, url) {
   /* ----- 25/11/2026 (1.0.5): giải trình quên chấm công kèm ảnh ----- */
   if (p === '/api/giai-trinh' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
-    if (body.huy) { const r = await db.prepare("UPDATE giai_trinh SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ? AND ma = ? AND trang_thai = 'Chờ duyệt'").bind(now, String(body.huy), s.nv.ma).run(); if (!r.meta.changes) return bad('Chỉ hủy được giải trình đang chờ duyệt.'); await db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(String(body.huy)).run(); return json({ ok: true }); }
+    if (body.huy) { const r = await db.prepare("UPDATE giai_trinh SET trang_thai = 'Đã hủy', cap_nhat = ? WHERE so = ? AND ma = ? AND trang_thai = 'Chờ duyệt'").bind(now, String(body.huy), s.nv.ma).run(); if (!r.meta.changes) return bad('Chỉ hủy được giải trình đang chờ duyệt.'); const gtKeys = await gtAnhDelKeys(db, String(body.huy)); await db.prepare('DELETE FROM gt_anh WHERE so = ?').bind(String(body.huy)).run(); await deleteMediaList(env, gtKeys); return json({ ok: true }); }
     const HS = await hsOf(db, s.nv.ma, demo), G = gtCfgOf(HS); if (!G.on) return bad('Công ty chưa dùng giải trình quên chấm trên app. Báo quản lý hoặc nhân sự để sửa công.');
     const ngay = String(body.ngay || ''), today = isoVN(now), okT = t => /^\d{2}:\d{2}$/.test(t) && hm2min(t) < 1440;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return bad('Chọn ngày quên chấm.');
@@ -3417,12 +3661,24 @@ async function api(req, env, url) {
         if (Object.keys(ds).length >= mx) return bad('Công ty cho báo sai, bổ sung công tối đa ' + mx + ' ngày mỗi tháng – tháng ' + ym.slice(5) + '/' + ym.slice(0, 4) + ' bạn đã dùng hết. Trường hợp đặc biệt báo quản lý hoặc nhân sự để sửa trực tiếp.'); } }
     const A = Array.isArray(body.anh) ? body.anh.slice(0, 4) : [], anh = [];
     if (A.length > 3) return bad('Tối đa 3 ảnh.');
-    for (const a of A) { const m = /^data:image\/[\w+.-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(a || '')); if (!m) return bad('Ảnh không đọc được – chọn lại ảnh.'); const b = b64ToBytes(m[1]); if (b.length > 900 * 1024) return bad('Ảnh quá lớn (tối đa 900 KB sau khi nén) – chọn ảnh khác.'); const t = tdCvType(b); if (!/^image\/(jpeg|png|webp)$/.test(t || '')) return bad('Chỉ nhận ảnh JPG, PNG, WebP.'); anh.push({ t, v: m[1] }); }
+    for (const a of A) { const m = /^data:image\/[\w+.-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(a || '')); if (!m) return bad('Ảnh không đọc được – chọn lại ảnh.'); const b = b64ToBytes(m[1]); if (b.length > 900 * 1024) return bad('Ảnh quá lớn (tối đa 900 KB sau khi nén) – chọn ảnh khác.'); const t = tdCvType(b); if (!/^image\/(jpeg|png|webp)$/.test(t || '')) return bad('Chỉ nhận ảnh JPG, PNG, WebP.'); anh.push({ t, b, v: m[1] }); }
     if (G.anh && !anh.length) return bad('Công ty yêu cầu kèm ít nhất 1 ảnh minh chứng (ảnh camera, tin nhắn báo quản lý…).');
     const so = 'GT-' + today.replace(/-/g, '').slice(2) + '-' + randHex(2).toUpperCase(), BYd = await hsLite(db, demo), NDD = nguoiDuyet(BYd, s.nv.ma);
     const st = [db.prepare("INSERT INTO giai_trinh (so, ma, ngay, vao, ra, ly_do, anh, tao, trang_thai, nguoi_duyet, duyet_ma, cap_nhat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Chờ duyệt', ?, ?, ?)").bind(so, s.nv.ma, ngay, vao || null, ra || null, ly, anh.length, now, NDD.map(x => BYd[x].ten).join(', ') || (HS && HS.ql_ten) || '', NDD[0] || (HS && HS.ql) || null, now)];
-    anh.forEach((a, i) => st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v) VALUES (?, ?, ?, ?)').bind(so, i, a.t, a.v)));
-    await db.batch(st);
+    const freshGtKeys = [];
+    try {
+      for (let i = 0; i < anh.length; i++) {
+        const a = anh[i];
+        if (hasR2(env)) {
+          const saved = await putMedia(env, 'gt/' + so + '/' + i + '/' + crypto.randomUUID() + '.' + extFromMime(a.t), a.b, a.t);
+          freshGtKeys.push(saved.key);
+          st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v, r2_key) VALUES (?, ?, ?, NULL, ?)').bind(so, i, a.t, saved.key));
+        } else {
+          st.push(db.prepare('INSERT INTO gt_anh (so, i, loai, v, r2_key) VALUES (?, ?, ?, ?, NULL)').bind(so, i, a.t, a.v));
+        }
+      }
+      await db.batch(st);
+    } catch (e) { await deleteMediaList(env, freshGtKeys); throw e; }
     later(req, pushTo(db, cfg, url.origin, NDD.length ? NDD : [HS && HS.ql], { t: s.nv.ten + ' giải trình quên chấm', b: ngay.slice(8) + '/' + ngay.slice(5, 7) + ' · ' + [vao ? 'vào ' + vao : '', ra ? 'ra ' + ra : ''].filter(Boolean).join(', ') + (anh.length ? ' · ' + anh.length + ' ảnh' : '') + ' · ' + ly, u: '/?tab=don', tag: so }));
     return json({ ok: true, so });
   }
@@ -3473,7 +3729,7 @@ async function api(req, env, url) {
     const s = await session(db, req, 'nv'); let ok = !!(s && (s.nv.ma === g.ma || duocDuyet(await hsLite(db, demo), s.nv.ma, g)));
     if (!ok && !demo) { const U = await qtUser(db, req); if (U) { const QS = await qtScope(db, U); ok = !QS.none; } }
     if (!ok) return bad('Không có quyền xem ảnh này.', 403);
-    return gtAnhResp(db, so, i);
+    return gtAnhResp(env, db, so, i);
   }
   /* ----- 16/11/2026: đơn xin đi muộn / về sớm ----- */
   if (p === '/api/xin-muon' && req.method === 'POST') {
@@ -3518,11 +3774,16 @@ async function api(req, env, url) {
       const H = { cty, pb: (HS && HS.pb) || s.nv.pb || '' };
       if (!tbs.some(t => tbHop(t, s.nv.ma, H))) return bad('Không tìm thấy tài liệu.', 404);
     }
-    return (await vbFileResp(db, id, url.searchParams.get('tai') === '1')) || bad('Tài liệu đang được tải lên, thử lại sau.', 404);
+    return (await vbFileResp(env, db, id, url.searchParams.get('tai') === '1')) || bad('Tài liệu đang được tải lên, thử lại sau.', 404);
   }
   if (p === '/api/tb-anh') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết.', 401);
-    const t = await db.prepare('SELECT anh FROM tb WHERE id = ?').bind(String(url.searchParams.get('id') || '')).first(); if (!t || !t.anh) return bad('Không có ảnh', 404);
+    const t = await db.prepare('SELECT anh, r2_key FROM tb WHERE id = ?').bind(String(url.searchParams.get('id') || '')).first(); if (!t) return bad('Không có ảnh', 404);
+    if (t.r2_key) {
+      const resp = await getMediaResponse(env, t.r2_key, { cacheControl: 'private, max-age=86400', csp: "default-src 'none'; sandbox" });
+      if (resp) return resp;
+    }
+    if (!t.anh) return bad('Không có ảnh', 404);
     const m = /^data:(image\/[\w+.-]+);base64,(.*)$/.exec(t.anh); if (!m) return bad('Không có ảnh', 404); return new Response(b64ToBytes(m[2]), { headers: { 'content-type': /^image\/(png|jpeg|webp|gif)$/.test(m[1]) ? m[1] : 'application/octet-stream', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
   }
   if (p === '/api/bc') { // 16/11: nội dung báo cáo định kỳ – chỉ người nhận
@@ -3538,7 +3799,7 @@ async function api(req, env, url) {
     const fold = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
     const q = fold(url.searchParams.get('q')).trim(), w = q ? q.split(/\s+/) : [], trang = Math.max(0, parseInt(url.searchParams.get('trang'), 10) || 0), N = 30;
     const doc = {}; (await db.prepare('SELECT id, doc_at FROM tb_doc WHERE ma = ?').bind(ma).all()).results.forEach(r => { doc[r.id] = r.doc_at; });
-    const L = (await db.prepare("SELECT id, cty, tieu_de, noi_dung, anh IS NOT NULL AS co_anh, den, nguoi, at FROM tb WHERE loai = 'tb' ORDER BY at DESC LIMIT 3000").all()).results
+    const L = (await db.prepare("SELECT id, cty, tieu_de, noi_dung, (anh IS NOT NULL OR r2_key IS NOT NULL) AS co_anh, den, nguoi, at FROM tb WHERE loai = 'tb' ORDER BY at DESC LIMIT 3000").all()).results
       .filter(r => tbHop(r, ma, H) && (!w.length || (x => w.every(k => x.includes(k)))(fold(r.tieu_de + ' ' + r.noi_dung + ' ' + (r.nguoi || '')))));
     return json({ ok: true, n: L.length, trang, het: (trang + 1) * N >= L.length, thang: tbLuuThang(cfg), list: L.slice(trang * N, trang * N + N).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] || null })) });
   }
@@ -3653,7 +3914,7 @@ async function api(req, env, url) {
           }
         });
         o.tb_nv = { seen: nvSeen, del: nvDel };
-        o.tb = (await db.prepare('SELECT id, cty, tieu_de, noi_dung, anh IS NOT NULL AS co_anh, popup, den, loai, ref, nguoi, at FROM tb ORDER BY at DESC LIMIT 300').all()).results.filter(r => tbHop(r, s.nv.ma, H2) && !(doc[r.id] && doc[r.id].xoa)).slice(0, 100).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, popup: r.popup, loai: r.loai, ref: r.ref, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] ? doc[r.id].doc_at : null }));
+        o.tb = (await db.prepare('SELECT id, cty, tieu_de, noi_dung, (anh IS NOT NULL OR r2_key IS NOT NULL) AS co_anh, popup, den, loai, ref, nguoi, at FROM tb ORDER BY at DESC LIMIT 300').all()).results.filter(r => tbHop(r, s.nv.ma, H2) && !(doc[r.id] && doc[r.id].xoa)).slice(0, 100).map(r => ({ id: r.id, tieu_de: r.tieu_de, noi_dung: r.noi_dung, co_anh: r.co_anh ? 1 : 0, popup: r.popup, loai: r.loai, ref: r.ref, nguoi: r.nguoi, at: r.at, doc_at: doc[r.id] ? doc[r.id].doc_at : null }));
         const vr = await db.prepare('SELECT du_lieu FROM vb WHERE cty = ?').bind(ctyV).first(); if (vr) { try { const V = JSON.parse(vr.du_lieu); V.ds = (V.ds || []).filter(x => x && x.tt !== 'Dự thảo'); o.vb = V; } catch (e) { } } }
       o.cty = (o.hs && o.hs.cty) || (s.nv && s.nv.cty) || cfg.ten_cty; // 11/11 15:32: tên công ty của chính người đăng nhập (bản thử có 2 công ty mẫu)
       if (cfg.cty_brands) { try { o.cty_brands = JSON.parse(cfg.cty_brands); } catch (e) { } }
@@ -4195,15 +4456,14 @@ async function api(req, env, url) {
   }
   if (p === '/api/anh') {
     const s = await session(db, req, 'nv'); if (!s) return new Response('Phiên đăng nhập đã hết', { status: 401 });
-    const r = await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); if (!r) return new Response('', { status: 404 });
-    return new Response(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+    return anhGetResp(env, db, String(url.searchParams.get('ma') || '').toUpperCase());
   }
   if (p === '/api/anh-dai-dien' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (demo) return bad(DEMO_NO);
-    if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(s.nv.ma).run(); return json({ ok: true }); }
+    if (body.xoa) { await anhDel(env, db, s.nv.ma); return json({ ok: true }); }
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return bad('Ảnh không hợp lệ hoặc quá lớn.');
-    await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(s.nv.ma, m[1], now).run(); return json({ ok: true, at: now });
+    await anhPut(env, db, s.nv.ma, m[1], now); return json({ ok: true, at: now });
   }
   if (p === '/api/doi-pin' && req.method === 'POST') {
     const s = await session(db, req, 'nv', true); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
@@ -4230,9 +4490,17 @@ async function api(req, env, url) {
     const fid = String(url.searchParams.get('id') || ''), dl = url.searchParams.get('dl') === '1';
     if (demo && fid.startsWith('mau-' + s.nv.ma + '-')) { const e = demoFind(s.nv.ma), HS = await hsOf(db, s.nv.ma, demo), x = HS && demoScans(s.nv.ma, HS).find(z => z.id === fid); if (!x) return new Response('Không tìm thấy file', { status: 404 });
       return new Response(demoScanSvg(x, HS.ten || s.nv.ten, e ? e.cty : ''), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'content-disposition': (dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(x.ten), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } }); }
-    const f = await db.prepare('SELECT ten, loai, data FROM kho_file WHERE id = ? AND ma = ?').bind(fid, s.nv.ma).first(); if (!f) return new Response('Không tìm thấy file', { status: 404 });
-    const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
-    return new Response(bin, { headers: { 'content-type': safe, 'content-disposition': (safe === 'application/octet-stream' || dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten || 'file'), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });
+    const f = await db.prepare('SELECT ten, loai, data, r2_key FROM kho_file WHERE id = ? AND ma = ?').bind(fid, s.nv.ma).first(); if (!f) return new Response('Không tìm thấy file', { status: 404 });
+    const safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
+    const contentDisposition = (safe === 'application/octet-stream' || dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten || 'file');
+    const csp = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
+    if (f.r2_key) {
+      const resp = await getMediaResponse(env, f.r2_key, { contentType: safe, contentDisposition, cacheControl: 'private, no-store', csp });
+      if (resp) return resp;
+    }
+    if (!f.data) return new Response('Không tìm thấy file', { status: 404 });
+    const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': safe, 'content-disposition': contentDisposition, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': csp } });
   }
   /* ----- 0.4.2: nhân viên khối sản xuất đăng ký ca trong kỳ đang mở (trước hạn đăng ký) ----- */
   if (p === '/api/dang-ky-ca' && req.method === 'POST') {
@@ -4693,7 +4961,7 @@ export default {
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
-      if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
+      if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url, env); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
       const ROUTES = { '/': 'nv', '/q': 'q', '/tram': 'tram', '/quan-ly': 'ql' };
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
