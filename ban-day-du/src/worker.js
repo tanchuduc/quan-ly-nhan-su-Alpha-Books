@@ -1558,21 +1558,25 @@ function shortUA(ua) {
 }
 
 /* ---------- IP ---------- */
+function safeEq(a, b) {
+  const ea = enc.encode(String(a || ''));
+  const eb = enc.encode(String(b || ''));
+  const len = Math.max(ea.length, eb.length);
+  let diff = ea.length ^ eb.length;
+  for (let i = 0; i < len; i++) diff |= (ea[i] || 0) ^ (eb[i] || 0);
+  return ea.length > 0 && diff === 0;
+}
 function clientIP(req, env) {
-  if (env.DEV === '1' && req.headers.get('x-test-ip')) return req.headers.get('x-test-ip');
-  // Tạm thời: khi chạy qua Vercel rewrite, cf-connecting-ip là IP node AWS của Vercel.
-  // Ưu tiên IP gốc từ header Vercel chuyển tiếp. Khi gắn thẳng domain vào Cloudflare thì bỏ đoạn này.
-  const vff = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim();
-  if (vff) return vff;
-  if (req.headers.get('x-vercel-id')) {
-    const xr = (req.headers.get('x-real-ip') || '').trim();
-    if (xr) return xr;
-    const xff = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
-    if (xff) return xff;
+  if (env && env.DEV === '1') {
+    const tip = (req.headers.get('x-test-ip') || '').trim();
+    if (tip) return tip;
   }
-  const cf = (req.headers.get('cf-connecting-ip') || '').trim();
-  if (cf) return cf;
-  return (req.headers.get('x-real-ip') || '').trim();
+  const proxySecret = env && typeof env.PROXY_SECRET === 'string' ? env.PROXY_SECRET : '';
+  if (proxySecret && safeEq(req.headers.get('x-proxy-secret') || '', proxySecret)) {
+    const vff = (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim();
+    if (vff) return vff;
+  }
+  return (req.headers.get('cf-connecting-ip') || '').trim();
 }
 function expandV6(ip) {
   ip = ip.split('%')[0].toLowerCase();
@@ -1999,29 +2003,65 @@ async function zaloWebhook(db, env, req) {
   }
   return json({ ok: true });
 }
+function isAllowedTopcvUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    if (u.protocol !== 'https:') return false;
+    if (u.username || u.password) return false;
+    if (u.port && u.port !== '443') return false;
+    const host = u.hostname.trim().toLowerCase().replace(/\.$/, '');
+    if (!host || host.startsWith('.') || host.includes('..')) return false;
+    return host === 'topcv.vn' || host.endsWith('.topcv.vn') || host.endsWith('.topcvcdn.com');
+  } catch (e) {
+    return false;
+  }
+}
+async function fetchTopcvCv(cvUrl) {
+  let cur = String(cvUrl || '').trim();
+  for (let hops = 0; hops < 4; hops++) {
+    if (!isAllowedTopcvUrl(cur)) {
+      console.warn('[topcvWebhook] Blocked disallowed cvUrl:', cur.slice(0, 200));
+      return { ok: false, blocked: true, err: 'Bỏ qua tải CV: URL ngoài danh sách cho phép của TopCV' };
+    }
+    const rs = await fetch(cur, { headers: { 'user-agent': 'AlphaBooks-HRM/1.0' }, redirect: 'manual' });
+    if (rs && rs.status >= 300 && rs.status < 400) {
+      const loc = rs.headers && typeof rs.headers.get === 'function' ? rs.headers.get('location') : '';
+      if (!loc) return { ok: false, err: 'Tải CV từ TopCV lỗi redirect HTTP ' + rs.status };
+      try { cur = new URL(loc, cur).toString(); } catch (e) { return { ok: false, blocked: true, err: 'Bỏ qua tải CV: URL redirect không hợp lệ' }; }
+      continue;
+    }
+    return { ok: true, rs };
+  }
+  return { ok: false, err: 'Tải CV từ TopCV lỗi: quá nhiều chuyển hướng' };
+}
 async function topcvWebhook(db, req, url) {
   if (req.method !== 'POST') return tdJ({ ok: false, msg: 'Method not allowed' }, 405);
   const cfg = await getCfg(db), now = Date.now();
+  const expectedKey = String(cfg.topcv_key || '').trim();
+  if (!expectedKey) {
+    return tdJ({ ok: false, msg: 'Webhook chưa cấu hình khóa bảo mật' }, 503);
+  }
   const rawTxt = await req.text().catch(() => '');
   let raw = {};
   try { raw = rawTxt ? JSON.parse(rawTxt) : {}; } catch (e) { raw = {}; }
-  const expectedKey = String(cfg.topcv_key || '').trim();
-  if (expectedKey) {
-    const hdrKeys = ['x-api-key', 'x-topcv-api-key', 'api-key', 'x-secret-key', 'secret-key', 'secret', 'x-topcv-secret', 'x-topcv-signature', 'x-signature'];
-    let hKey = '';
-    for (const hk of hdrKeys) { const v = req.headers.get(hk); if (v && String(v).trim()) { hKey = String(v).trim(); break; } }
-    const auth = req.headers.get('authorization') || '';
-    const bearer = /^Bearer\s+(.+)$/i.test(auth) ? auth.replace(/^Bearer\s+/i, '').trim() : auth.trim();
-    const qKey = url.searchParams.get('key') || url.searchParams.get('api_key') || url.searchParams.get('secret') || url.searchParams.get('secret_key') || '';
-    const bKey = (raw && (raw.secret_key || raw.api_key || raw.secret || raw.token)) || '';
-    const candidates = [hKey, bearer, qKey, bKey].map(x => String(x || '').trim()).filter(Boolean);
-    if (!candidates.includes(expectedKey)) {
-      const hdrList = [];
-      req.headers.forEach((v, k) => { if (/key|secret|auth|sig|tok|topcv/i.test(k)) hdrList.push(k + '=' + String(v).slice(0, 12) + '…'); });
-      await db.prepare('INSERT INTO topcv_log (tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(now, 'auth_err', 'err', '', '', '', '', '', '', '', 'Sai/thiếu Secret key. Headers: ' + (hdrList.join(', ') || 'none'), rawTxt.slice(0, 8000)).run().catch(() => { });
-      return tdJ({ ok: false, msg: 'Invalid API Key' }, 401);
-    }
+  const auth = req.headers.get('authorization') || '';
+  const bm = /^Bearer\s+(.+)$/i.exec(auth);
+  const candidates = [
+    req.headers.get('x-api-key'),
+    req.headers.get('x-topcv-secret'),
+    bm ? bm[1] : '',
+    raw && typeof raw.secret_key === 'string' ? raw.secret_key : ''
+  ].map(x => String(x || '').trim()).filter(Boolean);
+  let keyOk = false;
+  for (const c of candidates) {
+    if (safeEq(c, expectedKey)) keyOk = true;
+  }
+  if (!keyOk) {
+    const hdrList = [];
+    req.headers.forEach((v, k) => { if (/key|secret|auth|sig|tok|topcv/i.test(k)) hdrList.push(k + '=' + String(v).slice(0, 12) + '…'); });
+    await db.prepare('INSERT INTO topcv_log (tao, event, status, cand_id, name, email, phone, job_id, job_title, ma, err, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(now, 'auth_err', 'err', '', '', '', '', '', '', '', 'Sai/thiếu Secret key. Headers: ' + (hdrList.join(', ') || 'none'), rawTxt.slice(0, 8000)).run().catch(() => { });
+    return tdJ({ ok: false, msg: 'Invalid API Key' }, 401);
   }
   const d = (raw && raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) ? raw.data : (raw || {});
   const pickStr = (arr, max) => { for (const v of arr) { if (v != null && String(v).trim()) return String(v).trim().slice(0, max || 200); } return ''; };
@@ -2065,11 +2105,13 @@ async function topcvWebhook(db, req, url) {
         }
       } catch (e) { }
     }
-    if (!cvBuf && /^https?:\/\//i.test(cvUrl)) {
+    if (!cvBuf && cvUrl) {
       try {
-        const rs = await fetch(cvUrl, { headers: { 'user-agent': 'AlphaBooks-HRM/1.0' } });
-        if (rs.ok) {
-          const ab = await rs.arrayBuffer();
+        const got = await fetchTopcvCv(cvUrl);
+        if (!got.ok) {
+          errTxt = got.err;
+        } else if (got.rs.ok) {
+          const ab = await got.rs.arrayBuffer();
           if (ab.byteLength > 0 && ab.byteLength <= TD_CV_MAX) {
             const u8 = new Uint8Array(ab);
             const det = tdCvType(u8);
@@ -2079,7 +2121,7 @@ async function topcvWebhook(db, req, url) {
               cvName = ('CV_TopCV_' + (name || candId || 'ung_vien').replace(/[^a-zA-Z0-9_-]+/g, '_')).slice(0, 80) + ext;
             }
           }
-        } else errTxt = 'Tải CV từ TopCV lỗi HTTP ' + rs.status;
+        } else errTxt = 'Tải CV từ TopCV lỗi HTTP ' + got.rs.status;
       } catch (e) { errTxt = 'Không tải được file CV từ TopCV'; }
     }
     ma = 'TCV' + now.toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
