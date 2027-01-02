@@ -111,12 +111,12 @@ export default {
     try {
       if (url.pathname.startsWith('/api/')) return withMay(await api(req, env, url));
       if (url.pathname === '/sw.js') return new Response(SW_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/' } }); // 16/11: thông báo đẩy
-      if (url.pathname === '/manifest.webmanifest') { const m = JSON.parse(MANIFEST), c = isDemo(env, url) ? {} : await brCfg(env); const nm = (c.br_ten || c.ten_cty || '').slice(0, 40); if (nm) { const hr = /HR/i.test(nm) ? nm : nm + ' HR'; m.name = hr + ' · Cổng thông tin nhân sự'; m.short_name = hr.slice(0, 24); } const lg = /^data:image\/(png|webp|jpeg);base64,/.exec(c.br_logo || ''); if (lg) m.icons.unshift({ src: '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1]), sizes: 'any', type: 'image/' + lg[1] }); return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'max-age=600' } }); }
-      if (/^\/logo\.(png|webp|jpg|svg)$/.test(url.pathname)) { const c = await brCfg(env), lg = /^data:(image\/[a-z+]+);base64,(.*)$/.exec(c.br_logo || ''); if (!lg) return new Response('', { status: 404 }); return new Response(b64ToBytes(lg[2]), { headers: { 'content-type': lg[1], 'cache-control': 'max-age=600' } }); }
-      if (url.pathname === '/icon.png') return serveAsset(env, req, '/icon.png', { 'content-type': 'image/png', 'cache-control': 'max-age=86400' });
-      if (url.pathname === '/font/tay-latin.woff2' || url.pathname === '/font/tay-vi.woff2') return serveAsset(env, req, url.pathname, { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=2592000, immutable' });
-      if (url.pathname === '/qr-app.svg') return new Response(qrSvg(url.origin + '/'), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600', 'access-control-allow-origin': '*' } }); // 12/11: mã QR mở app nhân viên (phần mềm hiện ở trang Ứng dụng nhân viên)
-      if (url.pathname === '/icon.svg') return serveAsset(env, req, '/icon.svg', { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' });
+      if (url.pathname === '/manifest.webmanifest') { const m = JSON.parse(MANIFEST), c = isDemo(env, url) ? {} : await brCfg(env); const nm = (c.br_ten || c.ten_cty || '').slice(0, 40); if (nm) { const hr = /HR/i.test(nm) ? nm : nm + ' HR'; m.name = hr + ' · Cổng thông tin nhân sự'; m.short_name = hr.slice(0, 24); } const lg = /^data:image\/(png|webp|jpeg);base64,/.exec(c.br_logo || ''); if (lg) m.icons.unshift({ src: '/logo.' + (lg[1] === 'jpeg' ? 'jpg' : lg[1]), sizes: 'any', type: 'image/' + lg[1] }); return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'private, max-age=600', 'vercel-cdn-cache-control': 'no-store', 'vary': 'Accept-Encoding' } }); }
+      if (/^\/logo\.(png|webp|jpg|svg)$/.test(url.pathname)) { const c = await brCfg(env), lg = /^data:(image\/[a-z+]+);base64,(.*)$/.exec(c.br_logo || ''); if (!lg) return new Response('', { status: 404 }); return new Response(b64ToBytes(lg[2]), { headers: { 'content-type': lg[1], 'cache-control': 'private, max-age=600', 'vercel-cdn-cache-control': 'no-store', 'vary': 'Accept-Encoding' } }); }
+      if (url.pathname === '/icon.png') return serveAsset(env, req, '/icon.png', { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400', 'vercel-cdn-cache-control': 'no-store' });
+      if (url.pathname === '/font/tay-latin.woff2' || url.pathname === '/font/tay-vi.woff2') return serveAsset(env, req, url.pathname, { 'content-type': 'font/woff2', 'cache-control': 'private, max-age=2592000, immutable', 'vercel-cdn-cache-control': 'no-store' });
+      if (url.pathname === '/qr-app.svg') return new Response(qrSvg(url.origin + '/'), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=3600', 'vercel-cdn-cache-control': 'no-store', 'vary': 'Accept-Encoding', 'access-control-allow-origin': '*' } }); // 12/11: mã QR mở app nhân viên (phần mềm hiện ở trang Ứng dụng nhân viên)
+      if (url.pathname === '/icon.svg') return serveAsset(env, req, '/icon.svg', { 'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=86400', 'vercel-cdn-cache-control': 'no-store', 'vary': 'Accept-Encoding' });
       if (url.pathname === '/alpha-theme.css') return serveAsset(env, req, '/alpha-theme.css', { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' });
       if (url.pathname === '/alpha-ux.js') return serveAsset(env, req, '/alpha-ux.js', { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' });
       if (/^\/huong-dan\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
@@ -125,12 +125,20 @@ export default {
       if (/^\/huong-dan-nhan-vien\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       if (/^\/huong-dan-hr\/?$/.test(url.pathname)) return serveAsset(env, req, '/_internal/huong-dan-hr.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       if ((url.pathname.startsWith('/pm/') || url.pathname.startsWith('/app/')) && env.ASSETS) {
-        const hdrs = { 'cache-control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' };
+        // Dùng private + Vercel-CDN-Cache-Control: no-store + Vary: Accept-Encoding để tránh Vercel proxy
+        // cache bản nén zstd (từ Chrome) rồi trả nhầm cho Safari iOS (không hỗ trợ zstd).
+        const hdrs = {
+          'cache-control': url.searchParams.has('v') ? 'private, max-age=31536000, immutable' : 'private, max-age=86400',
+          'vercel-cdn-cache-control': 'no-store',
+          'vary': 'Accept-Encoding',
+        };
         if (url.pathname.endsWith('.js')) hdrs['content-type'] = 'application/javascript; charset=utf-8';
         else if (url.pathname.endsWith('.css')) hdrs['content-type'] = 'text/css; charset=utf-8';
         return serveAsset(env, req, null, hdrs);
       }
-      if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
+      if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) {
+        return serveAsset(env, req, null, { 'vercel-cdn-cache-control': 'no-store', 'vary': 'Accept-Encoding' });
+      }
       if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return serveAsset(env, req, '/_internal/phan-mem.html', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {

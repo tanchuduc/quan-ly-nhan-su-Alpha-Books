@@ -14,15 +14,15 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
 <title>Alpha Books HR · Cổng thông tin nhân sự</title>
-<link rel="stylesheet" href="/app/app-fonts.css?v=50b15736">
-<link rel="stylesheet" href="/app/app-style.css?v=2b7c53ae">
+<link rel="stylesheet" href="/app/app-fonts.css?v=50b15736-2">
+<link rel="stylesheet" href="/app/app-style.css?v=2b7c53ae-2">
 </head>
 <body>
 <div id="app"></div>
 <script>var ROUTE = '{{ROUTE}}', VER = '{{VER}}';</script>
 <script>(function(){
   var appEl = document.getElementById('app');
-  var mainUrl = '/app/app-main.js?v=287a69af';
+  var mainUrl = '/app/app-main.js?v=287a69af-2';
   var retried = false, shownErr = false, bootErr = '';
   function escH(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function hasRealContent(){
@@ -74,12 +74,12 @@
   setTimeout(function(){
     if(!hasRealContent()){
       var msg = !window.__APP_BOOT_STARTED
-        ? 'Trình duyệt chưa tải xong tệp ứng dụng. Vui lòng kiểm tra kết nối Wi-Fi/4G rồi bấm Tải lại trang.'
+        ? 'Trình duyệt chưa tải xong tệp ứng dụng' + (bootErr ? ' (' + bootErr + ')' : '') + '. Vui lòng kiểm tra kết nối Wi-Fi/4G rồi bấm Tải lại trang.'
         : (bootErr ? 'Lỗi khởi động: ' + bootErr : 'Máy chủ phản hồi quá lâu. Vui lòng kiểm tra kết nối mạng rồi bấm Tải lại trang.');
       showFallback('Tải trang quá lâu', msg);
     }
   }, 16000);
 })();</script>
-<script src="/app/app-main.js?v=287a69af" onerror="window.__APP_SCRIPT_ERR&&window.__APP_SCRIPT_ERR()"></script>
+<script src="/app/app-main.js?v=287a69af-2" onerror="window.__APP_SCRIPT_ERR&&window.__APP_SCRIPT_ERR()"></script>
 </body>
 </html>
